@@ -3,7 +3,14 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
+import BottomNav from "@/components/BottomNav";
+import HomePage from "@/pages/HomePage";
+import ExplorePage from "@/pages/ExplorePage";
+import PostEvent from "@/pages/PostEvent";
+import MapView from "@/pages/MapView";
+import ProfilePage from "@/pages/ProfilePage";
+import EventDetails from "@/pages/EventDetails";
+import Onboarding from "@/pages/Onboarding";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -14,11 +21,19 @@ const App = () => (
       <Toaster />
       <Sonner />
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <div className="mx-auto max-w-md">
+          <Routes>
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/explore" element={<ExplorePage />} />
+            <Route path="/post" element={<PostEvent />} />
+            <Route path="/map" element={<MapView />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/event/:id" element={<EventDetails />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+          <BottomNav />
+        </div>
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
