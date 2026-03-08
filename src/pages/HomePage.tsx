@@ -75,8 +75,24 @@ const HomePage = () => {
     return merged.length > 0 ? merged : mockEvents;
   }, [dbEvents, externalEvents, sportsEvents]);
 
-  const liveEvents = allEvents.filter((e) => e.isLive);
-  const upcomingEvents = allEvents.filter((e) => !e.isLive);
+  // Determine "happening now" = events with today's date
+  const todayStr = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+  const isToday = (dateStr: string) => {
+    if (!dateStr) return false;
+    const lower = dateStr.toLowerCase();
+    if (lower === "today") return true;
+    // Try parsing as a date and compare
+    try {
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.toISOString().split("T")[0] === todayStr;
+      }
+    } catch {}
+    return false;
+  };
+
+  const liveEvents = allEvents.filter((e) => isToday(e.date));
+  const upcomingEvents = allEvents.filter((e) => !isToday(e.date));
 
   // Feed tab
   const [activeTab, setActiveTab] = useState<FeedTab>("discover");
