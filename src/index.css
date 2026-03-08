@@ -144,4 +144,18 @@
     border-color: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
   }
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Better image rendering */
+img {
+  image-rendering: -webkit-optimize-contrast;
 }
