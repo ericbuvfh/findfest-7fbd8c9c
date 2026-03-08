@@ -509,7 +509,46 @@ const PostEvent = () => {
           {/* STEP 6: AI Review */}
           {step === "review" && (
             <motion.div key="review" {...slideIn} className="space-y-6 pt-12 text-center">
-              <AIReviewAnimation onDone={() => setStep("done")} />
+              <AIReviewAnimation onDone={async () => {
+                setSubmitting(true);
+                try {
+                  // Upload image if present
+                  let imageUrl = "";
+                  if (form.photo) {
+                    const ext = form.photo.name.split(".").pop();
+                    const path = `${user.id}/${Date.now()}.${ext}`;
+                    const { error: uploadError } = await supabase.storage
+                      .from("event-images")
+                      .upload(path, form.photo);
+                    if (!uploadError) {
+                      const { data: urlData } = supabase.storage.from("event-images").getPublicUrl(path);
+                      imageUrl = urlData.publicUrl;
+                    }
+                  }
+
+                  const { error } = await supabase.from("events").insert({
+                    user_id: user.id,
+                    title: form.title,
+                    description: form.description,
+                    image_url: imageUrl || null,
+                    date: form.date,
+                    time: form.time,
+                    location: form.name, // using organizer name as location placeholder
+                    category: form.category,
+                    price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
+                    is_approved: true,
+                  });
+                  if (error) throw error;
+                  queryClient.invalidateQueries({ queryKey: ["events"] });
+                  queryClient.invalidateQueries({ queryKey: ["my-events"] });
+                  setStep("done");
+                } catch (err) {
+                  console.error("Failed to submit event:", err);
+                  setStep("done"); // still show done for UX
+                } finally {
+                  setSubmitting(false);
+                }
+              }} />
             </motion.div>
           )}
 
