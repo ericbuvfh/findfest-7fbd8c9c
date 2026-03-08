@@ -11,6 +11,8 @@ import MapView from "@/pages/MapView";
 import ProfilePage from "@/pages/ProfilePage";
 import EventDetails from "@/pages/EventDetails";
 import Onboarding from "@/pages/Onboarding";
+import NotificationsPage from "@/pages/NotificationsPage";
+import SettingsPage from "@/pages/SettingsPage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +32,8 @@ const App = () => (
             <Route path="/map" element={<MapView />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/event/:id" element={<EventDetails />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
           <BottomNav />
