@@ -17,7 +17,10 @@ const Onboarding = () => {
   const [step, setStep] = useState<Step>("splash");
   const navigate = useNavigate();
 
-  const goHome = useCallback(() => navigate("/"), [navigate]);
+  const goHome = useCallback(() => {
+    localStorage.setItem("findfest_onboarded", "true");
+    navigate("/");
+  }, [navigate]);
 
   const renderStep = () => {
     switch (step) {
