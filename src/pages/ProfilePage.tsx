@@ -43,7 +43,7 @@ const ProfilePage = () => {
   const bio = profile?.bio || "No bio yet";
   const favoriteCategories = profile?.favorite_categories || [];
   const initials = displayName.split(" ").map((n: string) => n[0]).join("").toUpperCase();
-  const tabEvents = activeTab === "my-events" ? myEvents : [];
+  const tabEvents = activeTab === "my-events" ? myEvents : activeTab === "favorites" ? savedEvents : [];
 
   return (
     <div className="min-h-screen bg-background pb-24">
