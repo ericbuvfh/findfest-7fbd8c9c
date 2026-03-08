@@ -10,11 +10,15 @@ import {
   Loader2,
   ShieldCheck,
   AlertTriangle,
+  LogIn,
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { categories } from "@/data/events";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 
 type Step = "intro" | "terms" | "form" | "preview" | "payment" | "review" | "done";
 
