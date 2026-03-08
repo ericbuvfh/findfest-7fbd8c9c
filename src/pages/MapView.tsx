@@ -6,10 +6,11 @@ import {
   SlidersHorizontal,
   Navigation,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { events } from "@/data/events";
+import GoogleMap from "@/components/GoogleMap";
 
 const distanceOptions = ["1 km", "5 km", "10 km", "25 km", "50 km"];
 const typeOptions = ["All", "Music", "Party", "Community", "Seminar", "Gaming"];
@@ -20,6 +21,10 @@ const MapView = () => {
   const [distance, setDistance] = useState("10 km");
   const [eventType, setEventType] = useState("All");
   const [showFilters, setShowFilters] = useState(false);
+
+  const handleEventClick = useCallback((eventId: string) => {
+    navigate(`/event/${eventId}`);
+  }, [navigate]);
 
   const filtered = events.filter((e) =>
     eventType === "All" ? true : e.category === eventType
@@ -132,47 +137,7 @@ const MapView = () => {
             exit={{ opacity: 0 }}
             className="relative mx-4 h-[400px] overflow-hidden rounded-xl"
           >
-            {/* Map background */}
-            <div className="h-full w-full gradient-teal">
-              <div className="absolute inset-0 flex items-center justify-center">
-                <p className="rounded-lg bg-card/80 px-4 py-2 text-xs font-medium text-card-foreground backdrop-blur-sm">
-                  Google Maps integration coming soon
-                </p>
-              </div>
-
-              {/* Event pins */}
-              {filtered.slice(0, 8).map((event, i) => {
-                const positions = [
-                  { top: "15%", left: "25%" }, { top: "30%", left: "65%" },
-                  { top: "50%", left: "20%" }, { top: "40%", left: "80%" },
-                  { top: "65%", left: "45%" }, { top: "20%", left: "50%" },
-                  { top: "75%", left: "70%" }, { top: "55%", left: "35%" },
-                ];
-                const pos = positions[i % positions.length];
-                return (
-                  <motion.div
-                    key={event.id}
-                    initial={{ scale: 0, y: -20 }}
-                    animate={{ scale: 1, y: 0 }}
-                    transition={{ delay: i * 0.1, type: "spring" }}
-                    className="absolute cursor-pointer"
-                    style={{ top: pos.top, left: pos.left }}
-                    onClick={() => navigate(`/event/${event.id}`)}
-                  >
-                    <div className="flex flex-col items-center">
-                      <div className="rounded-full bg-primary p-1.5 shadow-lg">
-                        <MapPin className="h-4 w-4 text-primary-foreground" />
-                      </div>
-                      <div className="mt-1 max-w-[80px] rounded bg-card/90 px-1.5 py-0.5 text-center shadow-sm backdrop-blur-sm">
-                        <p className="truncate text-[8px] font-semibold text-card-foreground">
-                          {event.title}
-                        </p>
-                      </div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
+            <GoogleMap events={filtered} onEventClick={handleEventClick} />
           </motion.div>
         )}
 
