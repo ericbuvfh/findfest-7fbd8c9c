@@ -1,9 +1,9 @@
-import { Home, Search, PlusCircle, Map, User } from "lucide-react";
+import { Home, Flame, PlusCircle, Map, User } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/" },
-  { icon: Search, label: "Explore", path: "/explore" },
+  { icon: Flame, label: "Explore", path: "/explore" },
   { icon: PlusCircle, label: "Post", path: "/post" },
   { icon: Map, label: "Map", path: "/map" },
   { icon: User, label: "Profile", path: "/profile" },
