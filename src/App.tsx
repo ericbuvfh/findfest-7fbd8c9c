@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import BottomNav from "@/components/BottomNav";
 import HomePage from "@/pages/HomePage";
@@ -30,7 +30,9 @@ const App = () => (
             <Routes>
               <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/auth" element={<AuthPage />} />
-              <Route path="/" element={<HomePage />} />
+              <Route path="/" element={
+                localStorage.getItem("findfest_onboarded") ? <HomePage /> : <Navigate to="/onboarding" replace />
+              } />
               <Route path="/explore" element={<ExplorePage />} />
               <Route path="/post" element={<PostEvent />} />
               <Route path="/map" element={<MapView />} />
