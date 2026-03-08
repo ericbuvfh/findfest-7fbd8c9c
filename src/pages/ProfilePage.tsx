@@ -68,7 +68,7 @@ const ProfilePage = () => {
         <ProfileStats
           eventsCount={myEvents.length}
           attendedCount={0}
-          favoritesCount={0}
+          favoritesCount={savedEvents.length}
         />
         <FavoriteCategories categories={favoriteCategories} />
       </div>
