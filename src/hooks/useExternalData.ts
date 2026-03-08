@@ -33,12 +33,6 @@ export const useExternalEvents = (country = "KE") => {
   return useQuery({
     queryKey: ["external-events", country],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("fetch-events", {
-        body: null,
-        method: "GET",
-        headers: {},
-      });
-      // supabase.functions.invoke doesn't support query params, so use fetch
       const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
       const res = await fetch(
         `https://${projectId}.supabase.co/functions/v1/fetch-events?country=${country}&limit=20`,
