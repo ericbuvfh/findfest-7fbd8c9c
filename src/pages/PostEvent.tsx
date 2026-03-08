@@ -33,21 +33,6 @@ const PostEvent = () => {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
-
-  // Require auth
-  if (!user) {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6">
-        <LogIn className="h-12 w-12 text-primary" />
-        <h2 className="font-display text-xl font-bold text-foreground">Sign in to post events</h2>
-        <button onClick={() => navigate("/auth")} className="rounded-xl bg-primary px-8 py-3 font-display text-sm font-bold text-primary-foreground shadow-lg">
-          Sign In
-        </button>
-      </div>
-    );
-  }
-  const fileRef = useRef<HTMLInputElement>(null);
-
   const [form, setForm] = useState({
     title: "",
     description: "",
@@ -65,6 +50,19 @@ const PostEvent = () => {
     extraPhone: "",
     ticketLink: "",
   });
+
+  // Require auth
+  if (!user) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6">
+        <LogIn className="h-12 w-12 text-primary" />
+        <h2 className="font-display text-xl font-bold text-foreground">Sign in to post events</h2>
+        <button onClick={() => navigate("/auth")} className="rounded-xl bg-primary px-8 py-3 font-display text-sm font-bold text-primary-foreground shadow-lg">
+          Sign In
+        </button>
+      </div>
+    );
+  }
 
   const update = (key: string, value: any) =>
     setForm((prev) => ({ ...prev, [key]: value }));
