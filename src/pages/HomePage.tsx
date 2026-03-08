@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
 import EventCard from "@/components/EventCard";
 import StoryCircle from "@/components/StoryCircle";
-import { getLiveEvents, getUpcomingEvents, stories } from "@/data/events";
+import { getLiveEvents, getUpcomingEvents, stories, categories } from "@/data/events";
 import logo from "@/assets/findfest-logo.png";
 
 const HomePage = () => {
@@ -53,6 +53,19 @@ const HomePage = () => {
       </header>
 
       <div className="px-4">
+        {/* Categories */}
+        <div className="mb-5 flex gap-2 overflow-x-auto hide-scrollbar">
+          {categories.slice(0, 10).map((cat) => (
+            <button
+              key={cat}
+              onClick={() => navigate(`/explore?category=${cat}`)}
+              className="whitespace-nowrap rounded-full bg-muted px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
         {/* Event Stories */}
         <section className="mb-6">
           <div className="mb-3 flex items-center justify-between">
