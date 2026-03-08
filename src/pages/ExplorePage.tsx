@@ -233,8 +233,15 @@ const ExplorePage = () => {
               <X className="h-4 w-4 text-muted-foreground" />
             </button>
           )}
-          <button className="rounded-full bg-muted p-1.5 transition-colors hover:bg-primary/10">
-            <Mic className="h-4 w-4 text-muted-foreground" />
+          <button
+            onClick={isListening ? stopVoiceSearch : startVoiceSearch}
+            className={`rounded-full p-1.5 transition-colors ${
+              isListening
+                ? "bg-destructive/20 animate-pulse"
+                : "bg-muted hover:bg-primary/10"
+            }`}
+          >
+            <Mic className={`h-4 w-4 ${isListening ? "text-destructive" : "text-muted-foreground"}`} />
           </button>
         </div>
 
