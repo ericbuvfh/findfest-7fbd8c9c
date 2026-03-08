@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMyEvents } from "@/hooks/useEvents";
+import { useFavoriteEvents } from "@/hooks/useFavorites";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileStats from "@/components/profile/ProfileStats";
 import FavoriteCategories from "@/components/profile/FavoriteCategories";
