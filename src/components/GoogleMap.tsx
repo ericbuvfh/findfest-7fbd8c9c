@@ -1,13 +1,12 @@
+/// <reference types="google.maps" />
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Loader } from "@googlemaps/js-api-loader";
 import type { Event } from "@/data/events";
 
 const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY"; // Replace with your actual key
 
-// Nairobi coordinates as default center
 const DEFAULT_CENTER = { lat: -1.2921, lng: 36.8219 };
 
-// Simulated coordinates for event locations
 const locationCoords: Record<string, { lat: number; lng: number }> = {
   "Mombasa": { lat: -4.0435, lng: 39.6682 },
   "Diani Beach": { lat: -4.3477, lng: 39.5682 },
@@ -31,16 +30,15 @@ interface GoogleMapProps {
 const GoogleMapComponent = ({ events, onEventClick }: GoogleMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<any[]>([]);
+  const markersRef = useRef<google.maps.Marker[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const clearMarkers = useCallback(() => {
-    markersRef.current.forEach((m) => (m.map = null));
+    markersRef.current.forEach((m) => m.setMap(null));
     markersRef.current = [];
   }, []);
 
-  // Initialize map
   useEffect(() => {
     if (!mapRef.current) return;
 
@@ -53,85 +51,71 @@ const GoogleMapComponent = ({ events, onEventClick }: GoogleMapProps) => {
     const loader = new Loader({
       apiKey: GOOGLE_MAPS_API_KEY,
       version: "weekly",
-      libraries: ["marker"],
     });
 
-    loader
-      .importLibrary("maps")
-      .then(({ Map }) => {
-        if (!mapRef.current) return;
-        const map = new Map(mapRef.current, {
-          center: DEFAULT_CENTER,
-          zoom: 7,
-          mapId: "findfest-map",
-          disableDefaultUI: true,
-          zoomControl: true,
-          gestureHandling: "greedy",
-          styles: [
-            { featureType: "poi", stylers: [{ visibility: "off" }] },
-            { featureType: "transit", stylers: [{ visibility: "off" }] },
-          ],
-        });
-        mapInstanceRef.current = map;
-        setIsLoading(false);
-      })
-      .catch(() => {
-        setMapError("Failed to load Google Maps. Check your API key.");
-        setIsLoading(false);
+    loader.load().then(() => {
+      if (!mapRef.current) return;
+      const map = new google.maps.Map(mapRef.current, {
+        center: DEFAULT_CENTER,
+        zoom: 7,
+        disableDefaultUI: true,
+        zoomControl: true,
+        gestureHandling: "greedy",
+        styles: [
+          { featureType: "poi", stylers: [{ visibility: "off" }] },
+          { featureType: "transit", stylers: [{ visibility: "off" }] },
+        ],
       });
+      mapInstanceRef.current = map;
+      setIsLoading(false);
+    }).catch(() => {
+      setMapError("Failed to load Google Maps. Check your API key.");
+      setIsLoading(false);
+    });
 
-    return () => {
-      clearMarkers();
-    };
+    return () => { clearMarkers(); };
   }, [clearMarkers]);
 
-  // Update markers when events change
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
 
     clearMarkers();
 
+    const bounds = new google.maps.LatLngBounds();
+    let hasMarkers = false;
+
     events.forEach((event) => {
       const coords = locationCoords[event.location];
       if (!coords) return;
 
-      const pinEl = document.createElement("div");
-      pinEl.className = "findfest-pin";
-      pinEl.innerHTML = `
-        <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;">
-          <div style="background:hsl(24,90%,48%);border-radius:50%;padding:6px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-            </svg>
-          </div>
-          <div style="margin-top:4px;background:white;border-radius:4px;padding:2px 6px;box-shadow:0 1px 4px rgba(0,0,0,0.15);max-width:90px;">
-            <p style="font-size:9px;font-weight:600;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;">${event.title}</p>
-            <p style="font-size:8px;color:#888;margin:0;">${event.price}</p>
-          </div>
-        </div>
-      `;
-
-      const marker = new google.maps.marker.AdvancedMarkerElement({
+      const marker = new google.maps.Marker({
         map,
         position: coords,
-        content: pinEl,
         title: event.title,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 10,
+          fillColor: "#e8720c",
+          fillOpacity: 1,
+          strokeColor: "#fff",
+          strokeWeight: 2,
+        },
+        label: {
+          text: event.title.substring(0, 1),
+          color: "#fff",
+          fontSize: "10px",
+          fontWeight: "bold",
+        },
       });
 
       marker.addListener("click", () => onEventClick(event.id));
       markersRef.current.push(marker);
+      bounds.extend(coords);
+      hasMarkers = true;
     });
 
-    // Fit bounds if markers exist
-    if (markersRef.current.length > 0) {
-      const bounds = new google.maps.LatLngBounds();
-      events.forEach((e) => {
-        const c = locationCoords[e.location];
-        if (c) bounds.extend(c);
-      });
-      map.fitBounds(bounds, 50);
-    }
+    if (hasMarkers) map.fitBounds(bounds, 50);
   }, [events, onEventClick, clearMarkers]);
 
   if (mapError) {
@@ -165,4 +149,4 @@ const GoogleMapComponent = ({ events, onEventClick }: GoogleMapProps) => {
   );
 };
 
-export default GoogleMap;
+export default GoogleMapComponent;
