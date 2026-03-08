@@ -1,0 +1,85 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export interface DbEvent {
+  id: string;
+  user_id: string;
+  title: string;
+  description: string | null;
+  image_url: string | null;
+  date: string;
+  time: string;
+  location: string;
+  category: string;
+  price: string;
+  is_live: boolean;
+  is_approved: boolean;
+  created_at: string;
+  updated_at: string;
+  organizer_name?: string;
+  organizer_avatar?: string;
+  going_count?: number;
+  interested_count?: number;
+}
+
+export const useEvents = () => {
+  return useQuery({
+    queryKey: ["events"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("events_with_counts")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as DbEvent[];
+    },
+  });
+};
+
+export const useEvent = (id: string) => {
+  return useQuery({
+    queryKey: ["event", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("events_with_counts")
+        .select("*")
+        .eq("id", id)
+        .single();
+      if (error) throw error;
+      return data as DbEvent;
+    },
+    enabled: !!id,
+  });
+};
+
+export const useMyEvents = (userId: string | undefined) => {
+  return useQuery({
+    queryKey: ["my-events", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("events")
+        .select("*")
+        .eq("user_id", userId!)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as DbEvent[];
+    },
+    enabled: !!userId,
+  });
+};
+
+export const useRsvpEvents = (userId: string | undefined, status: string) => {
+  return useQuery({
+    queryKey: ["rsvp-events", userId, status],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("rsvps")
+        .select("event_id, events(*)")
+        .eq("user_id", userId!)
+        .eq("status", status);
+      if (error) throw error;
+      return (data ?? []).map((r: any) => r.events).filter(Boolean) as DbEvent[];
+    },
+    enabled: !!userId,
+  });
+};

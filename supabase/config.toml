@@ -1,1 +1,11 @@
 project_id = "lulxhrpidkfnkoafuuqz"
+
+[auth]
+site_url = "https://id-preview--1734d0fa-fae0-49ae-ab50-e06ecc9f87f8.lovable.app"
+additional_redirect_urls = ["http://localhost:5173"]
+
+[auth.external.google]
+enabled = true
+
+[auth.external.github]
+enabled = true
