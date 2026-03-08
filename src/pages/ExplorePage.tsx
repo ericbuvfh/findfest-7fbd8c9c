@@ -37,6 +37,13 @@ const tabConfig: { key: ExploreTab; label: string; icon: typeof Compass }[] = [
   { key: "made-for-you", label: "For You", icon: Sparkles },
 ];
 
+declare global {
+  interface Window {
+    SpeechRecognition: typeof SpeechRecognition;
+    webkitSpeechRecognition: typeof SpeechRecognition;
+  }
+}
+
 const ExplorePage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -57,7 +64,7 @@ const ExplorePage = () => {
   const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   const startVoiceSearch = useCallback(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       alert("Voice search is not supported in your browser.");
       return;
