@@ -9,3 +9,12 @@ enabled = true
 
 [auth.external.github]
 enabled = true
+
+[functions.fetch-events]
+verify_jwt = false
+
+[functions.fetch-sports]
+verify_jwt = false
+
+[functions.fetch-news]
+verify_jwt = false
