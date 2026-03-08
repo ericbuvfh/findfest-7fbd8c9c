@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Loader } from "@googlemaps/js-api-loader";
 import type { Event } from "@/data/events";
 
-const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY"; // Replace with your actual key
+const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
 
 const DEFAULT_CENTER = { lat: -1.2921, lng: 36.8219 };
 
@@ -52,7 +52,8 @@ const GoogleMapComponent = ({ events, onEventClick }: GoogleMapProps) => {
       apiKey: GOOGLE_MAPS_API_KEY,
       version: "weekly",
     });
-    loader.importLibrary("maps").then(() => {
+
+    (loader as any).load().then(() => {
       if (!mapRef.current) return;
       const map = new google.maps.Map(mapRef.current, {
         center: DEFAULT_CENTER,
@@ -61,8 +62,8 @@ const GoogleMapComponent = ({ events, onEventClick }: GoogleMapProps) => {
         zoomControl: true,
         gestureHandling: "greedy",
         styles: [
-          { featureType: "poi", stylers: [{ visibility: "off" }] },
-          { featureType: "transit", stylers: [{ visibility: "off" }] },
+          { featureType: "poi" as const, stylers: [{ visibility: "off" as const }] },
+          { featureType: "transit" as const, stylers: [{ visibility: "off" as const }] },
         ],
       });
       mapInstanceRef.current = map;
