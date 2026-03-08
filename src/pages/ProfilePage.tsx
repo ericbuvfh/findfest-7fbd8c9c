@@ -10,7 +10,7 @@ const ProfilePage = () => {
       <header className="flex items-center justify-between px-4 py-4">
         <h1 className="font-display text-xl font-bold">Profile</h1>
         <div className="flex gap-3">
-          <button className="text-green-500">
+          <button className="text-teal">
             <Phone className="h-5 w-5" />
           </button>
           <button className="text-foreground">
