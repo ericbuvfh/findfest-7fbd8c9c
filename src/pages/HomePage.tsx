@@ -45,7 +45,7 @@ const HomePage = () => {
           <button onClick={() => navigate("/explore")}>
             <Search className="h-5 w-5 text-foreground" />
           </button>
-          <button className="relative">
+          <button className="relative" onClick={() => navigate("/notifications")}>
             <Bell className="h-5 w-5 text-foreground" />
             <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-primary" />
           </button>
