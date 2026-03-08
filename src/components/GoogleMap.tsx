@@ -28,10 +28,10 @@ interface GoogleMapProps {
   onEventClick: (eventId: string) => void;
 }
 
-const GoogleMap = ({ events, onEventClick }: GoogleMapProps) => {
+const GoogleMapComponent = ({ events, onEventClick }: GoogleMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
+  const markersRef = useRef<any[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
