@@ -1,18 +1,34 @@
-import { Menu, Bell, Search, Sparkles } from "lucide-react";
+import { Menu, Bell, Search, Sparkles, Newspaper, Trophy } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import EventCard from "@/components/EventCard";
 import StoryCircle from "@/components/StoryCircle";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
+import { useExternalEvents, useSportsEvents, useNewsArticles, ExternalEvent } from "@/hooks/useExternalData";
 import { stories, categories } from "@/data/events";
-import { events as mockEvents } from "@/data/events";
+import { events as mockEvents, type Event } from "@/data/events";
 import logo from "@/assets/findfest-logo.png";
 
-const EVENTS_PER_PAGE = 6;
+const EVENTS_PER_PAGE = 8;
 
-// Adapter: convert DbEvent to the shape EventCard expects
-const toCardEvent = (e: DbEvent) => ({
+const externalToCard = (e: ExternalEvent): Event => ({
+  id: e.id,
+  title: e.title,
+  image: e.image_url || mockEvents[Math.floor(Math.random() * mockEvents.length)].image,
+  date: e.date,
+  time: e.time,
+  location: e.location,
+  description: e.description,
+  category: e.category,
+  price: e.price,
+  rsvpCount: e.going_count,
+  goingCount: e.going_count,
+  organizer: e.organizer_name,
+  isLive: e.is_live,
+});
+
+const dbToCard = (e: DbEvent): Event => ({
   id: e.id,
   title: e.title,
   image: e.image_url || mockEvents[0].image,
@@ -30,12 +46,23 @@ const toCardEvent = (e: DbEvent) => ({
 
 const HomePage = () => {
   const navigate = useNavigate();
-  const { data: dbEvents, isLoading } = useEvents();
 
-  // Fallback to mock data if no DB events
-  const allEvents = dbEvents && dbEvents.length > 0
-    ? dbEvents.map(toCardEvent)
-    : mockEvents;
+  // Data sources
+  const { data: dbEvents, isLoading: dbLoading } = useEvents();
+  const { data: externalEvents, isLoading: extLoading } = useExternalEvents();
+  const { data: sportsEvents, isLoading: sportsLoading } = useSportsEvents();
+  const { data: newsArticles } = useNewsArticles();
+
+  const isLoading = dbLoading && extLoading && sportsLoading;
+
+  // Merge all events
+  const allEvents = useMemo(() => {
+    const db = (dbEvents || []).map(dbToCard);
+    const ext = (externalEvents || []).map(externalToCard);
+    const sports = (sportsEvents || []).map(externalToCard);
+    const merged = [...db, ...ext, ...sports];
+    return merged.length > 0 ? merged : mockEvents;
+  }, [dbEvents, externalEvents, sportsEvents]);
 
   const liveEvents = allEvents.filter((e) => e.isLive);
   const upcomingEvents = allEvents.filter((e) => !e.isLive);
@@ -55,10 +82,10 @@ const HomePage = () => {
     return () => observer.disconnect();
   }, []);
 
-  // Cycle visible upcoming (infinite by repeating)
+  // Cycle for infinite scroll
   const getVisibleUpcoming = () => {
     if (upcomingEvents.length === 0) return [];
-    const result = [];
+    const result: Event[] = [];
     for (let i = 0; i < visibleCount; i++) {
       const src = upcomingEvents[i % upcomingEvents.length];
       result.push({ ...src, id: `${src.id}-${Math.floor(i / upcomingEvents.length)}` });
@@ -80,6 +107,7 @@ const HomePage = () => {
   const currentLive = liveEvents.slice(liveIndex * pairCount, liveIndex * pairCount + pairCount);
   const visibleUpcoming = getVisibleUpcoming();
   const featured = allEvents[0];
+  const newsStories = newsArticles || [];
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -117,14 +145,29 @@ const HomePage = () => {
           ))}
         </div>
 
-        {/* Stories */}
+        {/* Event Stories / News */}
         <section className="mb-7">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-foreground">Event Stories</h2>
+            <div className="flex items-center gap-1.5">
+              <Newspaper className="h-3.5 w-3.5 text-primary" />
+              <h2 className="font-display text-base font-bold text-foreground">
+                {newsStories.length > 0 ? "Trending Now" : "Event Stories"}
+              </h2>
+            </div>
             <span className="text-[11px] font-medium text-primary">View all</span>
           </div>
           <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-1">
-            {stories.map((s) => <StoryCircle key={s.id} image={s.image} name={s.name} />)}
+            {newsStories.length > 0
+              ? newsStories.map((article) => (
+                  <StoryCircle
+                    key={article.id}
+                    image={article.image || stories[0].image}
+                    name={article.source}
+                    onClick={() => window.open(article.url, "_blank")}
+                  />
+                ))
+              : stories.map((s) => <StoryCircle key={s.id} image={s.image} name={s.name} />)
+            }
           </div>
         </section>
 
@@ -166,6 +209,26 @@ const HomePage = () => {
                 ))}
               </div>
             )}
+          </section>
+        )}
+
+        {/* Sports Section */}
+        {sportsEvents && sportsEvents.length > 0 && (
+          <section className="mb-7">
+            <div className="mb-3 flex items-center gap-1.5">
+              <Trophy className="h-4 w-4 text-secondary" />
+              <h2 className="font-display text-base font-bold text-foreground">Sports Events</h2>
+            </div>
+            <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+              {sportsEvents.slice(0, 6).map((e) => {
+                const card = externalToCard(e);
+                return (
+                  <div key={card.id} className="w-44 flex-shrink-0">
+                    <EventCard event={card} compact />
+                  </div>
+                );
+              })}
+            </div>
           </section>
         )}
 
