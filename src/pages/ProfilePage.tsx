@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMyEvents } from "@/hooks/useEvents";
+import { useFavoriteEvents } from "@/hooks/useFavorites";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileStats from "@/components/profile/ProfileStats";
 import FavoriteCategories from "@/components/profile/FavoriteCategories";
@@ -17,6 +18,7 @@ const ProfilePage = () => {
   const [showAnalytics, setShowAnalytics] = useState<string | null>(null);
 
   const { data: myEvents = [] } = useMyEvents(user?.id);
+  const { data: savedEvents = [] } = useFavoriteEvents("saved");
 
   if (!loading && !user) {
     return (
@@ -41,7 +43,7 @@ const ProfilePage = () => {
   const bio = profile?.bio || "No bio yet";
   const favoriteCategories = profile?.favorite_categories || [];
   const initials = displayName.split(" ").map((n: string) => n[0]).join("").toUpperCase();
-  const tabEvents = activeTab === "my-events" ? myEvents : [];
+  const tabEvents = activeTab === "my-events" ? myEvents : activeTab === "favorites" ? savedEvents : [];
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -66,7 +68,7 @@ const ProfilePage = () => {
         <ProfileStats
           eventsCount={myEvents.length}
           attendedCount={0}
-          favoritesCount={0}
+          favoritesCount={savedEvents.length}
         />
         <FavoriteCategories categories={favoriteCategories} />
       </div>
