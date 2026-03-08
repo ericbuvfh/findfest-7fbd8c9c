@@ -23,7 +23,6 @@ const Onboarding = () => {
     navigate("/");
   }, [navigate]);
 
-  // Google sign-in skips name & email, goes straight to birthday
   const handleGoogleSignIn = useCallback(() => {
     setSignInMethod("google");
     setStep("birthday");
@@ -34,21 +33,9 @@ const Onboarding = () => {
       case "splash":
         return <SplashScreen onComplete={() => setStep("discover")} />;
       case "discover":
-        return (
-          <DiscoverSlide
-            onNext={() => setStep("testimonials")}
-            onBack={() => setStep("splash")}
-            onSkip={goHome}
-          />
-        );
+        return <DiscoverSlide onNext={() => setStep("testimonials")} onBack={() => setStep("splash")} onSkip={goHome} />;
       case "testimonials":
-        return (
-          <TestimonialsSlide
-            onNext={() => setStep("signin")}
-            onBack={() => setStep("discover")}
-            onSkip={goHome}
-          />
-        );
+        return <TestimonialsSlide onNext={() => setStep("signin")} onBack={() => setStep("discover")} onSkip={goHome} />;
       case "signin":
         return (
           <SignInSlide
@@ -60,13 +47,7 @@ const Onboarding = () => {
           />
         );
       case "name":
-        return (
-          <NameSlide
-            onNext={() => setStep("birthday")}
-            onBack={() => setStep("signin")}
-            onSkip={goHome}
-          />
-        );
+        return <NameSlide onNext={() => setStep("birthday")} onBack={() => setStep("signin")} onSkip={goHome} />;
       case "birthday":
         return (
           <BirthdaySlide
@@ -76,13 +57,7 @@ const Onboarding = () => {
           />
         );
       case "email":
-        return (
-          <EmailUsernameSlide
-            onNext={() => setStep("phone")}
-            onBack={() => setStep("birthday")}
-            onSkip={goHome}
-          />
-        );
+        return <EmailUsernameSlide onNext={() => setStep("phone")} onBack={() => setStep("birthday")} onSkip={goHome} />;
       case "phone":
         return (
           <PhoneSlide
@@ -92,12 +67,7 @@ const Onboarding = () => {
           />
         );
       case "categories":
-        return (
-          <CategoriesSlide
-            onNext={() => setStep("welcome")}
-            onBack={() => setStep("phone")}
-          />
-        );
+        return <CategoriesSlide onNext={() => setStep("welcome")} onBack={() => setStep("phone")} />;
       case "welcome":
         return (
           <div className="onboarding-dark flex min-h-screen flex-col items-center justify-center px-8 text-center">
@@ -107,25 +77,21 @@ const Onboarding = () => {
               transition={{ type: "spring", stiffness: 200 }}
             >
               <motion.div
-                className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full"
-                style={{ background: "hsl(var(--primary))" }}
+                className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-primary"
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: "spring", delay: 0.2, stiffness: 300 }}
               >
-                <span className="text-3xl">🎉</span>
+                <span className="text-2xl">🎉</span>
               </motion.div>
-              <h1 className="font-display text-4xl font-bold" style={{ color: "hsl(0,0%,95%)" }}>
+              <h1 className="font-display text-[32px] font-bold tracking-tight text-foreground">
                 Welcome to{" "}
                 <span className="text-gradient-warm inline-block">FindFest!</span>
               </h1>
-              <p className="mt-3 text-sm" style={{ color: "hsl(0,0%,50%)" }}>
+              <p className="mt-3 text-[13px] text-muted-foreground">
                 You're all set. Let's discover amazing events!
               </p>
-              <button
-                onClick={goHome}
-                className="onboarding-btn-primary mt-8"
-              >
+              <button onClick={goHome} className="onboarding-btn-primary mt-10">
                 Start Exploring
               </button>
             </motion.div>

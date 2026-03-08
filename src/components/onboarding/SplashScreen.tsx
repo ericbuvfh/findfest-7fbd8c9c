@@ -1,11 +1,16 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 
 interface SplashScreenProps {
   onComplete: () => void;
 }
 
-const logoColors = ["hsl(24,95%,53%)", "hsl(30,100%,65%)", "hsl(185,60%,45%)"];
+const logoColors = [
+  "hsl(var(--primary))",
+  "hsl(var(--orange-light))",
+  "hsl(var(--teal-light))",
+];
+
 const tagline = "where no event is too small or too big";
 
 const SplashScreen = ({ onComplete }: SplashScreenProps) => {
@@ -13,50 +18,48 @@ const SplashScreen = ({ onComplete }: SplashScreenProps) => {
 
   useEffect(() => {
     const timers = [
-      setTimeout(() => setPhase("welcome"), 5000),
-      setTimeout(() => setPhase("circle"), 7000),
-      setTimeout(() => setPhase("burst"), 8000),
-      setTimeout(() => setPhase("reform"), 9000),
-      setTimeout(() => onComplete(), 10000),
+      setTimeout(() => setPhase("welcome"), 4000),
+      setTimeout(() => setPhase("circle"), 6500),
+      setTimeout(() => setPhase("burst"), 7500),
+      setTimeout(() => setPhase("reform"), 8500),
+      setTimeout(() => onComplete(), 9500),
     ];
     return () => timers.forEach(clearTimeout);
   }, [onComplete]);
 
   return (
-    <div className="onboarding-dark flex min-h-screen flex-col items-center justify-center overflow-hidden relative">
-      {/* Three-line logo: starts bottom-left, glides to center */}
+    <div className="onboarding-dark flex min-h-screen flex-col items-center justify-center overflow-hidden relative px-8">
+      {/* Three-line logo */}
       <AnimatePresence mode="wait">
         {(phase === "lines-move" || phase === "welcome") && (
           <motion.div
             key="logo-lines"
-            className="flex flex-col items-center gap-1.5"
-            initial={{ x: -120, y: 140, opacity: 0, scale: 0.7 }}
+            className="flex flex-col items-center gap-2"
+            initial={{ x: -100, y: 120, opacity: 0, scale: 0.6 }}
             animate={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ duration: 1.8, ease: [0.25, 0.46, 0.45, 0.94] }}
+            exit={{ opacity: 0, scale: 0.7 }}
+            transition={{ duration: 2, ease: [0.25, 0.46, 0.45, 0.94] }}
           >
             {[0, 1, 2].map((i) => (
               <motion.div
                 key={i}
                 className="rounded-full"
-                style={{ background: logoColors[i], height: 6 }}
+                style={{ background: logoColors[i], height: 5 }}
                 initial={{ width: 0 }}
                 animate={{
-                  width: [0, 48 + i * 8, 56 + i * 4, 48 + i * 8],
-                  rotate: [-12 + i * 12, -4 + i * 6, 4 + i * 3, -12 + i * 12],
+                  width: [0, 40 + i * 10, 50 + i * 6, 40 + i * 10],
                 }}
                 transition={{
-                  duration: 3,
+                  duration: 3.5,
                   repeat: Infinity,
                   ease: "easeInOut",
-                  delay: i * 0.15,
+                  delay: i * 0.2,
                 }}
               />
             ))}
           </motion.div>
         )}
 
-        {/* Circle morph phase */}
         {phase === "circle" && (
           <motion.div
             key="circle"
@@ -67,114 +70,110 @@ const SplashScreen = ({ onComplete }: SplashScreenProps) => {
             <motion.div
               className="rounded-full"
               style={{
-                background: `conic-gradient(${logoColors[0]}, ${logoColors[1]}, ${logoColors[2]}, ${logoColors[0]})`,
+                background: `conic-gradient(hsl(var(--primary)), hsl(var(--orange-light)), hsl(var(--teal-light)), hsl(var(--primary)))`,
               }}
-              initial={{ width: 20, height: 20, opacity: 0 }}
-              animate={{ width: 80, height: 80, opacity: 1, rotate: 360 }}
+              initial={{ width: 16, height: 16, opacity: 0 }}
+              animate={{ width: 72, height: 72, opacity: 1, rotate: 360 }}
               transition={{ duration: 0.8, ease: "easeOut" }}
             />
           </motion.div>
         )}
 
-        {/* Burst particles */}
         {phase === "burst" && (
-          <motion.div key="burst" className="relative h-24 w-24">
+          <motion.div key="burst" className="relative h-20 w-20">
             {[0, 1, 2].map((i) =>
               Array.from({ length: 8 }).map((_, j) => (
                 <motion.div
                   key={`p-${i}-${j}`}
-                  className="absolute left-1/2 top-1/2 h-2 w-2 rounded-full"
+                  className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
                   style={{ background: logoColors[i] }}
                   initial={{ x: 0, y: 0, scale: 1.5, opacity: 1 }}
                   animate={{
-                    x: Math.cos(((j * 45) + (i * 15)) * Math.PI / 180) * 140,
-                    y: Math.sin(((j * 45) + (i * 15)) * Math.PI / 180) * 140,
+                    x: Math.cos(((j * 45) + (i * 15)) * Math.PI / 180) * 120,
+                    y: Math.sin(((j * 45) + (i * 15)) * Math.PI / 180) * 120,
                     scale: 0,
                     opacity: 0,
                   }}
-                  transition={{ duration: 0.8, ease: "easeOut", delay: i * 0.05 }}
+                  transition={{ duration: 0.7, ease: "easeOut", delay: i * 0.04 }}
                 />
               ))
             )}
           </motion.div>
         )}
 
-        {/* Reform lines */}
         {phase === "reform" && (
           <motion.div
             key="reform"
-            className="flex flex-col items-center gap-1.5"
+            className="flex flex-col items-center gap-2"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.5 }}
           >
             {[0, 1, 2].map((i) => (
               <motion.div
                 key={`r-${i}`}
                 className="rounded-full"
-                style={{ background: logoColors[i], height: 6 }}
+                style={{ background: logoColors[i], height: 5 }}
                 initial={{ width: 0, opacity: 0 }}
-                animate={{ width: 48 + i * 8, opacity: 1 }}
-                transition={{ duration: 0.5, delay: i * 0.1, ease: "easeOut" }}
+                animate={{ width: 40 + i * 10, opacity: 1 }}
+                transition={{ duration: 0.4, delay: i * 0.1, ease: "easeOut" }}
               />
             ))}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Welcome text — fades in at 5s */}
+      {/* Welcome text */}
       <AnimatePresence>
         {(phase === "welcome" || phase === "circle" || phase === "burst" || phase === "reform") && (
           <motion.div
-            className="mt-10 text-center"
-            initial={{ opacity: 0, y: 20 }}
+            className="mt-12 text-center"
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
+            transition={{ duration: 0.6 }}
           >
-            <h1 className="font-display text-3xl font-bold text-foreground">
+            <h1 className="font-display text-[28px] font-bold tracking-tight text-foreground leading-tight">
               Welcome to{" "}
               <span className="text-gradient-warm inline-block">FindFest</span>
             </h1>
 
-            {/* Animated tagline — per-letter color cycle + soft underline */}
-            <div className="mt-4 flex flex-wrap justify-center gap-0.5 px-8 relative">
+            {/* Animated tagline */}
+            <div className="mt-5 flex flex-wrap justify-center gap-[1px] px-4 relative">
               {tagline.split("").map((char, idx) => (
                 <motion.span
                   key={idx}
-                  className="font-body text-sm"
+                  className="font-body text-[13px] tracking-wide"
                   initial={{ opacity: 0 }}
                   animate={{
                     opacity: 1,
                     color: [
-                      "hsl(0,0%,55%)",
+                      "hsl(220 10% 55%)",
                       logoColors[idx % 3],
-                      "hsl(0,0%,55%)",
+                      "hsl(220 10% 55%)",
                     ],
                   }}
                   transition={{
-                    opacity: { delay: idx * 0.025, duration: 0.15 },
-                    color: { delay: 0.3 + idx * 0.025, duration: 2.5, repeat: Infinity, ease: "easeInOut" },
+                    opacity: { delay: idx * 0.02, duration: 0.12 },
+                    color: { delay: 0.3 + idx * 0.02, duration: 2.8, repeat: Infinity, ease: "easeInOut" },
                   }}
                 >
                   {char === " " ? "\u00A0" : char}
                 </motion.span>
               ))}
-              {/* Moving underline */}
               <motion.div
-                className="absolute -bottom-1 h-[2px] rounded-full"
-                style={{ background: "hsl(var(--primary))" }}
+                className="absolute -bottom-2 h-[1.5px] rounded-full bg-primary"
                 initial={{ width: 0, left: "10%" }}
-                animate={{ width: ["0%", "40%", "0%"], left: ["10%", "50%", "90%"] }}
-                transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                animate={{ width: ["0%", "35%", "0%"], left: ["10%", "50%", "90%"] }}
+                transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
               />
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Bottom dots indicator */}
+      {/* Bottom dots */}
       <motion.div
-        className="absolute bottom-16 flex gap-2.5"
+        className="absolute bottom-14 flex gap-3"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.5 }}
@@ -182,9 +181,9 @@ const SplashScreen = ({ onComplete }: SplashScreenProps) => {
         {[0, 1, 2].map((i) => (
           <motion.div
             key={i}
-            className="h-2 w-2 rounded-full"
+            className="h-1.5 w-1.5 rounded-full"
             style={{ background: logoColors[i] }}
-            animate={{ scale: [1, 1.4, 1], opacity: [0.6, 1, 0.6] }}
+            animate={{ scale: [1, 1.5, 1], opacity: [0.5, 1, 0.5] }}
             transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.3 }}
           />
         ))}

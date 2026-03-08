@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import OnboardingLayout from "./OnboardingLayout";
 
 interface Props {
-  onNext: (phone: string) => void;
+  onNext: () => void;
   onBack: () => void;
   onSkip: () => void;
 }
@@ -27,26 +27,25 @@ const PhoneSlide = ({ onNext, onBack, onSkip }: Props) => {
     <OnboardingLayout
       step={6}
       totalSteps={8}
-      onNext={() => onNext(phone ? `${countryCode}${phone}` : "")}
+      onNext={onNext}
       onBack={onBack}
       onSkip={onSkip}
       nextLabel="Next"
     >
       <motion.h1
-        className="font-display text-4xl font-bold"
-        style={{ color: "hsl(0,0%,95%)" }}
+        className="font-display text-[32px] font-bold tracking-tight text-foreground"
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
       >
         Phone Number
       </motion.h1>
-      <p className="mt-2 text-sm" style={{ color: "hsl(0,0%,50%)" }}>
+      <p className="mt-2.5 text-[13px] leading-relaxed text-muted-foreground">
         This is only used if we need to contact you. It will never be shown publicly.
       </p>
 
-      <div className="mt-8 space-y-4">
+      <div className="mt-10 space-y-5">
         <div>
-          <label className="mb-1 block text-xs" style={{ color: "hsl(0,0%,50%)" }}>
+          <label className="mb-1.5 block text-[11px] font-medium tracking-wide text-muted-foreground">
             Country Code
           </label>
           <select
@@ -55,14 +54,14 @@ const PhoneSlide = ({ onNext, onBack, onSkip }: Props) => {
             onChange={(e) => setCountryCode(e.target.value)}
           >
             {countryCodes.map((c) => (
-              <option key={c.code} value={c.code} style={{ background: "hsl(220,25%,8%)" }}>
+              <option key={c.code} value={c.code} className="bg-background text-foreground">
                 {c.country} ({c.code})
               </option>
             ))}
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs" style={{ color: "hsl(0,0%,50%)" }}>
+          <label className="mb-1.5 block text-[11px] font-medium tracking-wide text-muted-foreground">
             Phone Number
           </label>
           <input
@@ -75,7 +74,7 @@ const PhoneSlide = ({ onNext, onBack, onSkip }: Props) => {
         </div>
       </div>
 
-      <p className="mt-4 text-[10px]" style={{ color: "hsl(0,0%,35%)" }}>
+      <p className="mt-5 text-[10px] tracking-wide text-muted-foreground/50">
         This step is optional — you can skip it if you prefer.
       </p>
     </OnboardingLayout>
