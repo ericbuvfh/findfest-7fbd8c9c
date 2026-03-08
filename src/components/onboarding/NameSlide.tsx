@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import OnboardingLayout from "./OnboardingLayout";
 
 interface Props {
@@ -18,14 +19,19 @@ const NameSlide = ({ onNext, onBack, onSkip }: Props) => {
       onNext={() => onNext({ firstName, lastName })}
       onBack={onBack}
       onSkip={onSkip}
-      disableNext={!firstName.trim()}
-      nextLabel="done"
+      disableNext={!firstName.trim() || !lastName.trim()}
+      nextLabel="Next"
     >
-      <h1 className="font-display text-4xl font-bold" style={{ color: "hsl(0,0%,95%)" }}>
-        First &amp;
-      </h1>
+      <motion.h1
+        className="font-display text-4xl font-bold"
+        style={{ color: "hsl(0,0%,95%)" }}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        What's your name?
+      </motion.h1>
       <p className="mt-2 text-sm" style={{ color: "hsl(0,0%,50%)" }}>
-        Help us with your details to set up your account and display on your event invitations and listings.
+        This helps us set up your profile and display your name on event invitations and listings.
       </p>
 
       <div className="mt-8 space-y-4">

@@ -15,12 +15,19 @@ type Step = "splash" | "discover" | "testimonials" | "signin" | "name" | "birthd
 
 const Onboarding = () => {
   const [step, setStep] = useState<Step>("splash");
+  const [signInMethod, setSignInMethod] = useState<"google" | "other">("other");
   const navigate = useNavigate();
 
   const goHome = useCallback(() => {
     localStorage.setItem("findfest_onboarded", "true");
     navigate("/");
   }, [navigate]);
+
+  // Google sign-in skips name & email, goes straight to birthday
+  const handleGoogleSignIn = useCallback(() => {
+    setSignInMethod("google");
+    setStep("birthday");
+  }, []);
 
   const renderStep = () => {
     switch (step) {
@@ -45,10 +52,11 @@ const Onboarding = () => {
       case "signin":
         return (
           <SignInSlide
-            onNext={() => setStep("name")}
+            onNext={() => { setSignInMethod("other"); setStep("name"); }}
             onBack={() => setStep("testimonials")}
             onSkip={goHome}
             onGuest={goHome}
+            onGoogle={handleGoogleSignIn}
           />
         );
       case "name":
@@ -62,8 +70,8 @@ const Onboarding = () => {
       case "birthday":
         return (
           <BirthdaySlide
-            onNext={() => setStep("email")}
-            onBack={() => setStep("name")}
+            onNext={() => setStep(signInMethod === "google" ? "phone" : "email")}
+            onBack={() => setStep(signInMethod === "google" ? "signin" : "name")}
             onSkip={goHome}
           />
         );
@@ -79,8 +87,8 @@ const Onboarding = () => {
         return (
           <PhoneSlide
             onNext={() => setStep("categories")}
-            onBack={() => setStep("email")}
-            onSkip={goHome}
+            onBack={() => setStep(signInMethod === "google" ? "birthday" : "email")}
+            onSkip={() => setStep("categories")}
           />
         );
       case "categories":
@@ -98,17 +106,18 @@ const Onboarding = () => {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: "spring", stiffness: 200 }}
             >
+              <motion.div
+                className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full"
+                style={{ background: "hsl(var(--primary))" }}
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", delay: 0.2, stiffness: 300 }}
+              >
+                <span className="text-3xl">🎉</span>
+              </motion.div>
               <h1 className="font-display text-4xl font-bold" style={{ color: "hsl(0,0%,95%)" }}>
                 Welcome to{" "}
-                <span
-                  style={{
-                    background: "linear-gradient(135deg, hsl(24,95%,53%), hsl(30,100%,65%), hsl(185,60%,45%))",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                  }}
-                >
-                  FindFest!
-                </span>
+                <span className="text-gradient-warm inline-block">FindFest!</span>
               </h1>
               <p className="mt-3 text-sm" style={{ color: "hsl(0,0%,50%)" }}>
                 You're all set. Let's discover amazing events!

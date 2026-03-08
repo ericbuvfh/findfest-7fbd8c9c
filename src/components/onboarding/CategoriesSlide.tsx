@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import OnboardingLayout from "./OnboardingLayout";
 
 interface Props {
@@ -38,25 +39,38 @@ const CategoriesSlide = ({ onNext, onBack }: Props) => {
       onNext={() => onNext(selected)}
       onBack={onBack}
       showSkip={false}
-      disableNext={selected.length < 1}
-      nextLabel={`Continue (${selected.length}/5)`}
+      disableNext={selected.length < 5}
+      nextLabel={selected.length >= 5 ? "Finish & Enter FindFest" : `Select ${5 - selected.length} more`}
     >
-      <h1 className="font-display text-3xl font-bold leading-tight" style={{ color: "hsl(0,0%,95%)" }}>
-        Choose up to 5 event categories
-      </h1>
+      <motion.h1
+        className="font-display text-3xl font-bold leading-tight"
+        style={{ color: "hsl(0,0%,95%)" }}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        Choose at least 5 categories you love
+      </motion.h1>
       <p className="mt-2 text-sm" style={{ color: "hsl(0,0%,50%)" }}>
         Pick the types of events you love. This helps us personalize your feed.
       </p>
 
-      <div className="mt-6 flex flex-wrap gap-2 overflow-y-auto pb-4" style={{ maxHeight: "50vh" }}>
-        {allCategories.map((cat) => (
-          <button
+      <div className="mt-2 mb-1 text-xs font-medium" style={{ color: "hsl(var(--primary))" }}>
+        {selected.length}/5 selected
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-2 overflow-y-auto pb-4" style={{ maxHeight: "48vh" }}>
+        {allCategories.map((cat, i) => (
+          <motion.button
             key={cat}
             onClick={() => toggle(cat)}
             className={selected.includes(cat) ? "category-chip-active" : "category-chip"}
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: i * 0.01, duration: 0.2 }}
+            whileTap={{ scale: 0.9 }}
           >
             {cat}
-          </button>
+          </motion.button>
         ))}
       </div>
     </OnboardingLayout>
