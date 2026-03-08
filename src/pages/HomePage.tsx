@@ -1,4 +1,4 @@
-import { Menu, Bell, Search, Sparkles, Newspaper, Trophy } from "lucide-react";
+import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Compass, Flame as FlameIcon, Star } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -7,11 +7,20 @@ import FeedEventCard from "@/components/FeedEventCard";
 import StoryCircle from "@/components/StoryCircle";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
 import { useExternalEvents, useSportsEvents, useNewsArticles, ExternalEvent } from "@/hooks/useExternalData";
+import { useAuth } from "@/contexts/AuthContext";
 import { stories, categories } from "@/data/events";
 import { events as mockEvents, type Event } from "@/data/events";
 import logo from "@/assets/findfest-logo.png";
 
 const EVENTS_PER_PAGE = 8;
+
+type FeedTab = "discover" | "trending" | "for-you";
+
+const feedTabs: { key: FeedTab; label: string; icon: typeof Compass }[] = [
+  { key: "discover", label: "Discover", icon: Compass },
+  { key: "trending", label: "Trending", icon: FlameIcon },
+  { key: "for-you", label: "For You", icon: Star },
+];
 
 const externalToCard = (e: ExternalEvent): Event => ({
   id: e.id,
@@ -47,6 +56,7 @@ const dbToCard = (e: DbEvent): Event => ({
 
 const HomePage = () => {
   const navigate = useNavigate();
+  const { profile } = useAuth();
 
   // Data sources
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
@@ -68,9 +78,48 @@ const HomePage = () => {
   const liveEvents = allEvents.filter((e) => e.isLive);
   const upcomingEvents = allEvents.filter((e) => !e.isLive);
 
+  // Feed tab
+  const [activeTab, setActiveTab] = useState<FeedTab>("discover");
+  const userCategories = profile?.favorite_categories || [];
+
+  const tabFilteredEvents = useMemo(() => {
+    const pool = upcomingEvents;
+    if (activeTab === "discover") {
+      if (userCategories.length > 0) {
+        const preferred = pool.filter((e) => userCategories.includes(e.category));
+        const other = pool.filter((e) => !userCategories.includes(e.category));
+        const result: Event[] = [];
+        let pi = 0, oi = 0;
+        while (pi < preferred.length || oi < other.length) {
+          if (pi < preferred.length && (Math.random() < 0.6 || oi >= other.length)) {
+            result.push(preferred[pi++]);
+          } else if (oi < other.length) {
+            result.push(other[oi++]);
+          }
+        }
+        return result;
+      }
+      return pool;
+    }
+    if (activeTab === "trending") {
+      return [...pool].sort((a, b) => (b.goingCount + b.rsvpCount) - (a.goingCount + a.rsvpCount));
+    }
+    // for-you: heavily weighted to user categories
+    if (userCategories.length > 0) {
+      const preferred = pool.filter((e) => userCategories.includes(e.category));
+      const other = pool.filter((e) => !userCategories.includes(e.category));
+      return [...preferred, ...other];
+    }
+    return [...pool].sort((a, b) => b.goingCount - a.goingCount);
+  }, [activeTab, upcomingEvents, userCategories]);
+
   // Infinite scroll
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
   const loaderRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setVisibleCount(EVENTS_PER_PAGE);
+  }, [activeTab]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -83,20 +132,19 @@ const HomePage = () => {
     return () => observer.disconnect();
   }, []);
 
-  // Cycle for infinite scroll
-  const getVisibleUpcoming = () => {
-    if (upcomingEvents.length === 0) return [];
+  const getVisibleFeed = () => {
+    if (tabFilteredEvents.length === 0) return [];
     const result: Event[] = [];
     for (let i = 0; i < visibleCount; i++) {
-      const src = upcomingEvents[i % upcomingEvents.length];
-      result.push({ ...src, id: `${src.id}-${Math.floor(i / upcomingEvents.length)}` });
+      const src = tabFilteredEvents[i % tabFilteredEvents.length];
+      result.push({ ...src, id: `${src.id}-${Math.floor(i / tabFilteredEvents.length)}` });
     }
     return result;
   };
 
   // Live events auto-cycle
   const [liveIndex, setLiveIndex] = useState(0);
-  const pairCount = 2;
+  const pairCount = 4; // 2x2 grid
   const totalPairs = Math.ceil(liveEvents.length / pairCount);
 
   useEffect(() => {
@@ -106,7 +154,7 @@ const HomePage = () => {
   }, [totalPairs]);
 
   const currentLive = liveEvents.slice(liveIndex * pairCount, liveIndex * pairCount + pairCount);
-  const visibleUpcoming = getVisibleUpcoming();
+  const visibleFeed = getVisibleFeed();
   const featured = allEvents[0];
   const newsStories = newsArticles || [];
 
@@ -115,7 +163,7 @@ const HomePage = () => {
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-xl">
         <div className="flex items-center justify-between px-4 py-3">
-          <button className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
+          <button onClick={() => navigate("/settings")} className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
             <Menu className="h-5 w-5 text-foreground" />
           </button>
           <div className="flex items-center gap-2">
@@ -183,7 +231,7 @@ const HomePage = () => {
           </div>
         )}
 
-        {/* Happening Now */}
+        {/* Happening Now - 2x2 grid */}
         {liveEvents.length > 0 && (
           <section className="mb-7">
             <div className="mb-3 flex items-center justify-between">
@@ -251,26 +299,51 @@ const HomePage = () => {
           </section>
         )}
 
-        {/* Upcoming - Infinite Scroll */}
+        {/* Upcoming Events with Tabs */}
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-base font-bold text-foreground">Upcoming Events</h2>
             <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
           </div>
 
-          {!isLoading && upcomingEvents.length === 0 && (
+          {/* TikTok-style tabs */}
+          <div className="mb-4 flex items-center gap-1 rounded-xl bg-muted/60 p-1">
+            {feedTabs.map((tab) => {
+              const active = activeTab === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all ${
+                    active
+                      ? "bg-card text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <tab.icon className="h-3.5 w-3.5" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {!isLoading && tabFilteredEvents.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">No upcoming events yet. Be the first to post one!</p>
           )}
 
           <div className="space-y-4">
-            {visibleUpcoming.map((event, i) => (
-              <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
-                <FeedEventCard event={event} />
+            <AnimatePresence mode="wait">
+              <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="space-y-4">
+                {visibleFeed.map((event, i) => (
+                  <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
+                    <FeedEventCard event={event} />
+                  </motion.div>
+                ))}
               </motion.div>
-            ))}
+            </AnimatePresence>
           </div>
 
-          {upcomingEvents.length > 0 && (
+          {tabFilteredEvents.length > 0 && (
             <div ref={loaderRef} className="flex justify-center py-8">
               <div className="flex items-center gap-1.5">
                 {[0, 1, 2].map((i) => (
