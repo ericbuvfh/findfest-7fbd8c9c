@@ -52,8 +52,7 @@ const GoogleMapComponent = ({ events, onEventClick }: GoogleMapProps) => {
       apiKey: GOOGLE_MAPS_API_KEY,
       version: "weekly",
     });
-
-    loader.load().then(() => {
+    loader.importLibrary("maps").then(() => {
       if (!mapRef.current) return;
       const map = new google.maps.Map(mapRef.current, {
         center: DEFAULT_CENTER,
