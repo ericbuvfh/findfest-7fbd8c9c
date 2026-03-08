@@ -29,34 +29,34 @@ const OnboardingLayout = ({
   return (
     <div className="onboarding-dark flex min-h-screen flex-col">
       {/* Top bar */}
-      <div className="flex items-center justify-between px-5 pt-5">
+      <div className="flex items-center justify-between px-6 pt-6 pb-2">
         {showBack && onBack ? (
-          <button onClick={onBack} className="p-1">
-            <ArrowLeft className="h-5 w-5" style={{ color: "hsl(0,0%,70%)" }} />
+          <button onClick={onBack} className="p-1.5 -ml-1.5 rounded-lg transition-colors hover:bg-white/5">
+            <ArrowLeft className="h-5 w-5 text-muted-foreground" />
           </button>
         ) : (
-          <div className="w-7" />
+          <div className="w-8" />
         )}
         {showSkip && onSkip && (
           <button
             onClick={onSkip}
-            className="text-xs font-medium"
-            style={{ color: "hsl(0,0%,50%)" }}
+            className="text-xs font-medium tracking-wide text-muted-foreground transition-colors hover:text-foreground"
           >
             Skip
           </button>
         )}
       </div>
 
-      {/* Progress dots */}
-      <div className="flex justify-center gap-1.5 px-5 pt-4">
+      {/* Progress bar */}
+      <div className="flex gap-1.5 px-6 pt-3 pb-1">
         {Array.from({ length: totalSteps }).map((_, i) => (
           <div
             key={i}
-            className="h-1 flex-1 rounded-full transition-all duration-300"
+            className="h-[3px] flex-1 rounded-full transition-all duration-500"
             style={{
-              background:
-                i <= step ? "hsl(24,95%,53%)" : "hsl(220,15%,20%)",
+              background: i <= step
+                ? "hsl(var(--primary))"
+                : "hsl(220 15% 18%)",
             }}
           />
         ))}
@@ -65,26 +65,26 @@ const OnboardingLayout = ({
       {/* Content */}
       <motion.div
         key={step}
-        className="flex flex-1 flex-col px-6 pt-8"
-        initial={{ opacity: 0, x: 30 }}
+        className="flex flex-1 flex-col px-6 pt-8 pb-4"
+        initial={{ opacity: 0, x: 24 }}
         animate={{ opacity: 1, x: 0 }}
-        exit={{ opacity: 0, x: -30 }}
-        transition={{ duration: 0.3 }}
+        exit={{ opacity: 0, x: -24 }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
       >
         {children}
       </motion.div>
 
       {/* Bottom buttons */}
-      <div className="flex gap-3 px-6 pb-10">
+      <div className="flex gap-3 px-6 pb-10 pt-2">
         {showBack && onBack && (
           <button onClick={onBack} className="onboarding-btn-outline flex-1">
-            back
+            Back
           </button>
         )}
         <button
           onClick={onNext}
           disabled={disableNext}
-          className="onboarding-btn-primary flex-1 disabled:opacity-40"
+          className="onboarding-btn-primary flex-1 disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {nextLabel}
         </button>

@@ -16,27 +16,24 @@ const DiscoverSlide = ({ onNext, onBack, onSkip }: Props) => (
     onSkip={onSkip}
     showBack={false}
   >
-    <div className="flex flex-1 flex-col justify-center">
+    <div className="flex flex-1 flex-col justify-center -mt-12">
       <motion.h1
-        className="font-display text-4xl font-bold leading-tight"
-        style={{ color: "hsl(0,0%,95%)" }}
+        className="font-display text-[32px] font-bold leading-[1.15] tracking-tight text-foreground"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
       >
         Discover{" "}
-        <span style={{ color: "hsl(0,0%,60%)" }}>more interesting</span>{" "}
+        <span className="text-muted-foreground">more interesting</span>{" "}
         events happening around you
       </motion.h1>
 
       <motion.a
         href="#"
-        className="mt-6 inline-block text-xs underline"
-        style={{ color: "hsl(230,70%,65%)", opacity: 0.5 }}
+        className="mt-8 inline-block text-[11px] font-medium tracking-wide underline underline-offset-2 text-primary/40 hover:text-primary/70 transition-colors"
         initial={{ opacity: 0 }}
-        animate={{ opacity: 0.5 }}
+        animate={{ opacity: 1 }}
         transition={{ delay: 0.6, duration: 0.4 }}
-        whileHover={{ opacity: 1 }}
       >
         Tap to learn more · FindFest Docs
       </motion.a>
