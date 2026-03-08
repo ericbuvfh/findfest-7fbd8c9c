@@ -6,10 +6,11 @@ import {
   SlidersHorizontal,
   Navigation,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { events } from "@/data/events";
+import GoogleMap from "@/components/GoogleMap";
 
 const distanceOptions = ["1 km", "5 km", "10 km", "25 km", "50 km"];
 const typeOptions = ["All", "Music", "Party", "Community", "Seminar", "Gaming"];
