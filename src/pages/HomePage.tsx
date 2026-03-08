@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState, useRef, useMemo } from "react";
 import EventCard from "@/components/EventCard";
+import FeedEventCard from "@/components/FeedEventCard";
 import StoryCircle from "@/components/StoryCircle";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
 import { useExternalEvents, useSportsEvents, useNewsArticles, ExternalEvent } from "@/hooks/useExternalData";
@@ -261,19 +262,10 @@ const HomePage = () => {
             <p className="py-8 text-center text-sm text-muted-foreground">No upcoming events yet. Be the first to post one!</p>
           )}
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {visibleUpcoming.map((event, i) => (
-              <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }} onClick={() => navigate(`/event/${event.id.split("-")[0]}`)} className="flex cursor-pointer items-center gap-3 rounded-2xl bg-card p-3 shadow-sm ring-1 ring-border/50 transition-all hover:shadow-md hover:ring-primary/20 active:scale-[0.99]">
-                <img src={event.image} alt={event.title} className="h-16 w-16 rounded-xl object-cover" loading="lazy" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-card-foreground">{event.title}</h3>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{event.date} · {event.time}</p>
-                  <p className="text-[11px] text-muted-foreground">{event.location}</p>
-                </div>
-                <div className="flex flex-col items-end gap-1.5">
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">{event.price}</span>
-                  <span className="text-[10px] text-muted-foreground">{event.goingCount} going</span>
-                </div>
+              <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
+                <FeedEventCard event={event} />
               </motion.div>
             ))}
           </div>
