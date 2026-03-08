@@ -1,4 +1,4 @@
-import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Compass, Flame as FlameIcon, Star } from "lucide-react";
+import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Flame as FlameIcon, Star, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -13,14 +13,6 @@ import { events as mockEvents, type Event } from "@/data/events";
 import logo from "@/assets/findfest-logo.png";
 
 const EVENTS_PER_PAGE = 8;
-
-type FeedTab = "discover" | "trending" | "for-you";
-
-const feedTabs: { key: FeedTab; label: string; icon: typeof Compass }[] = [
-  { key: "discover", label: "Discover", icon: Compass },
-  { key: "trending", label: "Trending", icon: FlameIcon },
-  { key: "for-you", label: "For You", icon: Star },
-];
 
 const externalToCard = (e: ExternalEvent): Event => ({
   id: e.id,
@@ -58,7 +50,6 @@ const HomePage = () => {
   const navigate = useNavigate();
   const { profile } = useAuth();
 
-  // Data sources
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
   const { data: externalEvents, isLoading: extLoading } = useExternalEvents();
   const { data: sportsEvents, isLoading: sportsLoading } = useSportsEvents();
@@ -66,7 +57,6 @@ const HomePage = () => {
 
   const isLoading = dbLoading && extLoading && sportsLoading;
 
-  // Merge all events
   const allEvents = useMemo(() => {
     const db = (dbEvents || []).map(dbToCard);
     const ext = (externalEvents || []).map(externalToCard);
@@ -75,67 +65,42 @@ const HomePage = () => {
     return merged.length > 0 ? merged : mockEvents;
   }, [dbEvents, externalEvents, sportsEvents]);
 
-  // Determine "happening now" = events with today's date
-  const todayStr = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+  const todayStr = new Date().toISOString().split("T")[0];
   const isToday = (dateStr: string) => {
     if (!dateStr) return false;
     const lower = dateStr.toLowerCase();
     if (lower === "today") return true;
-    // Try parsing as a date and compare
     try {
       const parsed = new Date(dateStr);
-      if (!isNaN(parsed.getTime())) {
-        return parsed.toISOString().split("T")[0] === todayStr;
-      }
+      if (!isNaN(parsed.getTime())) return parsed.toISOString().split("T")[0] === todayStr;
     } catch {}
     return false;
   };
 
   const liveEvents = allEvents.filter((e) => isToday(e.date));
   const upcomingEvents = allEvents.filter((e) => !isToday(e.date));
-
-  // Feed tab
-  const [activeTab, setActiveTab] = useState<FeedTab>("discover");
   const userCategories = profile?.favorite_categories || [];
 
-  const tabFilteredEvents = useMemo(() => {
-    const pool = upcomingEvents;
-    if (activeTab === "discover") {
-      if (userCategories.length > 0) {
-        const preferred = pool.filter((e) => userCategories.includes(e.category));
-        const other = pool.filter((e) => !userCategories.includes(e.category));
-        const result: Event[] = [];
-        let pi = 0, oi = 0;
-        while (pi < preferred.length || oi < other.length) {
-          if (pi < preferred.length && (Math.random() < 0.6 || oi >= other.length)) {
-            result.push(preferred[pi++]);
-          } else if (oi < other.length) {
-            result.push(other[oi++]);
-          }
-        }
-        return result;
-      }
-      return pool;
-    }
-    if (activeTab === "trending") {
-      return [...pool].sort((a, b) => (b.goingCount + b.rsvpCount) - (a.goingCount + a.rsvpCount));
-    }
-    // for-you: heavily weighted to user categories
-    if (userCategories.length > 0) {
-      const preferred = pool.filter((e) => userCategories.includes(e.category));
-      const other = pool.filter((e) => !userCategories.includes(e.category));
-      return [...preferred, ...other];
-    }
-    return [...pool].sort((a, b) => b.goingCount - a.goingCount);
-  }, [activeTab, upcomingEvents, userCategories]);
+  // Derived sections
+  const featuredEvents = useMemo(() => allEvents.slice(0, 3), [allEvents]);
 
-  // Infinite scroll
+  const trendingEvents = useMemo(
+    () => [...allEvents].sort((a, b) => (b.goingCount + b.rsvpCount) - (a.goingCount + a.rsvpCount)).slice(0, 6),
+    [allEvents]
+  );
+
+  const madeForYou = useMemo(() => {
+    if (userCategories.length > 0) {
+      const preferred = allEvents.filter((e) => userCategories.includes(e.category));
+      const other = allEvents.filter((e) => !userCategories.includes(e.category));
+      return [...preferred, ...other].slice(0, 6);
+    }
+    return [...allEvents].sort((a, b) => b.goingCount - a.goingCount).slice(0, 6);
+  }, [allEvents, userCategories]);
+
+  // Infinite scroll for upcoming
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
   const loaderRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setVisibleCount(EVENTS_PER_PAGE);
-  }, [activeTab]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -148,19 +113,19 @@ const HomePage = () => {
     return () => observer.disconnect();
   }, []);
 
-  const getVisibleFeed = () => {
-    if (tabFilteredEvents.length === 0) return [];
+  const getVisibleUpcoming = () => {
+    if (upcomingEvents.length === 0) return [];
     const result: Event[] = [];
     for (let i = 0; i < visibleCount; i++) {
-      const src = tabFilteredEvents[i % tabFilteredEvents.length];
-      result.push({ ...src, id: `${src.id}-${Math.floor(i / tabFilteredEvents.length)}` });
+      const src = upcomingEvents[i % upcomingEvents.length];
+      result.push({ ...src, id: `${src.id}-${Math.floor(i / upcomingEvents.length)}` });
     }
     return result;
   };
 
   // Live events auto-cycle
   const [liveIndex, setLiveIndex] = useState(0);
-  const pairCount = 4; // 2x2 grid
+  const pairCount = 4;
   const totalPairs = Math.ceil(liveEvents.length / pairCount);
 
   useEffect(() => {
@@ -170,8 +135,7 @@ const HomePage = () => {
   }, [totalPairs]);
 
   const currentLive = liveEvents.slice(liveIndex * pairCount, liveIndex * pairCount + pairCount);
-  const visibleFeed = getVisibleFeed();
-  const featured = allEvents[0];
+  const visibleUpcoming = getVisibleUpcoming();
   const newsStories = newsArticles || [];
 
   return (
@@ -224,19 +188,14 @@ const HomePage = () => {
           <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-1">
             {newsStories.length > 0
               ? newsStories.map((article) => (
-                  <StoryCircle
-                    key={article.id}
-                    image={article.image || stories[0].image}
-                    name={article.source}
-                    onClick={() => window.open(article.url, "_blank")}
-                  />
+                  <StoryCircle key={article.id} image={article.image || stories[0].image} name={article.source} onClick={() => window.open(article.url, "_blank")} />
                 ))
               : stories.map((s) => <StoryCircle key={s.id} image={s.image} name={s.name} />)
             }
           </div>
         </section>
 
-        {/* Loading state */}
+        {/* Loading */}
         {isLoading && (
           <div className="flex justify-center py-12">
             <div className="flex items-center gap-1.5">
@@ -247,7 +206,7 @@ const HomePage = () => {
           </div>
         )}
 
-        {/* Happening Now - 2x2 grid */}
+        {/* 1. Happening Now */}
         {liveEvents.length > 0 && (
           <section className="mb-7">
             <div className="mb-3 flex items-center justify-between">
@@ -277,6 +236,88 @@ const HomePage = () => {
           </section>
         )}
 
+        {/* 2. Featured Events */}
+        {featuredEvents.length > 0 && (
+          <section className="mb-7">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <h2 className="font-display text-base font-bold text-foreground">Featured Events</h2>
+              </div>
+              <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+            </div>
+            <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+              {featuredEvents.map((event) => (
+                <div key={event.id} className="w-64 flex-shrink-0" onClick={() => navigate(`/event/${event.id.split("-")[0]}`)}>
+                  <div className="group relative cursor-pointer overflow-hidden rounded-2xl shadow-md">
+                    <img src={event.image} alt={event.title} className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-3">
+                      <div className="mb-0.5 flex items-center gap-1">
+                        <Sparkles className="h-3 w-3 text-primary" />
+                        <span className="text-[9px] font-semibold uppercase tracking-wider text-primary">Featured</span>
+                      </div>
+                      <h3 className="font-display text-sm font-bold text-white leading-tight">{event.title}</h3>
+                      <p className="mt-0.5 text-[10px] text-white/70">{event.date} · {event.location}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 3. Trending */}
+        <section className="mb-7">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <FlameIcon className="h-4 w-4 text-destructive" />
+              <h2 className="font-display text-base font-bold text-foreground">Trending</h2>
+            </div>
+            <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+          </div>
+          <div className="space-y-3">
+            {trendingEvents.slice(0, 4).map((event, i) => (
+              <motion.div
+                key={event.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                onClick={() => navigate(`/event/${event.id.split("-")[0]}`)}
+                className="flex cursor-pointer items-center gap-3 rounded-xl bg-card p-2.5 shadow-sm ring-1 ring-border/30 transition-transform hover:scale-[1.01] active:scale-[0.99]"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive/10 text-xs font-bold text-destructive">
+                  {i + 1}
+                </span>
+                <img src={event.image} alt={event.title} className="h-11 w-11 rounded-lg object-cover" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-card-foreground">{event.title}</p>
+                  <p className="text-[11px] text-muted-foreground">{event.goingCount} going · {event.category}</p>
+                </div>
+                <FlameIcon className="h-3.5 w-3.5 text-destructive/50" />
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. Made For You */}
+        <section className="mb-7">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Star className="h-4 w-4 text-primary" />
+              <h2 className="font-display text-base font-bold text-foreground">Made For You</h2>
+            </div>
+            <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+          </div>
+          <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+            {madeForYou.map((event) => (
+              <div key={event.id} className="w-44 flex-shrink-0">
+                <EventCard event={event} compact />
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* Sports Section */}
         {sportsEvents && sportsEvents.length > 0 && (
           <section className="mb-7">
@@ -297,69 +338,29 @@ const HomePage = () => {
           </section>
         )}
 
-        {/* Featured */}
-        {featured && (
-          <section className="mb-7">
-            <div onClick={() => navigate(`/event/${featured.id.split("-")[0]}`)} className="group relative cursor-pointer overflow-hidden rounded-2xl shadow-lg">
-              <img src={featured.image} alt={featured.title} className="h-44 w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-              <div className="absolute bottom-0 left-0 right-0 p-4">
-                <div className="mb-1 flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-primary">Featured</span>
-                </div>
-                <h3 className="font-display text-lg font-bold text-white">{featured.title}</h3>
-                <p className="mt-0.5 text-xs text-white/70">{featured.date} · {featured.location}</p>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Upcoming Events with Tabs */}
+        {/* 5. Upcoming Events */}
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-base font-bold text-foreground">Upcoming Events</h2>
+            <div className="flex items-center gap-1.5">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              <h2 className="font-display text-base font-bold text-foreground">Upcoming</h2>
+            </div>
             <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
           </div>
 
-          {/* TikTok-style tabs */}
-          <div className="mb-4 flex items-center gap-1 rounded-xl bg-muted/60 p-1">
-            {feedTabs.map((tab) => {
-              const active = activeTab === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  onClick={() => setActiveTab(tab.key)}
-                  className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all ${
-                    active
-                      ? "bg-card text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
-                >
-                  <tab.icon className="h-3.5 w-3.5" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          {!isLoading && tabFilteredEvents.length === 0 && (
+          {!isLoading && upcomingEvents.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">No upcoming events yet. Be the first to post one!</p>
           )}
 
           <div className="space-y-4">
-            <AnimatePresence mode="wait">
-              <motion.div key={activeTab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }} className="space-y-4">
-                {visibleFeed.map((event, i) => (
-                  <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
-                    <FeedEventCard event={event} />
-                  </motion.div>
-                ))}
+            {visibleUpcoming.map((event, i) => (
+              <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
+                <FeedEventCard event={event} />
               </motion.div>
-            </AnimatePresence>
+            ))}
           </div>
 
-          {tabFilteredEvents.length > 0 && (
+          {upcomingEvents.length > 0 && (
             <div ref={loaderRef} className="flex justify-center py-8">
               <div className="flex items-center gap-1.5">
                 {[0, 1, 2].map((i) => (
