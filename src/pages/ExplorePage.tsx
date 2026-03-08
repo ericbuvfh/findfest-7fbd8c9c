@@ -37,13 +37,7 @@ const tabConfig: { key: ExploreTab; label: string; icon: typeof Compass }[] = [
   { key: "made-for-you", label: "For You", icon: Sparkles },
 ];
 
-declare global {
-  interface Window {
-    SpeechRecognition: typeof SpeechRecognition;
-    webkitSpeechRecognition: typeof SpeechRecognition;
-  }
-}
-
+/* eslint-disable @typescript-eslint/no-explicit-any */
 const ExplorePage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -61,15 +55,15 @@ const ExplorePage = () => {
   const [isListening, setIsListening] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const recognitionRef = useRef<any>(null);
 
   const startVoiceSearch = useCallback(() => {
-    const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
       alert("Voice search is not supported in your browser.");
       return;
     }
-    const recognition = new SpeechRecognition();
+    const recognition = new SpeechRecognitionAPI();
     recognition.lang = "en-KE";
     recognition.interimResults = true;
     recognition.continuous = false;
