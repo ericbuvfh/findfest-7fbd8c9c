@@ -7,9 +7,6 @@ import {
   TrendingUp,
   SlidersHorizontal,
   ChevronDown,
-  Compass,
-  Flame,
-  Sparkles,
 } from "lucide-react";
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -29,14 +26,6 @@ const defaultRecent = [
 
 const priceFilters = ["All", "Free", "Under KSh 500", "Under KSh 1000", "KSh 1000+"];
 
-type ExploreTab = "discover" | "trending" | "made-for-you";
-
-const tabConfig: { key: ExploreTab; label: string; icon: typeof Compass }[] = [
-  { key: "discover", label: "Discover", icon: Compass },
-  { key: "trending", label: "Trending", icon: Flame },
-  { key: "made-for-you", label: "For You", icon: Sparkles },
-];
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const ExplorePage = () => {
   const navigate = useNavigate();
@@ -44,7 +33,6 @@ const ExplorePage = () => {
   const initialCategory = searchParams.get("category");
   const { profile } = useAuth();
 
-  const [activeTab, setActiveTab] = useState<ExploreTab>("discover");
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string | null>(initialCategory);
@@ -102,10 +90,9 @@ const ExplorePage = () => {
     return () => observer.disconnect();
   }, []);
 
-  // Reset on tab/filter change
   useEffect(() => {
     setVisibleCount(ITEMS_PER_PAGE);
-  }, [activeTab, activeCategory, query, priceFilter]);
+  }, [activeCategory, query, priceFilter]);
 
   const handleSearch = (term: string) => {
     setQuery(term);
@@ -132,14 +119,11 @@ const ExplorePage = () => {
     [priceFilter]
   );
 
-  // User's favorite categories for weighted discovery
   const userCategories = profile?.favorite_categories || [];
 
-  // Tab-specific event pools
-  const tabEvents = useMemo(() => {
+  const filteredEvents = useMemo(() => {
     let pool = [...events];
 
-    // Apply search query
     if (query) {
       const q = query.toLowerCase();
       pool = pool.filter(
@@ -150,55 +134,24 @@ const ExplorePage = () => {
       );
     }
 
-    // Apply category filter
     if (activeCategory) {
       pool = pool.filter((e) => e.category === activeCategory);
     }
 
-    // Apply price filter
     pool = applyPriceFilter(pool);
 
-    if (activeTab === "discover") {
-      // 60% user-preferred categories, 40% everything else, shuffled
-      if (userCategories.length > 0 && !activeCategory && !query) {
-        const preferred = pool.filter((e) => userCategories.includes(e.category));
-        const other = pool.filter((e) => !userCategories.includes(e.category));
-        const shuffled: Event[] = [];
-        let pi = 0, oi = 0;
-        while (pi < preferred.length || oi < other.length) {
-          // 60/40 ratio
-          if (pi < preferred.length && (Math.random() < 0.6 || oi >= other.length)) {
-            shuffled.push(preferred[pi++]);
-          } else if (oi < other.length) {
-            shuffled.push(other[oi++]);
-          }
-        }
-        return shuffled;
-      }
-      return pool;
-    }
-
-    if (activeTab === "trending") {
-      // Sort by popularity (going + rsvp count)
-      return [...pool].sort((a, b) => (b.goingCount + b.rsvpCount) - (a.goingCount + a.rsvpCount));
-    }
-
-    if (activeTab === "made-for-you") {
-      // Heavily weighted toward user's categories
-      if (userCategories.length > 0) {
-        const preferred = pool.filter((e) => userCategories.includes(e.category));
-        const other = pool.filter((e) => !userCategories.includes(e.category));
-        return [...preferred, ...other];
-      }
-      // Fallback: trending
-      return [...pool].sort((a, b) => b.goingCount - a.goingCount);
+    // Weighted sort: user-preferred categories first
+    if (userCategories.length > 0 && !activeCategory && !query) {
+      const preferred = pool.filter((e) => userCategories.includes(e.category));
+      const other = pool.filter((e) => !userCategories.includes(e.category));
+      return [...preferred, ...other];
     }
 
     return pool;
-  }, [activeTab, query, activeCategory, priceFilter, userCategories, applyPriceFilter]);
+  }, [query, activeCategory, priceFilter, userCategories, applyPriceFilter]);
 
-  const visible = tabEvents.slice(0, visibleCount);
-  const hasMore = visibleCount < tabEvents.length;
+  const visible = filteredEvents.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredEvents.length;
   const topSearches = getTrendingEvents().slice(0, 4);
   const isSearching = !!query;
 
@@ -236,34 +189,11 @@ const ExplorePage = () => {
           <button
             onClick={isListening ? stopVoiceSearch : startVoiceSearch}
             className={`rounded-full p-1.5 transition-colors ${
-              isListening
-                ? "bg-destructive/20 animate-pulse"
-                : "bg-muted hover:bg-primary/10"
+              isListening ? "bg-destructive/20 animate-pulse" : "bg-muted hover:bg-primary/10"
             }`}
           >
             <Mic className={`h-4 w-4 ${isListening ? "text-destructive" : "text-muted-foreground"}`} />
           </button>
-        </div>
-
-        {/* TikTok-style tabs */}
-        <div className="mb-4 flex items-center gap-1 rounded-xl bg-muted/60 p-1">
-          {tabConfig.map((tab) => {
-            const active = activeTab === tab.key;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveTab(tab.key)}
-                className={`relative flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all ${
-                  active
-                    ? "bg-card text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <tab.icon className="h-3.5 w-3.5" />
-                {tab.label}
-              </button>
-            );
-          })}
         </div>
 
         {/* Categories horizontal scroll */}
@@ -271,9 +201,7 @@ const ExplorePage = () => {
           <button
             onClick={() => setActiveCategory(null)}
             className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${
-              !activeCategory
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground"
+              !activeCategory ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
             }`}
           >
             All
@@ -283,9 +211,7 @@ const ExplorePage = () => {
               key={cat}
               onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
               className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${
-                activeCategory === cat
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground"
+                activeCategory === cat ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
               }`}
             >
               {cat}
@@ -319,9 +245,7 @@ const ExplorePage = () => {
                     key={f}
                     onClick={() => setPriceFilter(f)}
                     className={`rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors ${
-                      priceFilter === f
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted text-muted-foreground"
+                      priceFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
                     }`}
                   >
                     {f}
@@ -332,7 +256,7 @@ const ExplorePage = () => {
           )}
         </AnimatePresence>
 
-        {/* Recent Searches (show when focused and no query) */}
+        {/* Recent Searches */}
         {isFocused && !query && (
           <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-6">
             <div className="mb-2 flex items-center justify-between">
@@ -359,8 +283,8 @@ const ExplorePage = () => {
           </motion.section>
         )}
 
-        {/* Top Searches (show when on discover, no search, not focused) */}
-        {activeTab === "discover" && !isSearching && !isFocused && !activeCategory && (
+        {/* Top Searches */}
+        {!isSearching && !isFocused && !activeCategory && (
           <section className="mb-6">
             <div className="mb-3 flex items-center gap-1.5">
               <TrendingUp className="h-3.5 w-3.5 text-primary" />
@@ -390,23 +314,21 @@ const ExplorePage = () => {
           </section>
         )}
 
-        {/* Tab heading */}
+        {/* Section heading */}
         <div className="mb-3 flex items-center gap-2">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {activeTab === "discover" && "Discover Events"}
-            {activeTab === "trending" && "🔥 Trending Now"}
-            {activeTab === "made-for-you" && "✨ Made for You"}
+            All Events
           </h2>
           <span className="text-[10px] text-muted-foreground">
-            {tabEvents.length} events
+            {filteredEvents.length} events
           </span>
         </div>
 
-        {/* Event feed - infinite scroll */}
+        {/* Event feed */}
         <div className="space-y-4">
           {visible.map((event, i) => (
             <motion.div
-              key={`${event.id}-${activeTab}-${i}`}
+              key={`${event.id}-${i}`}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min((i % ITEMS_PER_PAGE) * 0.04, 0.3), duration: 0.25 }}
@@ -432,7 +354,7 @@ const ExplorePage = () => {
           </div>
         )}
 
-        {tabEvents.length === 0 && (
+        {filteredEvents.length === 0 && (
           <p className="mt-8 text-center text-sm text-muted-foreground">
             No events found. Try a different search or category.
           </p>
