@@ -56,7 +56,7 @@ const EventDetails = () => {
 
         {/* WhatsApp Contact */}
         <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-border py-3 text-sm font-medium text-foreground transition-colors hover:bg-muted">
-          <Phone className="h-4 w-4 text-green-500" />
+          <Phone className="h-4 w-4 text-teal" />
           WhatsApp
         </button>
 

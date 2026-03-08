@@ -116,7 +116,7 @@ const PostEvent = () => {
         <div className="rounded-xl bg-accent/50 p-3">
           <p className="text-xs text-muted-foreground">Posting fee</p>
           <p className="font-display text-lg font-bold text-foreground">
-            KSh 50 <span className="text-sm font-normal text-green-600">M-Pesa</span>
+            KSh 50 <span className="text-sm font-normal text-teal">M-Pesa</span>
           </p>
         </div>
 
