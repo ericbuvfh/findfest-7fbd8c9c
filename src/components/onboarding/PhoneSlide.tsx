@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import OnboardingLayout from "./OnboardingLayout";
 
 interface Props {
@@ -29,13 +30,18 @@ const PhoneSlide = ({ onNext, onBack, onSkip }: Props) => {
       onNext={() => onNext(phone ? `${countryCode}${phone}` : "")}
       onBack={onBack}
       onSkip={onSkip}
-      nextLabel="done"
+      nextLabel="Next"
     >
-      <h1 className="font-display text-4xl font-bold" style={{ color: "hsl(0,0%,95%)" }}>
+      <motion.h1
+        className="font-display text-4xl font-bold"
+        style={{ color: "hsl(0,0%,95%)" }}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
         Phone Number
-      </h1>
+      </motion.h1>
       <p className="mt-2 text-sm" style={{ color: "hsl(0,0%,50%)" }}>
-        This is optional. It will be used only to contact you and is not displayed publicly to anyone.
+        This is only used if we need to contact you. It will never be shown publicly.
       </p>
 
       <div className="mt-8 space-y-4">
@@ -68,6 +74,10 @@ const PhoneSlide = ({ onNext, onBack, onSkip }: Props) => {
           />
         </div>
       </div>
+
+      <p className="mt-4 text-[10px]" style={{ color: "hsl(0,0%,35%)" }}>
+        This step is optional — you can skip it if you prefer.
+      </p>
     </OnboardingLayout>
   );
 };

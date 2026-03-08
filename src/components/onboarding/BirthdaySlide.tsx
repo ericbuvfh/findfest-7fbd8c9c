@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import OnboardingLayout from "./OnboardingLayout";
+import { Check } from "lucide-react";
 
 interface Props {
   onNext: (birthday: string) => void;
@@ -18,13 +20,18 @@ const BirthdaySlide = ({ onNext, onBack, onSkip }: Props) => {
       onBack={onBack}
       onSkip={onSkip}
       disableNext={!birthday}
-      nextLabel="done"
+      nextLabel="Next"
     >
-      <h1 className="font-display text-4xl font-bold" style={{ color: "hsl(0,0%,95%)" }}>
-        Birthday
-      </h1>
+      <motion.h1
+        className="font-display text-4xl font-bold"
+        style={{ color: "hsl(0,0%,95%)" }}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+      >
+        When's your birthday?
+      </motion.h1>
       <p className="mt-2 text-sm" style={{ color: "hsl(0,0%,50%)" }}>
-        Your age will help us to suggest age-appropriate events and ensure safety. Some events will be restricted to certain age groups.
+        We use this to give you better recommendations and to keep certain age-restricted events safe for everyone.
       </p>
 
       <div className="mt-8">
@@ -40,14 +47,19 @@ const BirthdaySlide = ({ onNext, onBack, onSkip }: Props) => {
       </div>
 
       {birthday && (
-        <div className="mt-6 flex items-center justify-center">
+        <motion.div
+          className="mt-6 flex items-center justify-center"
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 300 }}
+        >
           <div
-            className="flex h-16 w-16 items-center justify-center rounded-full"
-            style={{ background: "hsl(24,95%,53%)" }}
+            className="flex h-14 w-14 items-center justify-center rounded-full"
+            style={{ background: "hsl(var(--primary))" }}
           >
-            <span className="text-2xl" style={{ color: "hsl(0,0%,100%)" }}>✓</span>
+            <Check className="h-6 w-6" style={{ color: "hsl(var(--primary-foreground))" }} />
           </div>
-        </div>
+        </motion.div>
       )}
     </OnboardingLayout>
   );
