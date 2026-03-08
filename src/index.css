@@ -112,4 +112,36 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+  .onboarding-dark {
+    background: hsl(220 25% 6%);
+    color: hsl(0 0% 95%);
+  }
+  .onboarding-input {
+    @apply w-full rounded-xl border border-border/30 bg-transparent px-4 py-3.5 text-sm outline-none transition-all focus:border-primary/60 focus:ring-2 focus:ring-primary/20;
+    color: hsl(0 0% 95%);
+  }
+  .onboarding-input::placeholder {
+    color: hsl(220 10% 45%);
+  }
+  .onboarding-btn-primary {
+    @apply w-full rounded-xl py-3.5 font-display text-sm font-semibold transition-all active:scale-[0.97];
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
+  .onboarding-btn-outline {
+    @apply w-full rounded-xl border py-3.5 font-display text-sm font-semibold transition-all active:scale-[0.97];
+    border-color: hsl(220 15% 25%);
+    color: hsl(0 0% 95%);
+  }
+  .category-chip {
+    @apply rounded-full border px-4 py-2 text-xs font-medium transition-all;
+    border-color: hsl(220 15% 25%);
+    color: hsl(220 10% 60%);
+  }
+  .category-chip-active {
+    @apply rounded-full border px-4 py-2 text-xs font-medium;
+    background: hsl(var(--primary));
+    border-color: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+  }
 }
