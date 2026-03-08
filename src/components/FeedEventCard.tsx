@@ -24,9 +24,9 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
-  const desc = event.description || "";
-  const truncated = desc.length > 50 ? desc.slice(0, 50) : desc;
-  const needsTruncation = desc.length > 50;
+  const desc = (event.description || "").slice(0, 1000);
+  const truncated = desc.length > 250 ? desc.slice(0, 250) : desc;
+  const needsTruncation = desc.length > 250;
 
   const handleToggle = (type: "liked" | "saved") => {
     if (!user) {
