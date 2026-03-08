@@ -16,9 +16,11 @@ import {
   Crown,
   LogOut,
   ChevronRight,
+  LogIn,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface MenuItem {
   icon: any;
@@ -31,6 +33,16 @@ interface MenuItem {
 
 const SettingsPage = () => {
   const navigate = useNavigate();
+  const { user, profile, signOut } = useAuth();
+
+  const displayName = profile?.full_name || user?.email?.split("@")[0] || "Guest";
+  const username = profile?.username ? `@${profile.username}` : user?.email || "Not signed in";
+  const initials = displayName.split(" ").map((n: string) => n[0]).join("").toUpperCase();
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate("/");
+  };
 
   const sections: { title: string; items: MenuItem[] }[] = [
     {
@@ -74,13 +86,20 @@ const SettingsPage = () => {
       </header>
 
       {/* User Card */}
-      <div className="mx-4 mb-4 flex items-center gap-3 rounded-xl bg-card p-4 shadow-sm">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-          <span className="font-display text-lg font-bold text-muted-foreground">JD</span>
+      <div
+        onClick={() => !user && navigate("/auth")}
+        className="mx-4 mb-4 flex cursor-pointer items-center gap-3 rounded-xl bg-card p-4 shadow-sm"
+      >
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted overflow-hidden">
+          {profile?.avatar_url ? (
+            <img src={profile.avatar_url} alt={displayName} className="h-full w-full object-cover" />
+          ) : (
+            <span className="font-display text-lg font-bold text-muted-foreground">{initials}</span>
+          )}
         </div>
         <div className="flex-1">
-          <p className="text-sm font-semibold text-card-foreground">John Doe</p>
-          <p className="text-xs text-muted-foreground">@johndoe</p>
+          <p className="text-sm font-semibold text-card-foreground">{displayName}</p>
+          <p className="text-xs text-muted-foreground">{username}</p>
         </div>
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </div>
@@ -127,11 +146,24 @@ const SettingsPage = () => {
           </motion.div>
         ))}
 
-        {/* Logout */}
-        <button className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10">
-          <LogOut className="h-4 w-4" />
-          Log Out
-        </button>
+        {/* Auth action */}
+        {user ? (
+          <button
+            onClick={handleLogout}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10"
+          >
+            <LogOut className="h-4 w-4" />
+            Log Out
+          </button>
+        ) : (
+          <button
+            onClick={() => navigate("/auth")}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-lg"
+          >
+            <LogIn className="h-4 w-4" />
+            Sign In
+          </button>
+        )}
       </div>
     </div>
   );
