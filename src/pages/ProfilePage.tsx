@@ -18,6 +18,7 @@ const ProfilePage = () => {
   const [showAnalytics, setShowAnalytics] = useState<string | null>(null);
 
   const { data: myEvents = [] } = useMyEvents(user?.id);
+  const { data: savedEvents = [] } = useFavoriteEvents("saved");
 
   if (!loading && !user) {
     return (
