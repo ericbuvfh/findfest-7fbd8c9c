@@ -37,6 +37,7 @@ const tabConfig: { key: ExploreTab; label: string; icon: typeof Compass }[] = [
   { key: "made-for-you", label: "For You", icon: Sparkles },
 ];
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
 const ExplorePage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -51,8 +52,43 @@ const ExplorePage = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [priceFilter, setPriceFilter] = useState("All");
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
+  const [isListening, setIsListening] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const loaderRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+
+  const startVoiceSearch = useCallback(() => {
+    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognitionAPI) {
+      alert("Voice search is not supported in your browser.");
+      return;
+    }
+    const recognition = new SpeechRecognitionAPI();
+    recognition.lang = "en-KE";
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognitionRef.current = recognition;
+    setIsListening(true);
+
+    recognition.onresult = (event: SpeechRecognitionEvent) => {
+      const transcript = Array.from(event.results)
+        .map((r) => r[0].transcript)
+        .join("");
+      setQuery(transcript);
+      if (event.results[0].isFinal) {
+        handleSearch(transcript);
+        setIsListening(false);
+      }
+    };
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
+    recognition.start();
+  }, []);
+
+  const stopVoiceSearch = useCallback(() => {
+    recognitionRef.current?.stop();
+    setIsListening(false);
+  }, []);
 
   // Infinite scroll
   useEffect(() => {
@@ -197,8 +233,15 @@ const ExplorePage = () => {
               <X className="h-4 w-4 text-muted-foreground" />
             </button>
           )}
-          <button className="rounded-full bg-muted p-1.5 transition-colors hover:bg-primary/10">
-            <Mic className="h-4 w-4 text-muted-foreground" />
+          <button
+            onClick={isListening ? stopVoiceSearch : startVoiceSearch}
+            className={`rounded-full p-1.5 transition-colors ${
+              isListening
+                ? "bg-destructive/20 animate-pulse"
+                : "bg-muted hover:bg-primary/10"
+            }`}
+          >
+            <Mic className={`h-4 w-4 ${isListening ? "text-destructive" : "text-muted-foreground"}`} />
           </button>
         </div>
 
