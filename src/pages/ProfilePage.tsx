@@ -64,6 +64,7 @@ const ProfilePage = () => {
           bio={bio}
           avatarUrl={profile?.avatar_url}
           initials={initials}
+          profile={profile}
         />
         <ProfileStats
           eventsCount={myEvents.length}
