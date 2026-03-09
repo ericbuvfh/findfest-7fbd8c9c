@@ -87,6 +87,7 @@ const PostEvent = () => {
     form.date &&
     form.time &&
     form.category &&
+    form.location.trim() &&
     form.name.trim() &&
     form.email.trim();
 
