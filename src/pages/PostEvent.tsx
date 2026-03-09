@@ -46,6 +46,8 @@ const PostEvent = () => {
     email: "",
     photo: null as File | null,
     photoPreview: "",
+    location: "",
+    venueDescription: "",
     website: "",
     extraPhone: "",
     ticketLink: "",
