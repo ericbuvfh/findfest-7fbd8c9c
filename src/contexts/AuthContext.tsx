@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 
-interface Profile {
+export interface Profile {
   id: string;
   username: string | null;
   full_name: string | null;
@@ -10,6 +10,10 @@ interface Profile {
   bio: string | null;
   phone: string | null;
   favorite_categories: string[];
+  tiktok_url: string | null;
+  youtube_url: string | null;
+  facebook_url: string | null;
+  whatsapp: string | null;
 }
 
 interface AuthContextType {
@@ -59,13 +63,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    // Set up auth listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
-          // Use setTimeout to avoid Supabase deadlock
           setTimeout(() => fetchProfile(session.user.id), 0);
         } else {
           setProfile(null);
@@ -74,7 +76,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     );
 
-    // THEN check existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);

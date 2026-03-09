@@ -10,6 +10,7 @@ import ExplorePage from "@/pages/ExplorePage";
 import PostEvent from "@/pages/PostEvent";
 import MapView from "@/pages/MapView";
 import ProfilePage from "@/pages/ProfilePage";
+import EditProfilePage from "@/pages/EditProfilePage";
 import EventDetails from "@/pages/EventDetails";
 import Onboarding from "@/pages/Onboarding";
 import NotificationsPage from "@/pages/NotificationsPage";
@@ -37,6 +38,7 @@ const App = () => (
               <Route path="/post" element={<PostEvent />} />
               <Route path="/map" element={<MapView />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/edit-profile" element={<EditProfilePage />} />
               <Route path="/event/:id" element={<EventDetails />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/settings" element={<SettingsPage />} />

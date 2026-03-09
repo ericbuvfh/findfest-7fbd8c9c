@@ -46,6 +46,8 @@ const PostEvent = () => {
     email: "",
     photo: null as File | null,
     photoPreview: "",
+    location: "",
+    venueDescription: "",
     website: "",
     extraPhone: "",
     ticketLink: "",
@@ -85,6 +87,7 @@ const PostEvent = () => {
     form.date &&
     form.time &&
     form.category &&
+    form.location.trim() &&
     form.name.trim() &&
     form.email.trim();
 
@@ -315,7 +318,30 @@ const PostEvent = () => {
                 </div>
               </div>
 
-              {/* Contact Info */}
+              {/* Location */}
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Event Location *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Uhuru Gardens, Nairobi"
+                  value={form.location}
+                  onChange={(e) => update("location", e.target.value)}
+                  className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+
+              {/* Venue Description */}
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Venue Description</label>
+                <textarea
+                  rows={2}
+                  placeholder="Describe how to get to the venue, landmarks, parking, etc."
+                  value={form.venueDescription}
+                  onChange={(e) => update("venueDescription", e.target.value)}
+                  className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+
               <div className="rounded-xl border border-border p-4">
                 <p className="mb-3 text-xs font-semibold text-foreground">Your Contact Info</p>
                 <div className="space-y-3">
@@ -533,11 +559,13 @@ const PostEvent = () => {
                     image_url: imageUrl || null,
                     date: form.date,
                     time: form.time,
-                    location: form.name, // using organizer name as location placeholder
+                    location: form.location,
                     category: form.category,
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
                     is_approved: true,
-                  });
+                    venue_description: form.venueDescription || null,
+                    organizer_email: form.email || null,
+                  } as any);
                   if (error) throw error;
                   queryClient.invalidateQueries({ queryKey: ["events"] });
                   queryClient.invalidateQueries({ queryKey: ["my-events"] });
