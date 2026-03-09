@@ -1,10 +1,9 @@
-import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Flame as FlameIcon, Star, Clock, Zap, LayoutGrid } from "lucide-react";
+import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Flame as FlameIcon, Star, Clock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState, useRef, useMemo } from "react";
 import EventCard from "@/components/EventCard";
 import FeedEventCard from "@/components/FeedEventCard";
-import HorizontalEventSection from "@/components/HorizontalEventSection";
 import StoryCircle from "@/components/StoryCircle";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
 import { useExternalEvents, useSportsEvents, useNewsArticles, ExternalEvent } from "@/hooks/useExternalData";
@@ -69,7 +68,8 @@ const HomePage = () => {
   const todayStr = new Date().toISOString().split("T")[0];
   const isToday = (dateStr: string) => {
     if (!dateStr) return false;
-    if (dateStr.toLowerCase() === "today") return true;
+    const lower = dateStr.toLowerCase();
+    if (lower === "today") return true;
     try {
       const parsed = new Date(dateStr);
       if (!isNaN(parsed.getTime())) return parsed.toISOString().split("T")[0] === todayStr;
@@ -82,10 +82,10 @@ const HomePage = () => {
   const userCategories = profile?.favorite_categories || [];
 
   // Derived sections
-  const featuredEvents = useMemo(() => allEvents.slice(0, 5), [allEvents]);
+  const featuredEvents = useMemo(() => allEvents.slice(0, 3), [allEvents]);
 
   const trendingEvents = useMemo(
-    () => [...allEvents].sort((a, b) => (b.goingCount + b.rsvpCount) - (a.goingCount + a.rsvpCount)).slice(0, 8),
+    () => [...allEvents].sort((a, b) => (b.goingCount + b.rsvpCount) - (a.goingCount + a.rsvpCount)).slice(0, 6),
     [allEvents]
   );
 
@@ -93,17 +93,12 @@ const HomePage = () => {
     if (userCategories.length > 0) {
       const preferred = allEvents.filter((e) => userCategories.includes(e.category));
       const other = allEvents.filter((e) => !userCategories.includes(e.category));
-      return [...preferred, ...other].slice(0, 8);
+      return [...preferred, ...other].slice(0, 6);
     }
-    return [...allEvents].sort((a, b) => b.goingCount - a.goingCount).slice(0, 8);
+    return [...allEvents].sort((a, b) => b.goingCount - a.goingCount).slice(0, 6);
   }, [allEvents, userCategories]);
 
-  const newEvents = useMemo(
-    () => [...allEvents].reverse().slice(0, 8),
-    [allEvents]
-  );
-
-  // Infinite scroll for upcoming feed
+  // Infinite scroll for upcoming
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
   const loaderRef = useRef<HTMLDivElement>(null);
 
@@ -143,47 +138,6 @@ const HomePage = () => {
   const visibleUpcoming = getVisibleUpcoming();
   const newsStories = newsArticles || [];
 
-  // Interleave sections between upcoming feed cards
-  // We'll insert special section markers at certain positions
-  const sectionInserts: Record<number, React.ReactNode> = {
-    2: (
-      <HorizontalEventSection
-        key="sec-featured"
-        title="Featured"
-        icon={<Sparkles className="h-4 w-4 text-primary" />}
-        events={featuredEvents}
-        linkTo="/explore"
-      />
-    ),
-    5: (
-      <HorizontalEventSection
-        key="sec-trending"
-        title="Trending"
-        icon={<FlameIcon className="h-4 w-4 text-destructive" />}
-        events={trendingEvents}
-        linkTo="/explore"
-      />
-    ),
-    8: (
-      <HorizontalEventSection
-        key="sec-foryou"
-        title="Made For You"
-        icon={<Star className="h-4 w-4 text-primary" />}
-        events={madeForYou}
-        linkTo="/explore"
-      />
-    ),
-    11: (
-      <HorizontalEventSection
-        key="sec-new"
-        title="New"
-        icon={<Zap className="h-4 w-4 text-secondary" />}
-        events={newEvents}
-        linkTo="/explore"
-      />
-    ),
-  };
-
   return (
     <div className="min-h-screen bg-background pb-24">
       {/* Header */}
@@ -210,9 +164,9 @@ const HomePage = () => {
         </div>
       </header>
 
-      <div className="pt-4">
+      <div className="px-4 pt-4">
         {/* Categories */}
-        <div className="mb-5 flex gap-2 overflow-x-auto hide-scrollbar px-4">
+        <div className="mb-5 flex gap-2 overflow-x-auto hide-scrollbar">
           {categories.slice(0, 10).map((cat) => (
             <button key={cat} onClick={() => navigate(`/explore?category=${cat}`)} className="whitespace-nowrap rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-muted-foreground shadow-sm transition-all hover:border-primary hover:text-primary active:scale-95">
               {cat}
@@ -221,7 +175,7 @@ const HomePage = () => {
         </div>
 
         {/* Event Stories / News */}
-        <section className="mb-7 px-4">
+        <section className="mb-7">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Newspaper className="h-3.5 w-3.5 text-primary" />
@@ -252,9 +206,9 @@ const HomePage = () => {
           </div>
         )}
 
-        {/* Happening Now */}
+        {/* 1. Happening Now */}
         {liveEvents.length > 0 && (
-          <section className="mb-7 px-4">
+          <section className="mb-7">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-base font-bold text-foreground">Happening Now</h2>
@@ -282,18 +236,110 @@ const HomePage = () => {
           </section>
         )}
 
-        {/* Sports */}
-        {sportsEvents && sportsEvents.length > 0 && (
-          <HorizontalEventSection
-            title="Sports Events"
-            icon={<Trophy className="h-4 w-4 text-secondary" />}
-            events={sportsEvents.slice(0, 6).map(externalToCard)}
-            linkTo="/explore?category=Sports"
-          />
+        {/* 2. Featured Events */}
+        {featuredEvents.length > 0 && (
+          <section className="mb-7">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <h2 className="font-display text-base font-bold text-foreground">Featured Events</h2>
+              </div>
+              <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+            </div>
+            <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+              {featuredEvents.map((event) => (
+                <div key={event.id} className="w-64 flex-shrink-0" onClick={() => navigate(`/event/${event.id.split("-")[0]}`)}>
+                  <div className="group relative cursor-pointer overflow-hidden rounded-2xl shadow-md">
+                    <img src={event.image} alt={event.title} className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-3">
+                      <div className="mb-0.5 flex items-center gap-1">
+                        <Sparkles className="h-3 w-3 text-primary" />
+                        <span className="text-[9px] font-semibold uppercase tracking-wider text-primary">Featured</span>
+                      </div>
+                      <h3 className="font-display text-sm font-bold text-white leading-tight">{event.title}</h3>
+                      <p className="mt-0.5 text-[10px] text-white/70">{event.date} · {event.location}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
-        {/* Upcoming feed with interleaved horizontal sections */}
-        <section className="px-4">
+        {/* 3. Trending */}
+        <section className="mb-7">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <FlameIcon className="h-4 w-4 text-destructive" />
+              <h2 className="font-display text-base font-bold text-foreground">Trending</h2>
+            </div>
+            <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+          </div>
+          <div className="space-y-3">
+            {trendingEvents.slice(0, 4).map((event, i) => (
+              <motion.div
+                key={event.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.05 }}
+                onClick={() => navigate(`/event/${event.id.split("-")[0]}`)}
+                className="flex cursor-pointer items-center gap-3 rounded-xl bg-card p-2.5 shadow-sm ring-1 ring-border/30 transition-transform hover:scale-[1.01] active:scale-[0.99]"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive/10 text-xs font-bold text-destructive">
+                  {i + 1}
+                </span>
+                <img src={event.image} alt={event.title} className="h-11 w-11 rounded-lg object-cover" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-card-foreground">{event.title}</p>
+                  <p className="text-[11px] text-muted-foreground">{event.goingCount} going · {event.category}</p>
+                </div>
+                <FlameIcon className="h-3.5 w-3.5 text-destructive/50" />
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* 4. Made For You */}
+        <section className="mb-7">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <Star className="h-4 w-4 text-primary" />
+              <h2 className="font-display text-base font-bold text-foreground">Made For You</h2>
+            </div>
+            <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+          </div>
+          <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+            {madeForYou.map((event) => (
+              <div key={event.id} className="w-44 flex-shrink-0">
+                <EventCard event={event} compact />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Sports Section */}
+        {sportsEvents && sportsEvents.length > 0 && (
+          <section className="mb-7">
+            <div className="mb-3 flex items-center gap-1.5">
+              <Trophy className="h-4 w-4 text-secondary" />
+              <h2 className="font-display text-base font-bold text-foreground">Sports Events</h2>
+            </div>
+            <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+              {sportsEvents.slice(0, 6).map((e) => {
+                const card = externalToCard(e);
+                return (
+                  <div key={card.id} className="w-44 flex-shrink-0">
+                    <EventCard event={card} compact />
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* 5. Upcoming Events */}
+        <section>
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-muted-foreground" />
@@ -305,40 +351,25 @@ const HomePage = () => {
           {!isLoading && upcomingEvents.length === 0 && (
             <p className="py-8 text-center text-sm text-muted-foreground">No upcoming events yet. Be the first to post one!</p>
           )}
-        </section>
 
-        {/* Interleaved feed: upcoming cards + horizontal sections scattered between them */}
-        <div>
-          {visibleUpcoming.map((event, i) => (
-            <div key={event.id}>
-              {/* Insert horizontal section before this card if scheduled */}
-              {sectionInserts[i] && (
-                <div className="my-2">
-                  {sectionInserts[i]}
-                </div>
-              )}
-              <div className="px-4 mb-4">
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min((i % EVENTS_PER_PAGE) * 0.03, 0.3), duration: 0.3 }}
-                >
-                  <FeedEventCard event={event} />
-                </motion.div>
+          <div className="space-y-4">
+            {visibleUpcoming.map((event, i) => (
+              <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
+                <FeedEventCard event={event} />
+              </motion.div>
+            ))}
+          </div>
+
+          {upcomingEvents.length > 0 && (
+            <div ref={loaderRef} className="flex justify-center py-8">
+              <div className="flex items-center gap-1.5">
+                {[0, 1, 2].map((i) => (
+                  <motion.div key={i} animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1, 0.8] }} transition={{ repeat: Infinity, duration: 1.2, delay: i * 0.15 }} className="h-2 w-2 rounded-full bg-primary" />
+                ))}
               </div>
             </div>
-          ))}
-        </div>
-
-        {upcomingEvents.length > 0 && (
-          <div ref={loaderRef} className="flex justify-center py-8">
-            <div className="flex items-center gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <motion.div key={i} animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1, 0.8] }} transition={{ repeat: Infinity, duration: 1.2, delay: i * 0.15 }} className="h-2 w-2 rounded-full bg-primary" />
-              ))}
-            </div>
-          </div>
-        )}
+          )}
+        </section>
       </div>
     </div>
   );
