@@ -318,7 +318,30 @@ const PostEvent = () => {
                 </div>
               </div>
 
-              {/* Contact Info */}
+              {/* Location */}
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Event Location *</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Uhuru Gardens, Nairobi"
+                  value={form.location}
+                  onChange={(e) => update("location", e.target.value)}
+                  className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+
+              {/* Venue Description */}
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Venue Description</label>
+                <textarea
+                  rows={2}
+                  placeholder="Describe how to get to the venue, landmarks, parking, etc."
+                  value={form.venueDescription}
+                  onChange={(e) => update("venueDescription", e.target.value)}
+                  className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm text-card-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                />
+              </div>
+
               <div className="rounded-xl border border-border p-4">
                 <p className="mb-3 text-xs font-semibold text-foreground">Your Contact Info</p>
                 <div className="space-y-3">
