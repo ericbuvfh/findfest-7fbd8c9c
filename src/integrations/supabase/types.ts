@@ -25,11 +25,13 @@ export type Database = {
           is_approved: boolean | null
           is_live: boolean | null
           location: string
+          organizer_email: string | null
           price: string | null
           time: string
           title: string
           updated_at: string
           user_id: string
+          venue_description: string | null
         }
         Insert: {
           category: string
@@ -41,11 +43,13 @@ export type Database = {
           is_approved?: boolean | null
           is_live?: boolean | null
           location: string
+          organizer_email?: string | null
           price?: string | null
           time: string
           title: string
           updated_at?: string
           user_id: string
+          venue_description?: string | null
         }
         Update: {
           category?: string
@@ -57,11 +61,13 @@ export type Database = {
           is_approved?: boolean | null
           is_live?: boolean | null
           location?: string
+          organizer_email?: string | null
           price?: string | null
           time?: string
           title?: string
           updated_at?: string
           user_id?: string
+          venue_description?: string | null
         }
         Relationships: []
       }
@@ -160,34 +166,46 @@ export type Database = {
           avatar_url: string | null
           bio: string | null
           created_at: string
+          facebook_url: string | null
           favorite_categories: string[] | null
           full_name: string | null
           id: string
           phone: string | null
+          tiktok_url: string | null
           updated_at: string
           username: string | null
+          whatsapp: string | null
+          youtube_url: string | null
         }
         Insert: {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
+          facebook_url?: string | null
           favorite_categories?: string[] | null
           full_name?: string | null
           id: string
           phone?: string | null
+          tiktok_url?: string | null
           updated_at?: string
           username?: string | null
+          whatsapp?: string | null
+          youtube_url?: string | null
         }
         Update: {
           avatar_url?: string | null
           bio?: string | null
           created_at?: string
+          facebook_url?: string | null
           favorite_categories?: string[] | null
           full_name?: string | null
           id?: string
           phone?: string | null
+          tiktok_url?: string | null
           updated_at?: string
           username?: string | null
+          whatsapp?: string | null
+          youtube_url?: string | null
         }
         Relationships: []
       }
