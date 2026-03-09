@@ -559,11 +559,13 @@ const PostEvent = () => {
                     image_url: imageUrl || null,
                     date: form.date,
                     time: form.time,
-                    location: form.name, // using organizer name as location placeholder
+                    location: form.location,
                     category: form.category,
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
                     is_approved: true,
-                  });
+                    venue_description: form.venueDescription || null,
+                    organizer_email: form.email || null,
+                  } as any);
                   if (error) throw error;
                   queryClient.invalidateQueries({ queryKey: ["events"] });
                   queryClient.invalidateQueries({ queryKey: ["my-events"] });
