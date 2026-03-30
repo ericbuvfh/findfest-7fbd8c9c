@@ -154,13 +154,21 @@ const HomePage = () => {
               Find<span className="text-gradient-warm">Fest</span>
             </span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <button onClick={() => navigate("/explore")} className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
               <Search className="h-5 w-5 text-foreground" />
             </button>
             <button className="relative rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95" onClick={() => navigate("/notifications")}>
               <Bell className="h-5 w-5 text-foreground" />
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
+            </button>
+            <button onClick={() => navigate("/profile")} className="rounded-full transition-transform active:scale-95">
+              <Avatar className="h-8 w-8">
+                {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
+                <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
+                  {(profile?.full_name || "U")[0].toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
             </button>
           </div>
         </div>
