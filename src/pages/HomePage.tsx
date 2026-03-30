@@ -1,4 +1,5 @@
 import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Flame as FlameIcon, Star, Clock } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -30,7 +31,7 @@ const externalToCard = (e: ExternalEvent): Event => ({
   isLive: e.is_live,
 });
 
-const dbToCard = (e: DbEvent): Event => ({
+const dbToCard = (e: DbEvent): Event & { organizerAvatar?: string | null } => ({
   id: e.id,
   title: e.title,
   image: e.image_url || mockEvents[0].image,
@@ -43,6 +44,7 @@ const dbToCard = (e: DbEvent): Event => ({
   rsvpCount: (e.going_count ?? 0) + (e.interested_count ?? 0),
   goingCount: e.going_count ?? 0,
   organizer: e.organizer_name || "Organizer",
+  organizerAvatar: e.organizer_avatar || null,
   isLive: e.is_live,
 });
 
@@ -114,13 +116,7 @@ const HomePage = () => {
   }, []);
 
   const getVisibleUpcoming = () => {
-    if (upcomingEvents.length === 0) return [];
-    const result: Event[] = [];
-    for (let i = 0; i < visibleCount; i++) {
-      const src = upcomingEvents[i % upcomingEvents.length];
-      result.push({ ...src, id: `${src.id}-${Math.floor(i / upcomingEvents.length)}` });
-    }
-    return result;
+    return upcomingEvents.slice(0, visibleCount);
   };
 
   // Live events auto-cycle
@@ -152,13 +148,21 @@ const HomePage = () => {
               Find<span className="text-gradient-warm">Fest</span>
             </span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             <button onClick={() => navigate("/explore")} className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
               <Search className="h-5 w-5 text-foreground" />
             </button>
             <button className="relative rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95" onClick={() => navigate("/notifications")}>
               <Bell className="h-5 w-5 text-foreground" />
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
+            </button>
+            <button onClick={() => navigate("/profile")} className="rounded-full transition-transform active:scale-95">
+              <Avatar className="h-8 w-8">
+                {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
+                <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
+                  {(profile?.full_name || "U")[0].toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
             </button>
           </div>
         </div>

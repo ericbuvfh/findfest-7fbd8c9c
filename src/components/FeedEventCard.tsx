@@ -1,13 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import { MapPin, Calendar, Heart, Share2, Bookmark } from "lucide-react";
 import { useState } from "react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import type { Event } from "@/data/events";
 
 interface FeedEventCardProps {
-  event: Event;
+  event: Event & { organizerAvatar?: string | null };
 }
 
 const FeedEventCard = ({ event }: FeedEventCardProps) => {
@@ -35,7 +35,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   };
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/event/${event.id.split("-")[0]}`;
+    const url = `${window.location.origin}/event/${event.id}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: event.title, text: `Check out ${event.title} on FindFest!`, url });
@@ -45,11 +45,14 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
     }
   };
 
+  const goToEvent = () => navigate(`/event/${event.id}`);
+
   return (
     <div className="rounded-2xl bg-card shadow-sm ring-1 ring-border/40 overflow-hidden">
       {/* Organizer header */}
       <div className="flex items-center gap-2.5 px-3.5 py-3">
         <Avatar className="h-8 w-8">
+          {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
           <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
             {organizerInitial}
           </AvatarFallback>
@@ -64,10 +67,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
       </div>
 
       {/* Image - 4:3 ratio */}
-      <div
-        onClick={() => navigate(`/event/${event.id.split("-")[0]}`)}
-        className="relative cursor-pointer"
-      >
+      <div onClick={goToEvent} className="relative cursor-pointer">
         <img
           src={event.image}
           alt={event.title}
@@ -102,10 +102,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
         <p className="text-[11px] font-semibold text-card-foreground mb-0.5">
           {event.goingCount} going · {event.rsvpCount} interested
         </p>
-        <h3
-          onClick={() => navigate(`/event/${event.id.split("-")[0]}`)}
-          className="text-sm font-bold text-card-foreground cursor-pointer hover:underline"
-        >
+        <h3 onClick={goToEvent} className="text-sm font-bold text-card-foreground cursor-pointer hover:underline">
           {event.title}
         </h3>
 

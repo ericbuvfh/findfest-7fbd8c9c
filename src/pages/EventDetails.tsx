@@ -1,43 +1,71 @@
 import {
-  ArrowLeft,
-  Heart,
-  Bookmark,
-  Share2,
-  MapPin,
-  Clock,
-  Calendar,
-  Users,
-  CheckCircle2,
-  X,
-  Mail,
-  Navigation,
+  ArrowLeft, Heart, Bookmark, Share2, MapPin, Clock, Calendar,
+  Users, CheckCircle2, X, Mail, Navigation,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { events } from "@/data/events";
+import { useEvent } from "@/hooks/useEvents";
+import { events as mockEvents } from "@/data/events";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
+import EventComments from "@/components/EventComments";
 
-type AttendState = "none" | "liked" | "purposing" | "confirmed";
+type AttendState = "none" | "confirmed";
 
 const EventDetails = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { user } = useAuth();
-  const event = events.find((e) => e.id === id) || events[0];
+  const { data: dbEvent, isLoading } = useEvent(id || "");
   const [attendState, setAttendState] = useState<AttendState>("none");
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
 
+  // Try DB event first, fallback to mock for old numeric IDs
+  const mockEvent = mockEvents.find((e) => e.id === id);
+
+  const event = dbEvent
+    ? {
+        id: dbEvent.id,
+        title: dbEvent.title,
+        image: dbEvent.image_url || mockEvents[0].image,
+        date: dbEvent.date,
+        time: dbEvent.time,
+        location: dbEvent.location,
+        description: dbEvent.description || "",
+        category: dbEvent.category,
+        price: dbEvent.price || "Free",
+        rsvpCount: (dbEvent.going_count ?? 0) + (dbEvent.interested_count ?? 0),
+        goingCount: dbEvent.going_count ?? 0,
+        organizer: dbEvent.organizer_name || "Organizer",
+        organizerAvatar: dbEvent.organizer_avatar || null,
+        venueDescription: (dbEvent as any).venue_description || "",
+        organizerEmail: (dbEvent as any).organizer_email || "",
+      }
+    : mockEvent
+    ? { ...mockEvent, organizerAvatar: null, venueDescription: "", organizerEmail: "" }
+    : null;
+
+  if (isLoading) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!event) {
+    return (
+      <div className="flex h-screen flex-col items-center justify-center bg-background gap-3">
+        <p className="text-muted-foreground">Event not found</p>
+        <button onClick={() => navigate("/")} className="text-primary text-sm font-semibold">Go Home</button>
+      </div>
+    );
+  }
+
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
   const isLiked = favorites.some((f) => f.event_id === event.id && f.type === "liked");
-
-  const countdown = useMemo(() => {
-    const hours = Math.floor(Math.random() * 48) + 1;
-    const mins = Math.floor(Math.random() * 60);
-    return hours > 24 ? `${Math.floor(hours / 24)}d ${hours % 24}h` : `${hours}h ${mins}m`;
-  }, [id]);
 
   const handleLike = () => {
     if (!user) { navigate("/auth"); return; }
@@ -59,16 +87,13 @@ const EventDetails = () => {
   };
 
   const handleEmail = () => {
+    const to = event.organizerEmail || "";
     const subject = encodeURIComponent(`Inquiry about: ${event.title}`);
     const body = encodeURIComponent(`Hi ${event.organizer},\n\nI'm interested in your event "${event.title}" on ${event.date}.\n\nPlease share more details.\n\nThank you!`);
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
   };
 
-  const handlePurpose = () => {
-    setAttendState("purposing");
-    setTimeout(() => setAttendState("confirmed"), 0);
-  };
-
+  const handlePurpose = () => setAttendState("confirmed");
   const handleCancel = () => setAttendState("none");
 
   return (
@@ -78,26 +103,18 @@ const EventDetails = () => {
         <img src={event.image} alt={event.title} className="h-72 w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
 
-        {/* Top bar */}
         <div className="absolute left-4 top-4 flex w-[calc(100%-2rem)] items-center justify-between">
           <button onClick={() => navigate(-1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 backdrop-blur-sm">
             <ArrowLeft className="h-5 w-5 text-card-foreground" />
           </button>
-          <div className="flex items-center gap-2">
-            <div className="rounded-full bg-card/80 px-3 py-1.5 backdrop-blur-sm">
-              <span className="text-[11px] font-bold text-primary">⏱ {countdown}</span>
-            </div>
-          </div>
         </div>
 
-        {/* Category badge */}
         <div className="absolute bottom-4 left-4">
           <span className="rounded-full bg-primary/90 px-3 py-1 text-xs font-semibold text-primary-foreground backdrop-blur-sm">
             {event.category}
           </span>
         </div>
 
-        {/* Top right actions */}
         <div className="absolute right-4 top-4 flex gap-2">
           <button onClick={handleSave} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 backdrop-blur-sm">
             <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : "text-card-foreground"}`} />
@@ -113,7 +130,6 @@ const EventDetails = () => {
         <h1 className="font-display text-2xl font-bold text-foreground">{event.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">By {event.organizer}</p>
 
-        {/* Price */}
         <div className="mt-3">
           <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
             {event.price}
@@ -126,13 +142,16 @@ const EventDetails = () => {
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{event.description}</p>
         </div>
 
-        {/* Venue / Directions */}
+        {/* Venue & Directions */}
         <div className="mt-5 rounded-xl bg-card p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-2">
             <Navigation className="h-4 w-4 text-primary" />
             <h3 className="text-sm font-semibold text-card-foreground">Venue & Directions</h3>
           </div>
           <p className="text-sm text-muted-foreground">{event.location}</p>
+          {event.venueDescription && (
+            <p className="mt-1 text-xs text-muted-foreground/80">{event.venueDescription}</p>
+          )}
           <p className="mt-1 text-xs text-muted-foreground/70">Tap for directions on Google Maps</p>
         </div>
 
@@ -161,19 +180,18 @@ const EventDetails = () => {
         <div className="mt-5 rounded-xl bg-card p-4 shadow-sm">
           <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Organized by</p>
           <p className="mt-1 font-display font-semibold text-card-foreground">{event.organizer}</p>
-          <button
-            onClick={handleEmail}
-            className="mt-2 flex items-center gap-1.5 text-xs font-medium text-primary"
-          >
+          <button onClick={handleEmail} className="mt-2 flex items-center gap-1.5 text-xs font-medium text-primary">
             <Mail className="h-3.5 w-3.5" /> Contact Organizer
           </button>
         </div>
+
+        {/* Comments / Discussion */}
+        <EventComments eventId={event.id} />
       </div>
 
       {/* Sticky bottom CTA */}
       <div className="fixed bottom-16 left-0 right-0 z-50 border-t border-border bg-card/95 px-4 py-3 backdrop-blur-lg">
         <div className="mx-auto max-w-md flex items-center gap-3">
-          {/* Like button */}
           <button onClick={handleLike} className="flex h-11 w-11 items-center justify-center rounded-xl border border-border transition-transform active:scale-90">
             <Heart className={`h-5 w-5 ${isLiked ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
           </button>
