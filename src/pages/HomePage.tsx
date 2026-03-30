@@ -30,7 +30,7 @@ const externalToCard = (e: ExternalEvent): Event => ({
   isLive: e.is_live,
 });
 
-const dbToCard = (e: DbEvent): Event => ({
+const dbToCard = (e: DbEvent): Event & { organizerAvatar?: string | null } => ({
   id: e.id,
   title: e.title,
   image: e.image_url || mockEvents[0].image,
@@ -43,6 +43,7 @@ const dbToCard = (e: DbEvent): Event => ({
   rsvpCount: (e.going_count ?? 0) + (e.interested_count ?? 0),
   goingCount: e.going_count ?? 0,
   organizer: e.organizer_name || "Organizer",
+  organizerAvatar: e.organizer_avatar || null,
   isLive: e.is_live,
 });
 
