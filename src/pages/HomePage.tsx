@@ -116,13 +116,7 @@ const HomePage = () => {
   }, []);
 
   const getVisibleUpcoming = () => {
-    if (upcomingEvents.length === 0) return [];
-    const result: Event[] = [];
-    for (let i = 0; i < visibleCount; i++) {
-      const src = upcomingEvents[i % upcomingEvents.length];
-      result.push({ ...src, id: `${src.id}-${Math.floor(i / upcomingEvents.length)}` });
-    }
-    return result;
+    return upcomingEvents.slice(0, visibleCount);
   };
 
   // Live events auto-cycle
