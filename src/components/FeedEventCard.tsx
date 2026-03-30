@@ -35,7 +35,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   };
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/event/${event.id.split("-")[0]}`;
+    const url = `${window.location.origin}/event/${event.id}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: event.title, text: `Check out ${event.title} on FindFest!`, url });
