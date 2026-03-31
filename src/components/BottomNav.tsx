@@ -1,10 +1,10 @@
-import { Home, Flame, PlusCircle, Map, User } from "lucide-react";
+import { Home, Flame, Radio, Map, User } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/" },
   { icon: Flame, label: "Explore", path: "/explore" },
-  { icon: PlusCircle, label: "Post", path: "/post" },
+  { icon: Radio, label: "Live", path: "/live" },
   { icon: Map, label: "Map", path: "/map" },
   { icon: User, label: "Profile", path: "/profile" },
 ];
@@ -16,23 +16,30 @@ const BottomNav = () => {
   const hiddenPaths = ["/onboarding", "/auth"];
   if (hiddenPaths.some((p) => location.pathname.startsWith(p))) return null;
 
+  const handleNav = (path: string) => {
+    if (path !== "/live" && location.pathname !== path) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    navigate(path);
+  };
+
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/60 bg-card/95 backdrop-blur-xl safe-area-bottom">
       <div className="mx-auto flex max-w-md items-center justify-around pb-[env(safe-area-inset-bottom)] pt-1">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
-          const isPost = item.label === "Post";
+          const isLive = item.label === "Live";
           return (
             <button
               key={item.path}
-              onClick={() => navigate(item.path)}
-              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 transition-all active:scale-90 ${
-                isPost ? "relative -mt-5" : ""
+              onClick={() => handleNav(item.path)}
+              className={`relative flex flex-col items-center gap-0.5 px-3 py-1.5 transition-all active:scale-90 ${
+                isLive ? "-mt-5" : ""
               }`}
             >
-              {isPost ? (
-                <div className="flex h-13 w-13 items-center justify-center rounded-full bg-primary shadow-lg shadow-primary/30 ring-4 ring-background transition-transform active:scale-95">
-                  <PlusCircle className="h-6 w-6 text-primary-foreground" />
+              {isLive ? (
+                <div className="flex h-13 w-13 items-center justify-center rounded-full bg-destructive shadow-lg shadow-destructive/30 ring-4 ring-background transition-transform active:scale-95">
+                  <Radio className="h-6 w-6 text-destructive-foreground" />
                 </div>
               ) : (
                 <>

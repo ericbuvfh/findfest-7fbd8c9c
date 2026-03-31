@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { MapPin, Calendar, Heart, Share2, Bookmark } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
@@ -10,16 +10,34 @@ interface FeedEventCardProps {
   event: Event & { organizerAvatar?: string | null };
 }
 
+const getCountdown = (dateStr: string): string | null => {
+  try {
+    if (!dateStr || dateStr.toLowerCase() === "today") return "Today";
+    if (dateStr.toLowerCase() === "tomorrow") return "1d";
+    const target = new Date(dateStr);
+    if (isNaN(target.getTime())) return null;
+    const now = new Date();
+    const diff = target.getTime() - now.getTime();
+    if (diff < 0) return null;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    if (days === 0) return "Today";
+    if (days === 1) return "1d";
+    if (days < 30) return `${days}d`;
+    return `${Math.floor(days / 30)}mo`;
+  } catch { return null; }
+};
+
 const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
-
   const [expanded, setExpanded] = useState(false);
 
   const isLiked = favorites.some((f) => f.event_id === event.id && f.type === "liked");
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
+  const countdown = useMemo(() => getCountdown(event.date), [event.date]);
+  const isFree = !event.price || event.price === "Free" || event.price === "free";
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
   const desc = (event.description || "").slice(0, 1000);
@@ -27,19 +45,14 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const needsTruncation = desc.length > 250;
 
   const handleToggle = (type: "liked" | "saved") => {
-    if (!user) {
-      navigate("/auth");
-      return;
-    }
+    if (!user) { navigate("/auth"); return; }
     toggleFav.mutate({ eventId: event.id, type });
   };
 
   const handleShare = async () => {
     const url = `${window.location.origin}/event/${event.id}`;
     if (navigator.share) {
-      try {
-        await navigator.share({ title: event.title, text: `Check out ${event.title} on FindFest!`, url });
-      } catch {}
+      try { await navigator.share({ title: event.title, text: `Check out ${event.title} on FindFest!`, url }); } catch {}
     } else {
       await navigator.clipboard.writeText(url);
     }
@@ -51,7 +64,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
     <div className="rounded-2xl bg-card shadow-sm ring-1 ring-border/40 overflow-hidden">
       {/* Organizer header */}
       <div className="flex items-center gap-2.5 px-3.5 py-3">
-        <Avatar className="h-8 w-8">
+        <Avatar className="h-9 w-9">
           {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
           <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
             {organizerInitial}
@@ -61,19 +74,24 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
           <p className="text-xs font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
           <p className="text-[10px] text-muted-foreground">{event.category} · {event.date}</p>
         </div>
-        <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary">
-          {event.price}
-        </span>
       </div>
 
       {/* Image - 4:3 ratio */}
       <div onClick={goToEvent} className="relative cursor-pointer">
-        <img
-          src={event.image}
-          alt={event.title}
-          className="w-full aspect-[4/3] object-cover"
-          loading="lazy"
-        />
+        <img src={event.image} alt={event.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
+        
+        {/* Countdown top-right */}
+        {countdown && (
+          <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
+            {countdown}
+          </span>
+        )}
+        
+        {/* Price badge bottom-left - red circle */}
+        <span className="absolute bottom-3 left-3 flex h-11 w-11 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-white shadow-lg">
+          {isFree ? "FREE!" : event.price.replace("KSh ", "")}
+        </span>
+
         {event.isLive && (
           <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-destructive-foreground shadow-lg">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
@@ -106,7 +124,6 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
           {event.title}
         </h3>
 
-        {/* Description - 250 chars then read more */}
         {desc && (
           <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
             {expanded ? desc : truncated}
@@ -123,7 +140,6 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
           </p>
         )}
 
-        {/* Date, time, organizer, location below description */}
         <div className="mt-2 space-y-1">
           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
             <Calendar className="h-3 w-3 text-primary" />

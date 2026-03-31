@@ -1,4 +1,4 @@
-import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Flame as FlameIcon, Star, Clock } from "lucide-react";
+import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Flame as FlameIcon, Star, Clock, Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -51,6 +51,7 @@ const dbToCard = (e: DbEvent): Event & { organizerAvatar?: string | null } => ({
 const HomePage = () => {
   const navigate = useNavigate();
   const { profile } = useAuth();
+  const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
   const { data: externalEvents, isLoading: extLoading } = useExternalEvents();
@@ -67,6 +68,12 @@ const HomePage = () => {
     return merged.length > 0 ? merged : mockEvents;
   }, [dbEvents, externalEvents, sportsEvents]);
 
+  // Apply category filter locally
+  const filteredEvents = useMemo(() => {
+    if (!activeCategory) return allEvents;
+    return allEvents.filter((e) => e.category === activeCategory);
+  }, [allEvents, activeCategory]);
+
   const todayStr = new Date().toISOString().split("T")[0];
   const isToday = (dateStr: string) => {
     if (!dateStr) return false;
@@ -79,47 +86,38 @@ const HomePage = () => {
     return false;
   };
 
-  const liveEvents = allEvents.filter((e) => isToday(e.date));
-  const upcomingEvents = allEvents.filter((e) => !isToday(e.date));
+  const liveEvents = filteredEvents.filter((e) => isToday(e.date));
+  const upcomingEvents = filteredEvents.filter((e) => !isToday(e.date));
   const userCategories = profile?.favorite_categories || [];
 
-  // Derived sections
-  const featuredEvents = useMemo(() => allEvents.slice(0, 3), [allEvents]);
-
+  const featuredEvents = useMemo(() => filteredEvents.slice(0, 3), [filteredEvents]);
   const trendingEvents = useMemo(
-    () => [...allEvents].sort((a, b) => (b.goingCount + b.rsvpCount) - (a.goingCount + a.rsvpCount)).slice(0, 6),
-    [allEvents]
+    () => [...filteredEvents].sort((a, b) => (b.goingCount + b.rsvpCount) - (a.goingCount + a.rsvpCount)).slice(0, 6),
+    [filteredEvents]
   );
-
   const madeForYou = useMemo(() => {
     if (userCategories.length > 0) {
-      const preferred = allEvents.filter((e) => userCategories.includes(e.category));
-      const other = allEvents.filter((e) => !userCategories.includes(e.category));
+      const preferred = filteredEvents.filter((e) => userCategories.includes(e.category));
+      const other = filteredEvents.filter((e) => !userCategories.includes(e.category));
       return [...preferred, ...other].slice(0, 6);
     }
-    return [...allEvents].sort((a, b) => b.goingCount - a.goingCount).slice(0, 6);
-  }, [allEvents, userCategories]);
+    return [...filteredEvents].sort((a, b) => b.goingCount - a.goingCount).slice(0, 6);
+  }, [filteredEvents, userCategories]);
 
-  // Infinite scroll for upcoming
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
   const loaderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) setVisibleCount((p) => p + EVENTS_PER_PAGE);
-      },
+      (entries) => { if (entries[0].isIntersecting) setVisibleCount((p) => p + EVENTS_PER_PAGE); },
       { threshold: 0.1 }
     );
     if (loaderRef.current) observer.observe(loaderRef.current);
     return () => observer.disconnect();
   }, []);
 
-  const getVisibleUpcoming = () => {
-    return upcomingEvents.slice(0, visibleCount);
-  };
+  const visibleUpcoming = upcomingEvents.slice(0, visibleCount);
 
-  // Live events auto-cycle
   const [liveIndex, setLiveIndex] = useState(0);
   const pairCount = 4;
   const totalPairs = Math.ceil(liveEvents.length / pairCount);
@@ -131,7 +129,6 @@ const HomePage = () => {
   }, [totalPairs]);
 
   const currentLive = liveEvents.slice(liveIndex * pairCount, liveIndex * pairCount + pairCount);
-  const visibleUpcoming = getVisibleUpcoming();
   const newsStories = newsArticles || [];
 
   return (
@@ -169,16 +166,26 @@ const HomePage = () => {
       </header>
 
       <div className="px-4 pt-4">
-        {/* Categories */}
+        {/* Categories - filter locally */}
         <div className="mb-5 flex gap-2 overflow-x-auto hide-scrollbar">
+          <button
+            onClick={() => setActiveCategory(null)}
+            className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${!activeCategory ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
+          >
+            All
+          </button>
           {categories.slice(0, 10).map((cat) => (
-            <button key={cat} onClick={() => navigate(`/explore?category=${cat}`)} className="whitespace-nowrap rounded-full border border-border bg-card px-4 py-2 text-xs font-medium text-muted-foreground shadow-sm transition-all hover:border-primary hover:text-primary active:scale-95">
+            <button
+              key={cat}
+              onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
+              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${activeCategory === cat ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
+            >
               {cat}
             </button>
           ))}
         </div>
 
-        {/* Event Stories / News */}
+        {/* Stories - horizontal scroll with Add Yours */}
         <section className="mb-7">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
@@ -187,7 +194,6 @@ const HomePage = () => {
                 {newsStories.length > 0 ? "Trending Now" : "Event Stories"}
               </h2>
             </div>
-            <span className="text-[11px] font-medium text-primary">View all</span>
           </div>
           <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-1">
             {newsStories.length > 0
@@ -196,10 +202,16 @@ const HomePage = () => {
                 ))
               : stories.map((s) => <StoryCircle key={s.id} image={s.image} name={s.name} />)
             }
+            {/* Add Yours button at end */}
+            <button onClick={() => navigate("/post")} className="flex flex-col items-center gap-1.5 group">
+              <div className="flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-dashed border-muted-foreground/30 bg-muted transition-colors group-hover:border-primary">
+                <Plus className="h-6 w-6 text-muted-foreground group-hover:text-primary" />
+              </div>
+              <span className="w-16 text-center text-[10px] font-medium text-muted-foreground">Add Yours</span>
+            </button>
           </div>
         </section>
 
-        {/* Loading */}
         {isLoading && (
           <div className="flex justify-center py-12">
             <div className="flex items-center gap-1.5">
@@ -252,7 +264,7 @@ const HomePage = () => {
             </div>
             <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
               {featuredEvents.map((event) => (
-                <div key={event.id} className="w-64 flex-shrink-0" onClick={() => navigate(`/event/${event.id.split("-")[0]}`)}>
+                <div key={event.id} className="w-64 flex-shrink-0" onClick={() => navigate(`/event/${event.id}`)}>
                   <div className="group relative cursor-pointer overflow-hidden rounded-2xl shadow-md">
                     <img src={event.image} alt={event.title} className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -287,12 +299,10 @@ const HomePage = () => {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.05 }}
-                onClick={() => navigate(`/event/${event.id.split("-")[0]}`)}
+                onClick={() => navigate(`/event/${event.id}`)}
                 className="flex cursor-pointer items-center gap-3 rounded-xl bg-card p-2.5 shadow-sm ring-1 ring-border/30 transition-transform hover:scale-[1.01] active:scale-[0.99]"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive/10 text-xs font-bold text-destructive">
-                  {i + 1}
-                </span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive/10 text-xs font-bold text-destructive">{i + 1}</span>
                 <img src={event.image} alt={event.title} className="h-11 w-11 rounded-lg object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-card-foreground">{event.title}</p>

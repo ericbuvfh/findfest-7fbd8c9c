@@ -63,8 +63,12 @@ const SettingsPage = () => {
   };
 
   const handleClearSpace = () => {
-    localStorage.removeItem("findfest_datasaver");
-    toast({ title: "Cache cleared", description: "Freed up local storage" });
+    const theme = localStorage.getItem("findfest_theme");
+    const onboarded = localStorage.getItem("findfest_onboarded");
+    localStorage.clear();
+    if (theme) localStorage.setItem("findfest_theme", theme);
+    if (onboarded) localStorage.setItem("findfest_onboarded", onboarded);
+    toast({ title: "Cache cleared", description: "Freed up local storage. App data refreshed." });
   };
 
   interface MenuItem {
@@ -101,10 +105,10 @@ const SettingsPage = () => {
     {
       title: "More",
       items: [
-        { icon: HelpCircle, label: "Help & Support", desc: "Get help with FindFest", action: () => toast({ title: "Help & Support", description: "Email us at support@findfest.app" }) },
-        { icon: Info, label: "About FindFest", desc: "Learn about our mission", action: () => toast({ title: "About FindFest", description: "FindFest helps you discover amazing local events. Version 1.0.0" }) },
-        { icon: Sparkles, label: "Fester AI", desc: "AI-powered event assistant", action: () => toast({ title: "Fester AI", description: "Coming soon! AI will help you find perfect events." }) },
-        { icon: Crown, label: "Exclusive Events Lounge", desc: "VIP events access", action: () => toast({ title: "Exclusive Events Lounge", description: "Premium feature coming soon!" }) },
+        { icon: HelpCircle, label: "Help & Support", desc: "Get help with FindFest", action: () => navigate("/help") },
+        { icon: Info, label: "About FindFest", desc: "Learn about our mission", action: () => navigate("/about") },
+        { icon: Sparkles, label: "Fester AI", desc: "AI-powered event assistant", action: () => navigate("/fester-ai") },
+        { icon: Crown, label: "Exclusive Events Lounge", desc: "VIP events access", action: () => navigate("/vip") },
       ],
     },
   ];
@@ -118,7 +122,6 @@ const SettingsPage = () => {
         <h1 className="font-display text-xl font-bold">Menu</h1>
       </header>
 
-      {/* User Card */}
       <div
         onClick={() => user ? navigate("/edit-profile") : navigate("/auth")}
         className="mx-4 mb-4 flex cursor-pointer items-center gap-3 rounded-xl bg-card p-4 shadow-sm"
@@ -137,45 +140,25 @@ const SettingsPage = () => {
         <ChevronRight className="h-4 w-4 text-muted-foreground" />
       </div>
 
-      {/* Sections */}
       <div className="space-y-5 px-4">
         {sections.map((section, si) => (
-          <motion.div
-            key={section.title}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: si * 0.05 }}
-          >
-            <p className="mb-2 text-[10px] uppercase tracking-wider text-muted-foreground">
-              {section.title}
-            </p>
+          <motion.div key={section.title} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: si * 0.05 }}>
+            <p className="mb-2 text-[10px] uppercase tracking-wider text-muted-foreground">{section.title}</p>
             <div className="overflow-hidden rounded-xl bg-card shadow-sm">
               {section.items.map((item, i) => (
                 <button
                   key={item.label}
                   onClick={item.action}
-                  className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/50 ${
-                    i !== section.items.length - 1 ? "border-b border-border" : ""
-                  }`}
+                  className={`flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-muted/50 ${i !== section.items.length - 1 ? "border-b border-border" : ""}`}
                 >
                   <item.icon className={`h-5 w-5 ${item.danger ? "text-destructive" : "text-muted-foreground"}`} />
                   <div className="flex-1">
-                    <p className={`text-sm font-medium ${item.danger ? "text-destructive" : "text-card-foreground"}`}>
-                      {item.label}
-                    </p>
+                    <p className={`text-sm font-medium ${item.danger ? "text-destructive" : "text-card-foreground"}`}>{item.label}</p>
                     {item.desc && <p className="text-[11px] text-muted-foreground">{item.desc}</p>}
                   </div>
                   {item.toggle ? (
-                    <div
-                      className={`h-5 w-9 rounded-full p-0.5 transition-colors ${
-                        item.toggleState ? "bg-primary" : "bg-muted-foreground/20"
-                      }`}
-                    >
-                      <div
-                        className={`h-4 w-4 rounded-full bg-card shadow-sm transition-transform ${
-                          item.toggleState ? "translate-x-4" : "translate-x-0"
-                        }`}
-                      />
+                    <div className={`h-5 w-9 rounded-full p-0.5 transition-colors ${item.toggleState ? "bg-primary" : "bg-muted-foreground/20"}`}>
+                      <div className={`h-4 w-4 rounded-full bg-card shadow-sm transition-transform ${item.toggleState ? "translate-x-4" : "translate-x-0"}`} />
                     </div>
                   ) : (
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -186,22 +169,13 @@ const SettingsPage = () => {
           </motion.div>
         ))}
 
-        {/* Auth action */}
         {user ? (
-          <button
-            onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10"
-          >
-            <LogOut className="h-4 w-4" />
-            Log Out
+          <button onClick={handleLogout} className="flex w-full items-center justify-center gap-2 rounded-xl border border-destructive/20 py-3.5 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10">
+            <LogOut className="h-4 w-4" /> Log Out
           </button>
         ) : (
-          <button
-            onClick={() => navigate("/auth")}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-lg"
-          >
-            <LogIn className="h-4 w-4" />
-            Sign In
+          <button onClick={() => navigate("/auth")} className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-semibold text-primary-foreground shadow-lg">
+            <LogIn className="h-4 w-4" /> Sign In
           </button>
         )}
       </div>
