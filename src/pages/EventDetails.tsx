@@ -1,6 +1,6 @@
 import {
   ArrowLeft, Heart, Bookmark, Share2, MapPin, Clock, Calendar,
-  Users, CheckCircle2, X, Mail, Navigation,
+  Users, CheckCircle2, X, Mail, Navigation, Trash2,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState } from "react";
@@ -9,6 +9,9 @@ import { useEvent } from "@/hooks/useEvents";
 import { events as mockEvents } from "@/data/events";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import EventComments from "@/components/EventComments";
 
 type AttendState = "none" | "confirmed";
@@ -17,12 +20,14 @@ const EventDetails = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: dbEvent, isLoading } = useEvent(id || "");
   const [attendState, setAttendState] = useState<AttendState>("none");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
 
-  // Try DB event first, fallback to mock for old numeric IDs
   const mockEvent = mockEvents.find((e) => e.id === id);
 
   const event = dbEvent
@@ -42,9 +47,10 @@ const EventDetails = () => {
         organizerAvatar: dbEvent.organizer_avatar || null,
         venueDescription: (dbEvent as any).venue_description || "",
         organizerEmail: (dbEvent as any).organizer_email || "",
+        userId: dbEvent.user_id,
       }
     : mockEvent
-    ? { ...mockEvent, organizerAvatar: null, venueDescription: "", organizerEmail: "" }
+    ? { ...mockEvent, organizerAvatar: null, venueDescription: "", organizerEmail: "", userId: "" }
     : null;
 
   if (isLoading) {
@@ -64,6 +70,7 @@ const EventDetails = () => {
     );
   }
 
+  const isOwner = user?.id === event.userId;
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
   const isLiked = favorites.some((f) => f.event_id === event.id && f.type === "liked");
 
@@ -83,6 +90,7 @@ const EventDetails = () => {
       try { await navigator.share({ title: event.title, text: `Check out ${event.title} on FindFest!`, url }); } catch {}
     } else {
       await navigator.clipboard.writeText(url);
+      toast({ title: "Link copied!" });
     }
   };
 
@@ -93,8 +101,39 @@ const EventDetails = () => {
     window.location.href = `mailto:${to}?subject=${subject}&body=${body}`;
   };
 
-  const handlePurpose = () => setAttendState("confirmed");
-  const handleCancel = () => setAttendState("none");
+  const handlePurpose = async () => {
+    if (!user) { navigate("/auth"); return; }
+    setAttendState("confirmed");
+    // Create RSVP
+    await supabase.from("rsvps").upsert({ event_id: event.id, user_id: user.id, status: "going" }, { onConflict: "event_id,user_id" as any });
+    // Notify organizer
+    if (event.userId && event.userId !== user.id) {
+      await supabase.from("notifications").insert({
+        user_id: event.userId,
+        event_id: event.id,
+        type: "rsvp",
+        title: "New Attendee!",
+        message: `Someone wants to attend "${event.title}"`,
+      });
+    }
+    queryClient.invalidateQueries({ queryKey: ["event", id] });
+    toast({ title: "You're attending!", description: "The organizer has been notified." });
+  };
+
+  const handleCancel = async () => {
+    setAttendState("none");
+    if (user) {
+      await supabase.from("rsvps").delete().eq("event_id", event.id).eq("user_id", user.id);
+    }
+  };
+
+  const handleDelete = async () => {
+    await supabase.from("events").delete().eq("id", event.id);
+    queryClient.invalidateQueries({ queryKey: ["events"] });
+    queryClient.invalidateQueries({ queryKey: ["my-events"] });
+    toast({ title: "Event deleted", description: "This action cannot be undone." });
+    navigate("/profile");
+  };
 
   return (
     <div className="min-h-screen bg-background pb-28">
@@ -102,19 +141,19 @@ const EventDetails = () => {
       <div className="relative">
         <img src={event.image} alt={event.title} className="h-72 w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
-
         <div className="absolute left-4 top-4 flex w-[calc(100%-2rem)] items-center justify-between">
           <button onClick={() => navigate(-1)} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 backdrop-blur-sm">
             <ArrowLeft className="h-5 w-5 text-card-foreground" />
           </button>
+          {isOwner && (
+            <button onClick={() => setShowDeleteConfirm(true)} className="flex h-9 w-9 items-center justify-center rounded-full bg-destructive/80 backdrop-blur-sm">
+              <Trash2 className="h-4 w-4 text-white" />
+            </button>
+          )}
         </div>
-
         <div className="absolute bottom-4 left-4">
-          <span className="rounded-full bg-primary/90 px-3 py-1 text-xs font-semibold text-primary-foreground backdrop-blur-sm">
-            {event.category}
-          </span>
+          <span className="rounded-full bg-primary/90 px-3 py-1 text-xs font-semibold text-primary-foreground backdrop-blur-sm">{event.category}</span>
         </div>
-
         <div className="absolute right-4 top-4 flex gap-2">
           <button onClick={handleSave} className="flex h-9 w-9 items-center justify-center rounded-full bg-card/80 backdrop-blur-sm">
             <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : "text-card-foreground"}`} />
@@ -125,15 +164,28 @@ const EventDetails = () => {
         </div>
       </div>
 
+      {/* Delete Confirmation */}
+      <AnimatePresence>
+        {showDeleteConfirm && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-6">
+            <motion.div initial={{ scale: 0.9 }} animate={{ scale: 1 }} className="w-full max-w-sm rounded-2xl bg-card p-6 shadow-xl">
+              <h3 className="font-display text-lg font-bold text-foreground">Delete Event?</h3>
+              <p className="mt-2 text-sm text-muted-foreground">This action <span className="font-bold text-destructive">cannot be undone</span>. Your event will be permanently removed along with all RSVPs and comments.</p>
+              <div className="mt-4 flex gap-3">
+                <button onClick={() => setShowDeleteConfirm(false)} className="flex-1 rounded-xl border border-border py-2.5 text-sm font-medium text-foreground">Cancel</button>
+                <button onClick={handleDelete} className="flex-1 rounded-xl bg-destructive py-2.5 text-sm font-bold text-destructive-foreground">Delete</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Content */}
       <div className="px-4 pt-4">
         <h1 className="font-display text-2xl font-bold text-foreground">{event.title}</h1>
         <p className="mt-1 text-sm text-muted-foreground">By {event.organizer}</p>
-
         <div className="mt-3">
-          <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">
-            {event.price}
-          </span>
+          <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-foreground">{event.price}</span>
         </div>
 
         {/* About */}
@@ -149,10 +201,13 @@ const EventDetails = () => {
             <h3 className="text-sm font-semibold text-card-foreground">Venue & Directions</h3>
           </div>
           <p className="text-sm text-muted-foreground">{event.location}</p>
-          {event.venueDescription && (
-            <p className="mt-1 text-xs text-muted-foreground/80">{event.venueDescription}</p>
-          )}
-          <p className="mt-1 text-xs text-muted-foreground/70">Tap for directions on Google Maps</p>
+          {event.venueDescription && <p className="mt-1 text-xs text-muted-foreground/80">{event.venueDescription}</p>}
+          <button
+            onClick={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(event.location)}`, "_blank")}
+            className="mt-2 text-xs font-medium text-primary"
+          >
+            Open in Google Maps →
+          </button>
         </div>
 
         {/* Event Details */}
@@ -185,7 +240,7 @@ const EventDetails = () => {
           </button>
         </div>
 
-        {/* Comments / Discussion */}
+        {/* Comments */}
         <EventComments eventId={event.id} />
       </div>
 
@@ -195,29 +250,17 @@ const EventDetails = () => {
           <button onClick={handleLike} className="flex h-11 w-11 items-center justify-center rounded-xl border border-border transition-transform active:scale-90">
             <Heart className={`h-5 w-5 ${isLiked ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
           </button>
-
           <AnimatePresence mode="wait">
             {attendState === "none" && (
-              <motion.button
-                key="purpose"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
+              <motion.button key="purpose" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
                 onClick={handlePurpose}
                 className="flex-1 rounded-xl bg-primary py-3 font-display text-sm font-bold text-primary-foreground shadow-lg transition-all active:scale-[0.98]"
               >
                 Purpose to Attend
               </motion.button>
             )}
-
             {attendState === "confirmed" && (
-              <motion.div
-                key="confirmed"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                className="flex flex-1 gap-2"
-              >
+              <motion.div key="confirmed" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} className="flex flex-1 gap-2">
                 <div className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-accent py-3">
                   <CheckCircle2 className="h-4 w-4 text-accent-foreground" />
                   <span className="font-display text-sm font-bold text-accent-foreground">Confirmed</span>
