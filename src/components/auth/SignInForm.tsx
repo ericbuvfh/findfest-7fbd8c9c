@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { Mail, Loader2, Eye, EyeOff } from "lucide-react";
+import { Mail, Loader2, Eye, EyeOff, Shield } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface Props {
@@ -17,8 +17,13 @@ const SignInForm = ({ onForgotPassword, onSwitchToSignup, error, setError }: Pro
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [agreeTerms, setAgreeTerms] = useState(false);
 
   const handleSignIn = async () => {
+    if (!agreeTerms) {
+      setError("Please agree to the Terms & Conditions to continue.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -34,6 +39,11 @@ const SignInForm = ({ onForgotPassword, onSwitchToSignup, error, setError }: Pro
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+      <div className="text-center mb-2">
+        <h2 className="font-display text-xl font-bold text-foreground">Welcome Back</h2>
+        <p className="text-xs text-muted-foreground mt-1">Sign in to continue discovering events</p>
+      </div>
+
       <div>
         <label className="mb-1 block text-xs font-medium text-muted-foreground">Email</label>
         <div className="relative">
@@ -67,7 +77,21 @@ const SignInForm = ({ onForgotPassword, onSwitchToSignup, error, setError }: Pro
         </div>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between">
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={agreeTerms}
+            onChange={(e) => setAgreeTerms(e.target.checked)}
+            className="h-4 w-4 accent-primary rounded"
+          />
+          <span className="text-[11px] text-muted-foreground">
+            I agree to the{" "}
+            <button onClick={(e) => { e.preventDefault(); window.open("/about", "_blank"); }} className="text-primary font-semibold">
+              Terms & Conditions
+            </button>
+          </span>
+        </label>
         <button onClick={onForgotPassword} className="text-xs font-semibold text-primary">
           Forgot Password?
         </button>
