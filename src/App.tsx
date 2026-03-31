@@ -16,6 +16,11 @@ import Onboarding from "@/pages/Onboarding";
 import NotificationsPage from "@/pages/NotificationsPage";
 import SettingsPage from "@/pages/SettingsPage";
 import AuthPage from "@/pages/AuthPage";
+import LivePage from "@/pages/LivePage";
+import HelpSupportPage from "@/pages/HelpSupportPage";
+import AboutPage from "@/pages/AboutPage";
+import FesterAIPage from "@/pages/FesterAIPage";
+import VIPLoungePage from "@/pages/VIPLoungePage";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -37,11 +42,16 @@ const App = () => (
               <Route path="/explore" element={<ExplorePage />} />
               <Route path="/post" element={<PostEvent />} />
               <Route path="/map" element={<MapView />} />
+              <Route path="/live" element={<LivePage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/edit-profile" element={<EditProfilePage />} />
               <Route path="/event/:id" element={<EventDetails />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/help" element={<HelpSupportPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/fester-ai" element={<FesterAIPage />} />
+              <Route path="/vip" element={<VIPLoungePage />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             <BottomNav />
