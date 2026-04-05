@@ -20,6 +20,7 @@ export type Database = {
           created_at: string
           event_id: string
           id: string
+          is_anonymous: boolean
           user_id: string
         }
         Insert: {
@@ -27,6 +28,7 @@ export type Database = {
           created_at?: string
           event_id: string
           id?: string
+          is_anonymous?: boolean
           user_id: string
         }
         Update: {
@@ -34,6 +36,7 @@ export type Database = {
           created_at?: string
           event_id?: string
           id?: string
+          is_anonymous?: boolean
           user_id?: string
         }
         Relationships: []
@@ -296,6 +299,45 @@ export type Database = {
           question?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      videos: {
+        Row: {
+          created_at: string
+          description: string | null
+          duration_seconds: number | null
+          file_size_bytes: number | null
+          id: string
+          thumbnail_url: string | null
+          title: string
+          user_id: string
+          video_type: string
+          video_url: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          duration_seconds?: number | null
+          file_size_bytes?: number | null
+          id?: string
+          thumbnail_url?: string | null
+          title: string
+          user_id: string
+          video_type?: string
+          video_url: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          duration_seconds?: number | null
+          file_size_bytes?: number | null
+          id?: string
+          thumbnail_url?: string | null
+          title?: string
+          user_id?: string
+          video_type?: string
+          video_url?: string
         }
         Relationships: []
       }

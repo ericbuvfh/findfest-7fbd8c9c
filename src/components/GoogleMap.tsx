@@ -1,11 +1,6 @@
-/// <reference types="google.maps" />
-import { useEffect, useRef, useState, useCallback } from "react";
-import { Loader } from "@googlemaps/js-api-loader";
+import { useEffect, useRef } from "react";
 import type { Event } from "@/data/events";
-
-const GOOGLE_MAPS_API_KEY = "YOUR_GOOGLE_MAPS_API_KEY";
-
-const DEFAULT_CENTER = { lat: -1.2921, lng: 36.8219 };
+import "leaflet/dist/leaflet.css";
 
 const locationCoords: Record<string, { lat: number; lng: number }> = {
   "Mombasa": { lat: -4.0435, lng: 39.6682 },
@@ -29,124 +24,64 @@ interface GoogleMapProps {
 
 const GoogleMapComponent = ({ events, onEventClick }: GoogleMapProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
-  const [mapError, setMapError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const mapInstanceRef = useRef<any>(null);
 
-  const clearMarkers = useCallback(() => {
-    markersRef.current.forEach((m) => m.setMap(null));
-    markersRef.current = [];
+  useEffect(() => {
+    if (!mapRef.current || mapInstanceRef.current) return;
+
+    import("leaflet").then((L) => {
+      if (!mapRef.current) return;
+
+      const map = L.map(mapRef.current).setView([-1.2921, 36.8219], 7);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+
+      mapInstanceRef.current = { map, L };
+    });
+
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.map.remove();
+        mapInstanceRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
-    if (!mapRef.current) return;
+    if (!mapInstanceRef.current) return;
+    const { map, L } = mapInstanceRef.current;
 
-    if (GOOGLE_MAPS_API_KEY === "YOUR_GOOGLE_MAPS_API_KEY") {
-      setMapError("Add your Google Maps API key in src/components/GoogleMap.tsx");
-      setIsLoading(false);
-      return;
-    }
-
-    const loader = new Loader({
-      apiKey: GOOGLE_MAPS_API_KEY,
-      version: "weekly",
+    // Clear existing markers
+    map.eachLayer((layer: any) => {
+      if (layer instanceof L.Marker) map.removeLayer(layer);
     });
 
-    (loader as any).load().then(() => {
-      if (!mapRef.current) return;
-      const map = new google.maps.Map(mapRef.current, {
-        center: DEFAULT_CENTER,
-        zoom: 7,
-        disableDefaultUI: true,
-        zoomControl: true,
-        gestureHandling: "greedy",
-        styles: [
-          { featureType: "poi" as const, stylers: [{ visibility: "off" as const }] },
-          { featureType: "transit" as const, stylers: [{ visibility: "off" as const }] },
-        ],
-      });
-      mapInstanceRef.current = map;
-      setIsLoading(false);
-    }).catch(() => {
-      setMapError("Failed to load Google Maps. Check your API key.");
-      setIsLoading(false);
-    });
-
-    return () => { clearMarkers(); };
-  }, [clearMarkers]);
-
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    if (!map) return;
-
-    clearMarkers();
-
-    const bounds = new google.maps.LatLngBounds();
-    let hasMarkers = false;
+    const bounds: any[] = [];
 
     events.forEach((event) => {
       const coords = locationCoords[event.location];
       if (!coords) return;
 
-      const marker = new google.maps.Marker({
-        map,
-        position: coords,
-        title: event.title,
-        icon: {
-          path: google.maps.SymbolPath.CIRCLE,
-          scale: 10,
-          fillColor: "#e8720c",
-          fillOpacity: 1,
-          strokeColor: "#fff",
-          strokeWeight: 2,
-        },
-        label: {
-          text: event.title.substring(0, 1),
-          color: "#fff",
-          fontSize: "10px",
-          fontWeight: "bold",
-        },
+      const icon = L.divIcon({
+        className: "custom-marker",
+        html: `<div style="background:#e8720c;color:white;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:11px;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3)">${event.title[0]}</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
       });
 
-      marker.addListener("click", () => onEventClick(event.id));
-      markersRef.current.push(marker);
-      bounds.extend(coords);
-      hasMarkers = true;
+      const marker = L.marker([coords.lat, coords.lng], { icon }).addTo(map);
+      marker.bindPopup(`<strong>${event.title}</strong><br>${event.date}`);
+      marker.on("click", () => onEventClick(event.id));
+      bounds.push([coords.lat, coords.lng]);
     });
 
-    if (hasMarkers) map.fitBounds(bounds, 50);
-  }, [events, onEventClick, clearMarkers]);
+    if (bounds.length > 0) {
+      map.fitBounds(bounds, { padding: [50, 50] });
+    }
+  }, [events, onEventClick]);
 
-  if (mapError) {
-    return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-muted/50 p-6">
-        <div className="rounded-full bg-primary/10 p-3">
-          <svg className="h-6 w-6 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" />
-          </svg>
-        </div>
-        <p className="text-center text-xs font-medium text-muted-foreground">{mapError}</p>
-        <p className="text-center text-[10px] text-muted-foreground/70">
-          Get a key at{" "}
-          <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noreferrer" className="text-primary underline">
-            Google Cloud Console
-          </a>
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="relative h-full w-full">
-      {isLoading && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-muted/50">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-        </div>
-      )}
-      <div ref={mapRef} className="h-full w-full rounded-xl" />
-    </div>
-  );
+  return <div ref={mapRef} className="h-full w-full rounded-xl" />;
 };
 
 export default GoogleMapComponent;
