@@ -1,4 +1,4 @@
-import { Settings, Menu, LogIn } from "lucide-react";
+import { Settings, Menu, LogIn, Plus } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
@@ -25,15 +25,8 @@ const ProfilePage = () => {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6">
         <LogIn className="h-12 w-12 text-primary" />
         <h2 className="font-display text-xl font-bold text-foreground">Sign in to view your profile</h2>
-        <button
-          onClick={() => navigate("/auth")}
-          className="rounded-xl bg-primary px-8 py-3 font-display text-sm font-bold text-primary-foreground shadow-lg"
-        >
-          Sign In
-        </button>
-        <button onClick={() => navigate("/")} className="text-xs text-muted-foreground">
-          Continue as Guest
-        </button>
+        <button onClick={() => navigate("/auth")} className="rounded-xl bg-primary px-8 py-3 font-display text-sm font-bold text-primary-foreground shadow-lg">Sign In</button>
+        <button onClick={() => navigate("/")} className="text-xs text-muted-foreground">Continue as Guest</button>
       </div>
     );
   }
@@ -52,41 +45,27 @@ const ProfilePage = () => {
           <Menu className="h-5 w-5 text-foreground" />
         </button>
         <h1 className="font-display text-lg font-bold">Profile</h1>
-        <button onClick={() => navigate("/settings")}>
-          <Settings className="h-5 w-5 text-foreground" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={() => navigate("/post")} className="rounded-full bg-primary p-1.5 transition-transform active:scale-90">
+            <Plus className="h-4 w-4 text-primary-foreground" />
+          </button>
+          <button onClick={() => navigate("/settings")}>
+            <Settings className="h-5 w-5 text-foreground" />
+          </button>
+        </div>
       </header>
 
       <div className="px-4">
-        <ProfileHeader
-          displayName={displayName}
-          username={username}
-          bio={bio}
-          avatarUrl={profile?.avatar_url}
-          initials={initials}
-          profile={profile}
-        />
-        <ProfileStats
-          eventsCount={myEvents.length}
-          attendedCount={0}
-          favoritesCount={savedEvents.length}
-        />
+        <ProfileHeader displayName={displayName} username={username} bio={bio} avatarUrl={profile?.avatar_url} initials={initials} profile={profile} />
+        <ProfileStats eventsCount={myEvents.length} attendedCount={0} favoritesCount={savedEvents.length} />
         <FavoriteCategories categories={favoriteCategories} />
       </div>
 
-      <ProfileTabs
-        activeTab={activeTab}
-        onTabChange={(tab) => { setActiveTab(tab); setShowAnalytics(null); }}
-      />
+      <ProfileTabs activeTab={activeTab} onTabChange={(tab) => { setActiveTab(tab); setShowAnalytics(null); }} />
 
       <div className="mt-4 px-4">
         <AnimatePresence mode="wait">
-          <EventList
-            events={tabEvents}
-            activeTab={activeTab}
-            showAnalytics={showAnalytics}
-            onToggleAnalytics={setShowAnalytics}
-          />
+          <EventList events={tabEvents} activeTab={activeTab} showAnalytics={showAnalytics} onToggleAnalytics={setShowAnalytics} />
         </AnimatePresence>
       </div>
     </div>
