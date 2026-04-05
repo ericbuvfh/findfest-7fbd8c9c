@@ -45,7 +45,7 @@ const LivePage = () => {
         .select("*")
         .order("created_at", { ascending: false })
         .limit(50);
-      return (data || []) as VideoItem[];
+      return (data || []) as unknown as VideoItem[];
     },
   });
 
