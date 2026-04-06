@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Heart, Share2, Bookmark } from "lucide-react";
+import { MapPin, Calendar, Heart, Share2, Bookmark, MessageCircle, Repeat2, Ticket } from "lucide-react";
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,6 +33,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
   const [expanded, setExpanded] = useState(false);
+  const [likeAnim, setLikeAnim] = useState(false);
 
   const isLiked = favorites.some((f) => f.event_id === event.id && f.type === "liked");
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
@@ -41,11 +42,15 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
   const desc = (event.description || "").slice(0, 1000);
-  const truncated = desc.length > 250 ? desc.slice(0, 250) : desc;
-  const needsTruncation = desc.length > 250;
+  const truncated = desc.length > 180 ? desc.slice(0, 180) : desc;
+  const needsTruncation = desc.length > 180;
 
   const handleToggle = (type: "liked" | "saved") => {
     if (!user) { navigate("/auth"); return; }
+    if (type === "liked") {
+      setLikeAnim(true);
+      setTimeout(() => setLikeAnim(false), 300);
+    }
     toggleFav.mutate({ eventId: event.id, type });
   };
 
@@ -61,35 +66,33 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const goToEvent = () => navigate(`/event/${event.id}`);
 
   return (
-    <div className="rounded-2xl bg-card shadow-sm ring-1 ring-border/40 overflow-hidden">
+    <div className="bg-card border-b border-border/40">
       {/* Organizer header */}
-      <div className="flex items-center gap-2.5 px-3.5 py-3">
-        <Avatar className="h-9 w-9">
+      <div className="flex items-center gap-3 px-4 py-3">
+        <Avatar className="h-10 w-10 ring-2 ring-primary/20">
           {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
           <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
             {organizerInitial}
           </AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
-          <p className="text-[10px] text-muted-foreground">{event.category} · {event.date}</p>
+          <p className="text-sm font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
+          <p className="text-[11px] text-muted-foreground">{event.category} · {event.location}</p>
         </div>
-      </div>
-
-      {/* Image - 4:3 ratio */}
-      <div onClick={goToEvent} className="relative cursor-pointer">
-        <img src={event.image} alt={event.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
-        
-        {/* Countdown top-right */}
         {countdown && (
-          <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white backdrop-blur-sm">
+          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">
             {countdown}
           </span>
         )}
+      </div>
+
+      {/* Image */}
+      <div onClick={goToEvent} className="relative cursor-pointer">
+        <img src={event.image} alt={event.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
         
-        {/* Price badge bottom-left - red circle */}
-        <span className="absolute bottom-3 left-3 flex h-11 w-11 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-white shadow-lg">
-          {isFree ? "FREE!" : event.price.replace("KSh ", "")}
+        {/* Price badge bottom-left */}
+        <span className={`absolute bottom-3 left-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
+          {isFree ? "FREE" : event.price}
         </span>
 
         {event.isLive && (
@@ -100,59 +103,64 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
         )}
       </div>
 
-      {/* Action bar */}
-      <div className="flex items-center justify-between px-3.5 pt-2.5 pb-1">
-        <div className="flex items-center gap-4">
-          <button onClick={() => handleToggle("liked")} className="transition-transform active:scale-90">
-            <Heart className={`h-5 w-5 ${isLiked ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+      {/* Action bar - social style */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-1">
+        <div className="flex items-center gap-5">
+          <button onClick={() => handleToggle("liked")} className={`transition-transform active:scale-90 ${likeAnim ? "scale-125" : ""}`}>
+            <Heart className={`h-6 w-6 ${isLiked ? "fill-destructive text-destructive" : "text-foreground"}`} />
+          </button>
+          <button onClick={goToEvent} className="transition-transform active:scale-90">
+            <MessageCircle className="h-6 w-6 text-foreground" />
           </button>
           <button onClick={handleShare} className="transition-transform active:scale-90">
-            <Share2 className="h-5 w-5 text-muted-foreground" />
+            <Share2 className="h-6 w-6 text-foreground" />
+          </button>
+          <button onClick={handleShare} className="transition-transform active:scale-90">
+            <Repeat2 className="h-6 w-6 text-foreground" />
           </button>
         </div>
         <button onClick={() => handleToggle("saved")} className="transition-transform active:scale-90">
-          <Bookmark className={`h-5 w-5 ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
+          <Bookmark className={`h-6 w-6 ${isSaved ? "fill-primary text-primary" : "text-foreground"}`} />
         </button>
       </div>
 
-      {/* Content */}
-      <div className="px-3.5 pb-3">
-        <p className="text-[11px] font-semibold text-card-foreground mb-0.5">
+      {/* Engagement stats */}
+      <div className="px-4 pt-1">
+        <p className="text-sm font-semibold text-card-foreground">
           {event.goingCount} going · {event.rsvpCount} interested
         </p>
-        <h3 onClick={goToEvent} className="text-sm font-bold text-card-foreground cursor-pointer hover:underline">
+      </div>
+
+      {/* Content */}
+      <div className="px-4 pb-3 pt-1">
+        <h3 onClick={goToEvent} className="text-sm font-bold text-card-foreground cursor-pointer">
           {event.title}
         </h3>
 
         {desc && (
-          <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
+          <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
             {expanded ? desc : truncated}
             {needsTruncation && !expanded && (
-              <button onClick={() => setExpanded(true)} className="ml-1 inline-flex items-center gap-0.5 font-semibold text-primary">
-                ...read more
-              </button>
-            )}
-            {expanded && needsTruncation && (
-              <button onClick={() => setExpanded(false)} className="ml-1 inline-flex items-center gap-0.5 font-semibold text-primary">
-                less
+              <button onClick={() => setExpanded(true)} className="ml-1 font-semibold text-primary">
+                ...more
               </button>
             )}
           </p>
         )}
 
-        <div className="mt-2 space-y-1">
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <Calendar className="h-3 w-3 text-primary" />
-            <span>{event.date} · {event.time}</span>
-          </div>
-          <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <MapPin className="h-3 w-3 text-primary" />
-            <span className="truncate max-w-[200px]">{event.location}</span>
-          </div>
-          <p className="text-[11px] text-muted-foreground">
-            By <span className="font-medium text-card-foreground">{event.organizer || "Organizer"}</span>
-          </p>
+        <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{event.date} · {event.time}</span>
+          <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{event.location}</span>
         </div>
+
+        {/* Get Ticket button */}
+        <button
+          onClick={() => navigate(`/event/${event.id}/ticket`)}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-transform active:scale-[0.98]"
+        >
+          <Ticket className="h-4 w-4" />
+          Get Ticket
+        </button>
       </div>
     </div>
   );

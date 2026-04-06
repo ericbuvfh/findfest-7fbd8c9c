@@ -1,6 +1,6 @@
 import {
-  ArrowLeft, Upload, Image as ImageIcon, Link, Phone, Mail, Eye,
-  CheckCircle2, Loader2, ShieldCheck, AlertTriangle, LogIn, Video, FileText,
+  ArrowLeft, Upload, Image as ImageIcon, Link, Eye,
+  CheckCircle2, Loader2, ShieldCheck, LogIn, Video, FileText,
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -11,13 +11,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 
 type PostType = "choose" | "event" | "video";
-type VideoSource = "link" | "file";
 type Step = "intro" | "terms" | "form" | "preview" | "payment" | "review" | "done";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 500;
-const MAX_VIDEO_SIZE = 2 * 1024 * 1024; // 2MB
-const MAX_VIDEO_DURATION = 30; // seconds
 
 const PostEvent = () => {
   const navigate = useNavigate();
@@ -25,14 +22,12 @@ const PostEvent = () => {
   const queryClient = useQueryClient();
 
   const [postType, setPostType] = useState<PostType>("choose");
-  const [videoSource, setVideoSource] = useState<VideoSource | null>(null);
-  const [videoForm, setVideoForm] = useState({ title: "", description: "", link: "", file: null as File | null });
+  const [videoForm, setVideoForm] = useState({ title: "", description: "", link: "" });
   const [videoSubmitting, setVideoSubmitting] = useState(false);
 
   const [step, setStep] = useState<Step>("intro");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const videoFileRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     title: "", description: "", date: "", time: "",
@@ -62,32 +57,15 @@ const PostEvent = () => {
     update("photoPreview", URL.createObjectURL(file));
   };
 
-  const handleVideoFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > MAX_VIDEO_SIZE) { alert("Video must be under 2MB"); return; }
-    setVideoForm((prev) => ({ ...prev, file }));
-  };
-
   const submitVideo = async () => {
-    if (!videoForm.title.trim()) return;
+    if (!videoForm.title.trim() || !videoForm.link.trim()) return;
     setVideoSubmitting(true);
     try {
-      let videoUrl = videoForm.link;
-      if (videoSource === "file" && videoForm.file) {
-        const ext = videoForm.file.name.split(".").pop();
-        const path = `${user.id}/${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage.from("event-images").upload(path, videoForm.file);
-        if (uploadError) throw uploadError;
-        const { data: urlData } = supabase.storage.from("event-images").getPublicUrl(path);
-        videoUrl = urlData.publicUrl;
-      }
       await supabase.from("videos" as any).insert({
         user_id: user.id, title: videoForm.title, description: videoForm.description,
-        video_url: videoUrl, video_type: videoSource === "link" ? "youtube" : "upload",
+        video_url: videoForm.link, video_type: "youtube",
       });
       queryClient.invalidateQueries({ queryKey: ["videos"] });
-      setPostType("choose");
       navigate("/live");
     } catch (err) {
       console.error(err);
@@ -112,18 +90,14 @@ const PostEvent = () => {
           <h2 className="font-display text-lg font-bold text-foreground text-center">What are you posting?</h2>
           <div className="grid grid-cols-2 gap-4 pt-4">
             <button onClick={() => { setPostType("event"); setStep("intro"); }} className="flex flex-col items-center gap-3 rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border/30 transition-transform active:scale-95">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-                <FileText className="h-8 w-8 text-primary" />
-              </div>
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10"><FileText className="h-8 w-8 text-primary" /></div>
               <span className="font-display text-sm font-bold text-foreground">Event</span>
               <span className="text-[10px] text-muted-foreground text-center">Share an upcoming event</span>
             </button>
             <button onClick={() => setPostType("video")} className="flex flex-col items-center gap-3 rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border/30 transition-transform active:scale-95">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">
-                <Video className="h-8 w-8 text-destructive" />
-              </div>
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10"><Video className="h-8 w-8 text-destructive" /></div>
               <span className="font-display text-sm font-bold text-foreground">Video Clip</span>
-              <span className="text-[10px] text-muted-foreground text-center">Max 30s, 2MB</span>
+              <span className="text-[10px] text-muted-foreground text-center">YouTube link only</span>
             </button>
           </div>
         </div>
@@ -131,57 +105,26 @@ const PostEvent = () => {
     );
   }
 
-  // Video post flow
+  // Video post flow - YouTube link only
   if (postType === "video") {
-    if (!videoSource) {
-      return (
-        <div className="min-h-screen bg-background pb-24">
-          <header className="flex items-center gap-3 px-4 py-4">
-            <button onClick={() => setPostType("choose")}><ArrowLeft className="h-6 w-6 text-foreground" /></button>
-            <h1 className="font-display text-xl font-bold">Post Video</h1>
-          </header>
-          <div className="px-4 pt-8 space-y-4">
-            <h2 className="font-display text-lg font-bold text-foreground text-center">How do you want to add your video?</h2>
-            <div className="grid grid-cols-2 gap-4 pt-4">
-              <button onClick={() => setVideoSource("link")} className="flex flex-col items-center gap-3 rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border/30 transition-transform active:scale-95">
-                <Link className="h-8 w-8 text-primary" />
-                <span className="font-display text-sm font-bold">YouTube Link</span>
-              </button>
-              <button onClick={() => setVideoSource("file")} className="flex flex-col items-center gap-3 rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border/30 transition-transform active:scale-95">
-                <Upload className="h-8 w-8 text-primary" />
-                <span className="font-display text-sm font-bold">Upload File</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
     return (
       <div className="min-h-screen bg-background pb-24">
         <header className="flex items-center gap-3 px-4 py-4">
-          <button onClick={() => setVideoSource(null)}><ArrowLeft className="h-6 w-6 text-foreground" /></button>
-          <h1 className="font-display text-xl font-bold">Video Details</h1>
+          <button onClick={() => setPostType("choose")}><ArrowLeft className="h-6 w-6 text-foreground" /></button>
+          <h1 className="font-display text-xl font-bold">Post Video</h1>
         </header>
         <div className="px-4 space-y-4">
+          <div className="flex items-center gap-2 rounded-xl bg-primary/5 p-3">
+            <Link className="h-4 w-4 text-primary" />
+            <span className="text-xs text-muted-foreground">Paste a YouTube or YouTube Shorts link</span>
+          </div>
           <input type="text" placeholder="Video title *" value={videoForm.title} onChange={(e) => setVideoForm((p) => ({ ...p, title: e.target.value }))}
             className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
           <textarea placeholder="Description (optional)" value={videoForm.description} onChange={(e) => setVideoForm((p) => ({ ...p, description: e.target.value }))} rows={2}
             className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-          {videoSource === "link" ? (
-            <input type="url" placeholder="YouTube or Shorts link" value={videoForm.link} onChange={(e) => setVideoForm((p) => ({ ...p, link: e.target.value }))}
-              className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-          ) : (
-            <div>
-              <input ref={videoFileRef} type="file" accept="video/*" onChange={handleVideoFile} className="hidden" />
-              <button onClick={() => videoFileRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border py-8 text-sm text-muted-foreground hover:border-primary">
-                <Upload className="h-5 w-5" />
-                {videoForm.file ? videoForm.file.name : "Tap to upload video (max 2MB, 30s)"}
-              </button>
-            </div>
-          )}
-          <button onClick={submitVideo} disabled={!videoForm.title.trim() || videoSubmitting || (videoSource === "link" ? !videoForm.link : !videoForm.file)}
+          <input type="url" placeholder="https://youtube.com/shorts/..." value={videoForm.link} onChange={(e) => setVideoForm((p) => ({ ...p, link: e.target.value }))}
+            className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+          <button onClick={submitVideo} disabled={!videoForm.title.trim() || !videoForm.link.trim() || videoSubmitting}
             className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">
             {videoSubmitting ? "Posting..." : "Post Video"}
           </button>
@@ -190,7 +133,7 @@ const PostEvent = () => {
     );
   }
 
-  // Event post flow (same as before)
+  // Event post flow
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="flex items-center gap-3 px-4 py-4">
@@ -209,9 +152,7 @@ const PostEvent = () => {
         <AnimatePresence mode="wait">
           {step === "intro" && (
             <motion.div key="intro" {...slideIn} className="space-y-6 pt-8 text-center">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
-                <Upload className="h-10 w-10 text-primary" />
-              </div>
+              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-primary/10"><Upload className="h-10 w-10 text-primary" /></div>
               <div>
                 <h2 className="font-display text-2xl font-bold text-foreground">Broadcast Your Event</h2>
                 <p className="mt-2 text-sm text-muted-foreground">Share your event with thousands of users.</p>

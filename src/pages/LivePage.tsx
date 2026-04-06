@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 interface VideoItem {
   id: string;
@@ -14,6 +15,12 @@ interface VideoItem {
   user_id: string;
   description?: string;
   created_at: string;
+}
+
+interface VideoProfile {
+  full_name: string | null;
+  username: string | null;
+  avatar_url: string | null;
 }
 
 const extractYouTubeId = (url: string): string | null => {
@@ -47,6 +54,20 @@ const LivePage = () => {
         .limit(50);
       return (data || []) as unknown as VideoItem[];
     },
+  });
+
+  // Fetch profiles for video creators
+  const userIds = [...new Set(videos.map((v) => v.user_id))];
+  const { data: profiles = {} } = useQuery({
+    queryKey: ["video-profiles", userIds],
+    queryFn: async () => {
+      if (userIds.length === 0) return {};
+      const { data } = await supabase.from("profiles").select("id, full_name, username, avatar_url").in("id", userIds);
+      const map: Record<string, VideoProfile> = {};
+      (data || []).forEach((p: any) => { map[p.id] = p; });
+      return map;
+    },
+    enabled: userIds.length > 0,
   });
 
   const handleLike = (videoId: string) => {
@@ -103,6 +124,9 @@ const LivePage = () => {
           const ytId = extractYouTubeId(video.video_url);
           const isLiked = favorites.some((f) => f.event_id === video.id && f.type === "liked");
           const isSaved = favorites.some((f) => f.event_id === video.id && f.type === "saved");
+          const profile = (profiles as Record<string, VideoProfile>)[video.user_id];
+          const displayName = profile?.full_name || profile?.username || "User";
+          const avatarUrl = profile?.avatar_url;
 
           return (
             <div
@@ -110,10 +134,10 @@ const LivePage = () => {
               className="relative h-full w-full snap-start snap-always flex-shrink-0"
               style={{ height: "100dvh" }}
             >
-              {/* Video */}
+              {/* Video - unmuted by default */}
               {ytId ? (
                 <iframe
-                  src={`https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&controls=1&modestbranding=1&rel=0&playsinline=1&mute=1`}
+                  src={`https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&rel=0&playsinline=1&mute=0`}
                   title={video.title}
                   className="absolute inset-0 h-full w-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -125,39 +149,57 @@ const LivePage = () => {
                   className="absolute inset-0 h-full w-full object-cover"
                   autoPlay
                   loop
-                  muted
                   playsInline
                 />
               )}
 
-              {/* Overlay actions */}
-              <div className="absolute bottom-20 right-3 flex flex-col items-center gap-5 z-10">
+              {/* Right side action buttons */}
+              <div className="absolute bottom-28 right-3 flex flex-col items-center gap-5 z-10">
+                {/* Profile pic */}
+                <button onClick={() => navigate("/profile")} className="mb-2">
+                  <Avatar className="h-12 w-12 ring-2 ring-white">
+                    {avatarUrl && <AvatarImage src={avatarUrl} />}
+                    <AvatarFallback className="bg-white/20 text-white text-sm font-bold">
+                      {displayName[0]?.toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+
                 <button onClick={() => handleLike(video.id)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                    <Heart className={`h-5 w-5 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
+                    <Heart className={`h-6 w-6 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
                   </div>
                 </button>
                 <button className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                    <MessageCircle className="h-5 w-5 text-white" />
+                    <MessageCircle className="h-6 w-6 text-white" />
                   </div>
                 </button>
                 <button onClick={() => handleShare(video)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                    <Share2 className="h-5 w-5 text-white" />
+                    <Share2 className="h-6 w-6 text-white" />
                   </div>
                 </button>
                 <button onClick={() => handleSave(video.id)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                    <Bookmark className={`h-5 w-5 ${isSaved ? "fill-primary text-primary" : "text-white"}`} />
+                    <Bookmark className={`h-6 w-6 ${isSaved ? "fill-primary text-primary" : "text-white"}`} />
                   </div>
                 </button>
               </div>
 
-              {/* Bottom info */}
-              <div className="absolute bottom-6 left-3 right-16 z-10">
-                <p className="text-sm font-bold text-white drop-shadow-lg">{video.title}</p>
-                {video.description && <p className="text-xs text-white/70 mt-0.5 line-clamp-2">{video.description}</p>}
+              {/* Bottom info - profile + description */}
+              <div className="absolute bottom-8 left-3 right-16 z-10">
+                <div className="flex items-center gap-2 mb-2">
+                  <Avatar className="h-8 w-8 ring-1 ring-white/50">
+                    {avatarUrl && <AvatarImage src={avatarUrl} />}
+                    <AvatarFallback className="bg-white/20 text-white text-xs font-bold">
+                      {displayName[0]?.toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="text-sm font-bold text-white drop-shadow-lg">@{profile?.username || displayName}</span>
+                </div>
+                <p className="text-sm font-semibold text-white drop-shadow-lg">{video.title}</p>
+                {video.description && <p className="text-xs text-white/80 mt-0.5 line-clamp-2">{video.description}</p>}
               </div>
             </div>
           );

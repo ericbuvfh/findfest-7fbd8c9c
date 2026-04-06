@@ -1,4 +1,4 @@
-import { Settings, Menu, LogIn, Plus } from "lucide-react";
+import { Settings, Menu, LogIn, Plus, Ticket } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence } from "framer-motion";
@@ -36,7 +36,7 @@ const ProfilePage = () => {
   const bio = profile?.bio || "No bio yet";
   const favoriteCategories = profile?.favorite_categories || [];
   const initials = displayName.split(" ").map((n: string) => n[0]).join("").toUpperCase();
-  const tabEvents = activeTab === "my-events" ? myEvents : activeTab === "favorites" ? savedEvents : [];
+  const tabEvents = activeTab === "my-events" ? myEvents : activeTab === "favorites" ? savedEvents : activeTab === "tickets" ? [] : [];
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -64,9 +64,17 @@ const ProfilePage = () => {
       <ProfileTabs activeTab={activeTab} onTabChange={(tab) => { setActiveTab(tab); setShowAnalytics(null); }} />
 
       <div className="mt-4 px-4">
-        <AnimatePresence mode="wait">
-          <EventList events={tabEvents} activeTab={activeTab} showAnalytics={showAnalytics} onToggleAnalytics={setShowAnalytics} />
-        </AnimatePresence>
+        {activeTab === "tickets" ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <Ticket className="h-12 w-12 text-muted-foreground/30 mb-3" />
+            <p className="text-sm font-semibold text-foreground">Your Tickets</p>
+            <p className="text-xs text-muted-foreground mt-1">Tickets you purchase will appear here</p>
+          </div>
+        ) : (
+          <AnimatePresence mode="wait">
+            <EventList events={tabEvents} activeTab={activeTab} showAnalytics={showAnalytics} onToggleAnalytics={setShowAnalytics} />
+          </AnimatePresence>
+        )}
       </div>
     </div>
   );
