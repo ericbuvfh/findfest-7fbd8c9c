@@ -12,7 +12,6 @@ import MapView from "@/pages/MapView";
 import ProfilePage from "@/pages/ProfilePage";
 import EditProfilePage from "@/pages/EditProfilePage";
 import EventDetails from "@/pages/EventDetails";
-import Onboarding from "@/pages/Onboarding";
 import NotificationsPage from "@/pages/NotificationsPage";
 import SettingsPage from "@/pages/SettingsPage";
 import AuthPage from "@/pages/AuthPage";
@@ -21,6 +20,8 @@ import HelpSupportPage from "@/pages/HelpSupportPage";
 import AboutPage from "@/pages/AboutPage";
 import FesterAIPage from "@/pages/FesterAIPage";
 import VIPLoungePage from "@/pages/VIPLoungePage";
+import TicketPage from "@/pages/TicketPage";
+import FesterAIFab from "@/components/FesterAIFab";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -32,13 +33,10 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <div className="mx-auto max-w-md">
+          <div className="mx-auto w-full max-w-md lg:max-w-6xl">
             <Routes>
-              <Route path="/onboarding" element={<Onboarding />} />
               <Route path="/auth" element={<AuthPage />} />
-              <Route path="/" element={
-                localStorage.getItem("findfest_onboarded") ? <HomePage /> : <Navigate to="/onboarding" replace />
-              } />
+              <Route path="/" element={<HomePage />} />
               <Route path="/explore" element={<ExplorePage />} />
               <Route path="/post" element={<PostEvent />} />
               <Route path="/map" element={<MapView />} />
@@ -46,6 +44,7 @@ const App = () => (
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/edit-profile" element={<EditProfilePage />} />
               <Route path="/event/:id" element={<EventDetails />} />
+              <Route path="/event/:id/ticket" element={<TicketPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/help" element={<HelpSupportPage />} />
@@ -55,6 +54,7 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
             <BottomNav />
+            <FesterAIFab />
           </div>
         </BrowserRouter>
       </TooltipProvider>

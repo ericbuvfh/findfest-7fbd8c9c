@@ -1,7 +1,8 @@
-export type ProfileTab = "my-events" | "scheduled" | "approved" | "attended" | "favorites";
+export type ProfileTab = "my-events" | "scheduled" | "approved" | "attended" | "favorites" | "tickets";
 
 export const tabs: { key: ProfileTab; label: string }[] = [
   { key: "my-events", label: "My Events" },
+  { key: "tickets", label: "Tickets" },
   { key: "scheduled", label: "Scheduled" },
   { key: "approved", label: "Approved" },
   { key: "attended", label: "Attended" },

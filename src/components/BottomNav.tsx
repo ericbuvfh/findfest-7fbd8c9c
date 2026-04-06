@@ -13,7 +13,7 @@ const BottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const hiddenPaths = ["/onboarding", "/auth"];
+  const hiddenPaths = ["/auth", "/live"];
   if (hiddenPaths.some((p) => location.pathname.startsWith(p))) return null;
 
   const handleNav = (path: string) => {
@@ -25,7 +25,7 @@ const BottomNav = () => {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border/60 bg-card/95 backdrop-blur-xl safe-area-bottom">
-      <div className="mx-auto flex max-w-md items-center justify-around pb-[env(safe-area-inset-bottom)] pt-1">
+      <div className="mx-auto flex max-w-md lg:max-w-6xl items-center justify-around pb-[env(safe-area-inset-bottom)] pt-1">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
           const isLive = item.label === "Live";
