@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Heart, Share2, Bookmark, MessageCircle, Repeat2, Ticket, BadgeCheck } from "lucide-react";
+import { MapPin, Calendar, Heart, Share2, Bookmark, MessageCircle, Repeat2, Ticket } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -78,7 +79,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1">
             <p className="text-sm font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
-            <BadgeCheck className="h-4 w-4 text-blue-500 fill-blue-500 flex-shrink-0" />
+            <VerifiedBadge className="h-4 w-4 flex-shrink-0" />
           </div>
           <p className="text-[11px] text-muted-foreground">{event.category} · {event.location}</p>
         </div>
