@@ -206,6 +206,21 @@ const SignUpForm = ({ onSwitchToSignin, error, setError }: Props) => {
         {step === "password" && (
           <motion.div key="password" variants={slideVariants} initial="enter" animate="center" exit="exit" className="space-y-4">
             <h2 className="font-display text-xl font-bold text-foreground">Create a password</h2>
+            <button
+              type="button"
+              onClick={() => {
+                const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*";
+                let pw = "";
+                for (let i = 0; i < 14; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+                setPassword(pw);
+                setConfirmPassword(pw);
+                setShowPassword(true);
+                setShowConfirm(true);
+              }}
+              className="text-[11px] font-semibold text-primary hover:underline"
+            >
+              🔐 Suggest a strong password
+            </button>
             <div>
               <label className="mb-1 block text-xs font-medium text-muted-foreground">Password</label>
               <div className="relative">
