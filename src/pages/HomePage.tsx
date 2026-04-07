@@ -149,6 +149,9 @@ const HomePage = () => {
             <button onClick={() => navigate("/explore")} className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
               <Search className="h-5 w-5 text-foreground" />
             </button>
+            <button onClick={() => navigate("/fester-ai")} className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
+              <Sparkles className="h-5 w-5 text-primary" />
+            </button>
             <button className="relative rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95" onClick={() => navigate("/notifications")}>
               <Bell className="h-5 w-5 text-foreground" />
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />

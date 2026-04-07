@@ -90,8 +90,8 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
       <div onClick={goToEvent} className="relative cursor-pointer">
         <img src={event.image} alt={event.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
         
-        {/* Price badge bottom-left */}
-        <span className={`absolute bottom-3 left-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
+        {/* Price badge bottom-right */}
+        <span className={`absolute bottom-3 right-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
           {isFree ? "FREE" : event.price}
         </span>
 
