@@ -1,4 +1,5 @@
-import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, BadgeCheck, Volume2, VolumeX, Repeat2 } from "lucide-react";
+import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, Volume2, VolumeX, Repeat2 } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";

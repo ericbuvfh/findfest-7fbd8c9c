@@ -1,7 +1,8 @@
 import {
   ArrowLeft, Heart, Bookmark, Share2, MapPin, Clock, Calendar,
-  Users, CheckCircle2, X, Mail, Navigation, Trash2, MessageSquare, Ticket, BadgeCheck,
+  Users, CheckCircle2, X, Mail, Navigation, Trash2, MessageSquare, Ticket,
 } from "lucide-react";
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
