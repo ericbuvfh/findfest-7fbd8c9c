@@ -1,6 +1,6 @@
 import {
   ArrowLeft, Heart, Bookmark, Share2, MapPin, Clock, Calendar,
-  Users, CheckCircle2, X, Mail, Navigation, Trash2, MessageSquare, Ticket,
+  Users, CheckCircle2, X, Mail, Navigation, Trash2, MessageSquare, Ticket, BadgeCheck,
 } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState } from "react";
@@ -152,7 +152,10 @@ const EventDetails = () => {
             <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">{(event.organizer || "O")[0]}</AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-bold text-foreground">{event.organizer}</p>
+            <div className="flex items-center gap-1">
+              <p className="text-sm font-bold text-foreground">{event.organizer}</p>
+              <BadgeCheck className="h-4 w-4 text-blue-500 fill-blue-500" />
+            </div>
             <p className="text-[11px] text-muted-foreground">{event.category}</p>
           </div>
         </div>
