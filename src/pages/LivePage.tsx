@@ -1,11 +1,12 @@
-import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, BadgeCheck, Volume2, VolumeX, Repeat2 } from "lucide-react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useToast } from "@/hooks/use-toast";
 
 interface VideoItem {
   id: string;
@@ -40,9 +41,17 @@ const extractYouTubeId = (url: string): string | null => {
 const LivePage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { toast } = useToast();
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
+  const queryClient = useQueryClient();
   const containerRef = useRef<HTMLDivElement>(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [mutedVideos, setMutedVideos] = useState<Set<string>>(new Set());
+  const [pausedVideos, setPausedVideos] = useState<Set<string>>(new Set());
+  const [commentingVideo, setCommentingVideo] = useState<string | null>(null);
+  const [commentText, setCommentText] = useState("");
+  const tapCountRef = useRef<Record<string, { count: number; timer: ReturnType<typeof setTimeout> | null }>>({});
 
   const { data: videos = [] } = useQuery({
     queryKey: ["videos"],
@@ -56,7 +65,6 @@ const LivePage = () => {
     },
   });
 
-  // Fetch profiles for video creators
   const userIds = [...new Set(videos.map((v) => v.user_id))];
   const { data: profiles = {} } = useQuery({
     queryKey: ["video-profiles", userIds],
@@ -69,6 +77,61 @@ const LivePage = () => {
     },
     enabled: userIds.length > 0,
   });
+
+  // Detect current video via IntersectionObserver
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = Number(entry.target.getAttribute("data-index"));
+            if (!isNaN(idx)) setCurrentIndex(idx);
+          }
+        });
+      },
+      { root: container, threshold: 0.6 }
+    );
+    const items = container.querySelectorAll("[data-index]");
+    items.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [videos]);
+
+  // Handle tap gestures: 1 tap = pause/play, 2 taps = like, 3 taps = mute/unmute
+  const handleTap = useCallback((videoId: string) => {
+    if (!tapCountRef.current[videoId]) {
+      tapCountRef.current[videoId] = { count: 0, timer: null };
+    }
+    const ref = tapCountRef.current[videoId];
+    ref.count++;
+    if (ref.timer) clearTimeout(ref.timer);
+    ref.timer = setTimeout(() => {
+      const taps = ref.count;
+      ref.count = 0;
+      if (taps === 1) {
+        // Toggle pause
+        setPausedVideos((prev) => {
+          const next = new Set(prev);
+          if (next.has(videoId)) next.delete(videoId); else next.add(videoId);
+          return next;
+        });
+      } else if (taps === 2) {
+        // Like
+        if (!user) { navigate("/auth"); return; }
+        toggleFav.mutate({ eventId: videoId, type: "liked" });
+        toast({ title: "❤️ Liked!" });
+      } else if (taps >= 3) {
+        // Toggle mute
+        setMutedVideos((prev) => {
+          const next = new Set(prev);
+          if (next.has(videoId)) next.delete(videoId); else next.add(videoId);
+          return next;
+        });
+        toast({ title: mutedVideos.has(videoId) ? "🔊 Unmuted" : "🔇 Muted" });
+      }
+    }, 300);
+  }, [user, navigate, toggleFav, toast, mutedVideos]);
 
   const handleLike = (videoId: string) => {
     if (!user) { navigate("/auth"); return; }
@@ -86,7 +149,21 @@ const LivePage = () => {
       try { await navigator.share({ title: video.title, url }); } catch {}
     } else {
       await navigator.clipboard.writeText(url);
+      toast({ title: "Link copied!" });
     }
+  };
+
+  const handleComment = async (videoId: string) => {
+    if (!user) { navigate("/auth"); return; }
+    if (!commentText.trim()) return;
+    await supabase.from("comments").insert({
+      event_id: videoId,
+      user_id: user.id,
+      content: commentText.trim(),
+    });
+    setCommentText("");
+    setCommentingVideo(null);
+    toast({ title: "Comment posted!" });
   };
 
   return (
@@ -96,7 +173,9 @@ const LivePage = () => {
         <button onClick={() => navigate(-1)}>
           <ArrowLeft className="h-5 w-5 text-white" />
         </button>
-        <h1 className="font-display text-lg font-bold text-white">Live & Clips</h1>
+        <h1 className="font-display text-lg font-bold text-white animate-pulse">
+          <span className="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">Live & Clips</span>
+        </h1>
         <button onClick={() => navigate("/post")} className="rounded-full bg-white/20 p-1.5 backdrop-blur-sm">
           <Plus className="h-5 w-5 text-white" />
         </button>
@@ -105,7 +184,7 @@ const LivePage = () => {
       {/* Snap scroll container */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-y-scroll snap-y snap-mandatory"
+        className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-none"
         style={{ scrollSnapType: "y mandatory" }}
       >
         {videos.length === 0 && (
@@ -120,41 +199,72 @@ const LivePage = () => {
           </div>
         )}
 
-        {videos.map((video) => {
+        {videos.map((video, index) => {
           const ytId = extractYouTubeId(video.video_url);
           const isLiked = favorites.some((f) => f.event_id === video.id && f.type === "liked");
           const isSaved = favorites.some((f) => f.event_id === video.id && f.type === "saved");
           const profile = (profiles as Record<string, VideoProfile>)[video.user_id];
           const displayName = profile?.full_name || profile?.username || "User";
           const avatarUrl = profile?.avatar_url;
+          const isActive = index === currentIndex;
+          const isMuted = mutedVideos.has(video.id);
+          const isPaused = pausedVideos.has(video.id);
 
           return (
             <div
               key={video.id}
+              data-index={index}
               className="relative h-full w-full snap-start snap-always flex-shrink-0"
               style={{ height: "100dvh" }}
+              onClick={() => handleTap(video.id)}
             >
-              {/* Video - unmuted by default */}
+              {/* Video - only active one plays */}
               {ytId ? (
-                <iframe
-                  src={`https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&rel=0&playsinline=1&mute=0`}
-                  title={video.title}
-                  className="absolute inset-0 h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
+                isActive && !isPaused ? (
+                  <iframe
+                    src={`https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&rel=0&playsinline=1&mute=${isMuted ? 1 : 0}&enablejsapi=1`}
+                    title={video.title}
+                    className="absolute inset-0 h-full w-full pointer-events-none"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="absolute inset-0 h-full w-full bg-black flex items-center justify-center">
+                    <img
+                      src={`https://img.youtube.com/vi/${ytId}/0.jpg`}
+                      alt={video.title}
+                      className="h-full w-full object-cover opacity-60"
+                    />
+                    {isPaused && (
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <div className="h-16 w-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
+                          <div className="ml-1 w-0 h-0 border-t-[12px] border-b-[12px] border-l-[20px] border-transparent border-l-white" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
               ) : (
                 <video
                   src={video.video_url}
                   className="absolute inset-0 h-full w-full object-cover"
-                  autoPlay
+                  autoPlay={isActive && !isPaused}
                   loop
                   playsInline
+                  muted={isMuted}
                 />
               )}
 
+              {/* Mute/Paused indicator */}
+              {isMuted && isActive && (
+                <div className="absolute top-16 left-1/2 -translate-x-1/2 z-20 rounded-full bg-black/50 px-3 py-1.5 flex items-center gap-1.5">
+                  <VolumeX className="h-3.5 w-3.5 text-white" />
+                  <span className="text-[10px] text-white font-medium">Muted · 3 taps to unmute</span>
+                </div>
+              )}
+
               {/* Right side action buttons */}
-              <div className="absolute bottom-28 right-3 flex flex-col items-center gap-5 z-10">
+              <div className="absolute bottom-28 right-3 flex flex-col items-center gap-5 z-10" onClick={(e) => e.stopPropagation()}>
                 {/* Profile pic */}
                 <button onClick={() => navigate("/profile")} className="mb-2">
                   <Avatar className="h-12 w-12 ring-2 ring-white">
@@ -167,10 +277,10 @@ const LivePage = () => {
 
                 <button onClick={() => handleLike(video.id)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                    <Heart className={`h-6 w-6 ${isLiked ? "fill-red-500 text-red-500" : "text-white"}`} />
+                    <Heart className={`h-6 w-6 transition-all ${isLiked ? "fill-red-500 text-red-500 scale-110" : "text-white"}`} />
                   </div>
                 </button>
-                <button className="flex flex-col items-center gap-1">
+                <button onClick={() => setCommentingVideo(commentingVideo === video.id ? null : video.id)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
                     <MessageCircle className="h-6 w-6 text-white" />
                   </div>
@@ -182,25 +292,50 @@ const LivePage = () => {
                 </button>
                 <button onClick={() => handleSave(video.id)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
-                    <Bookmark className={`h-6 w-6 ${isSaved ? "fill-primary text-primary" : "text-white"}`} />
+                    <Bookmark className={`h-6 w-6 transition-all ${isSaved ? "fill-primary text-primary" : "text-white"}`} />
                   </div>
                 </button>
               </div>
 
-              {/* Bottom info - profile + description */}
-              <div className="absolute bottom-8 left-3 right-16 z-10">
+              {/* Bottom info - TikTok style */}
+              <div className="absolute bottom-6 left-3 right-16 z-10" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-2 mb-2">
-                  <Avatar className="h-8 w-8 ring-1 ring-white/50">
+                  <Avatar className="h-9 w-9 ring-1 ring-white/50">
                     {avatarUrl && <AvatarImage src={avatarUrl} />}
                     <AvatarFallback className="bg-white/20 text-white text-xs font-bold">
                       {displayName[0]?.toUpperCase()}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="text-sm font-bold text-white drop-shadow-lg">@{profile?.username || displayName}</span>
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm font-bold text-white drop-shadow-lg">@{profile?.username || displayName}</span>
+                    <BadgeCheck className="h-4 w-4 text-blue-400 fill-blue-400" />
+                  </div>
                 </div>
                 <p className="text-sm font-semibold text-white drop-shadow-lg">{video.title}</p>
-                {video.description && <p className="text-xs text-white/80 mt-0.5 line-clamp-2">{video.description}</p>}
+                {video.description && (
+                  <p className="text-xs text-white/90 mt-1 line-clamp-3 leading-relaxed drop-shadow-md">{video.description}</p>
+                )}
               </div>
+
+              {/* Comment input overlay */}
+              {commentingVideo === video.id && (
+                <div className="absolute bottom-0 left-0 right-0 z-30 bg-black/80 backdrop-blur-md p-4 safe-area-bottom" onClick={(e) => e.stopPropagation()}>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Add a comment..."
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleComment(video.id)}
+                      className="flex-1 rounded-full bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:ring-2 focus:ring-primary/50"
+                      autoFocus
+                    />
+                    <button onClick={() => handleComment(video.id)} className="rounded-full bg-primary p-2.5">
+                      <MessageCircle className="h-4 w-4 text-primary-foreground" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}

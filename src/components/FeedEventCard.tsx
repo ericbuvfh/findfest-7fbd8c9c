@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Heart, Share2, Bookmark, MessageCircle, Repeat2, Ticket } from "lucide-react";
+import { MapPin, Calendar, Heart, Share2, Bookmark, MessageCircle, Repeat2, Ticket, BadgeCheck } from "lucide-react";
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -41,7 +41,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const isFree = !event.price || event.price === "Free" || event.price === "free";
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
-  const desc = (event.description || "").slice(0, 1000);
+  const desc = (event.description || "").slice(0, 250);
   const truncated = desc.length > 180 ? desc.slice(0, 180) : desc;
   const needsTruncation = desc.length > 180;
 
@@ -76,7 +76,10 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
           </AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
+          <div className="flex items-center gap-1">
+            <p className="text-sm font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
+            <BadgeCheck className="h-4 w-4 text-blue-500 fill-blue-500 flex-shrink-0" />
+          </div>
           <p className="text-[11px] text-muted-foreground">{event.category} · {event.location}</p>
         </div>
         {countdown && (
@@ -90,8 +93,8 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
       <div onClick={goToEvent} className="relative cursor-pointer">
         <img src={event.image} alt={event.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
         
-        {/* Price badge bottom-left */}
-        <span className={`absolute bottom-3 left-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
+        {/* Price badge bottom-right */}
+        <span className={`absolute bottom-3 right-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
           {isFree ? "FREE" : event.price}
         </span>
 

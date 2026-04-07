@@ -14,7 +14,7 @@ type PostType = "choose" | "event" | "video";
 type Step = "intro" | "terms" | "form" | "preview" | "payment" | "review" | "done";
 
 const MAX_TITLE = 80;
-const MAX_DESC = 500;
+const MAX_DESC = 250;
 
 const PostEvent = () => {
   const navigate = useNavigate();
