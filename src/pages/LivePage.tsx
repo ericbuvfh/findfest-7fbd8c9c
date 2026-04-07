@@ -309,7 +309,7 @@ const LivePage = () => {
                   </Avatar>
                   <div className="flex items-center gap-1">
                     <span className="text-sm font-bold text-white drop-shadow-lg">@{profile?.username || displayName}</span>
-                    <BadgeCheck className="h-4 w-4 text-blue-400 fill-blue-400" />
+                    <VerifiedBadge className="h-4 w-4" />
                   </div>
                 </div>
                 <p className="text-sm font-semibold text-white drop-shadow-lg">{video.title}</p>

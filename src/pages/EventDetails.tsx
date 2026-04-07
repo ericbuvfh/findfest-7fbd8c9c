@@ -155,7 +155,7 @@ const EventDetails = () => {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1">
               <p className="text-sm font-bold text-foreground">{event.organizer}</p>
-              <BadgeCheck className="h-4 w-4 text-blue-500 fill-blue-500" />
+              <VerifiedBadge className="h-4 w-4" />
             </div>
             <p className="text-[11px] text-muted-foreground">{event.category}</p>
           </div>
