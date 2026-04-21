@@ -256,6 +256,11 @@ const PostEvent = () => {
                   <input type="url" placeholder="https://youtube.com/watch?v=... or shorts/..." value={form.videoUrl} onChange={(e) => update("videoUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
                 )}
               </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Promotional YouTube Video (optional)</label>
+                <input type="url" placeholder="https://youtube.com/watch?v=..." value={form.youtubeAdUrl} onChange={(e) => update("youtubeAdUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <p className="mt-1 text-[10px] text-muted-foreground">Shown on the event detail page above the description.</p>
+              </div>
               <button disabled={!isFormValid} onClick={() => setStep("preview")} className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3.5 font-display text-sm font-bold text-secondary-foreground shadow-lg disabled:opacity-40">
                 <Eye className="h-4 w-4" /> Preview Event
               </button>
