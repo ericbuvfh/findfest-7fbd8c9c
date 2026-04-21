@@ -8,7 +8,6 @@ import BottomNav from "@/components/BottomNav";
 import HomePage from "@/pages/HomePage";
 import ExplorePage from "@/pages/ExplorePage";
 import PostEvent from "@/pages/PostEvent";
-import MapView from "@/pages/MapView";
 import ProfilePage from "@/pages/ProfilePage";
 import EditProfilePage from "@/pages/EditProfilePage";
 import EventDetails from "@/pages/EventDetails";
@@ -39,7 +38,6 @@ const App = () => (
               <Route path="/" element={<HomePage />} />
               <Route path="/explore" element={<ExplorePage />} />
               <Route path="/post" element={<PostEvent />} />
-              <Route path="/map" element={<MapView />} />
               <Route path="/live" element={<LivePage />} />
               <Route path="/profile" element={<ProfilePage />} />
               <Route path="/edit-profile" element={<EditProfilePage />} />

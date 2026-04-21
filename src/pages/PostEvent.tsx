@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 
 type PostType = "choose" | "event" | "video";
-type Step = "intro" | "terms" | "form" | "preview" | "payment" | "review" | "done";
+type Step = "intro" | "terms" | "form" | "preview" | "review" | "done";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
@@ -35,6 +35,8 @@ const PostEvent = () => {
     name: "", phone: "", email: "", photo: null as File | null,
     photoPreview: "", location: "", venueDescription: "", website: "",
     extraPhone: "", ticketLink: "",
+    mediaType: "photo" as "photo" | "video",
+    videoUrl: "",
   });
 
   if (!user) {
@@ -142,7 +144,6 @@ const PostEvent = () => {
           else if (step === "terms") setStep("intro");
           else if (step === "form") setStep("terms");
           else if (step === "preview") setStep("form");
-          else if (step === "payment") setStep("preview");
           else navigate("/");
         }}><ArrowLeft className="h-6 w-6 text-foreground" /></button>
         <h1 className="font-display text-xl font-bold">Post Event</h1>
@@ -158,7 +159,7 @@ const PostEvent = () => {
                 <p className="mt-2 text-sm text-muted-foreground">Share your event with thousands of users.</p>
               </div>
               <div className="space-y-3 text-left">
-                {[{ num: "1", text: "Fill in your event details" }, { num: "2", text: "Add a banner photo" }, { num: "3", text: "Preview and pay KSh 50 to publish" }, { num: "4", text: "AI reviews for quality & safety" }].map((s) => (
+                {[{ num: "1", text: "Fill in your event details" }, { num: "2", text: "Add a banner photo or YouTube video" }, { num: "3", text: "Preview your event" }, { num: "4", text: "AI reviews for quality & safety" }].map((s) => (
                   <div key={s.num} className="flex items-center gap-3 rounded-xl bg-card p-3">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{s.num}</span>
                     <span className="text-sm text-card-foreground">{s.text}</span>
@@ -177,8 +178,8 @@ const PostEvent = () => {
                 <ul className="list-disc space-y-1.5 pl-4">
                   <li>All events must be real, legitimate, and accurately described.</li>
                   <li>Misleading, fraudulent, or spam events will be removed.</li>
-                  <li>A non-refundable posting fee of KSh 50 is required.</li>
                   <li>Events undergo AI-powered review before publishing.</li>
+                  <li>Posting events on FindFest is free.</li>
                 </ul>
               </div>
               <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-card p-4 shadow-sm">
@@ -226,17 +227,27 @@ const PostEvent = () => {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Event Banner Photo *</label>
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
-                {form.photoPreview ? (
-                  <div className="relative">
-                    <img src={form.photoPreview} alt="Preview" className="h-40 w-full rounded-xl object-cover" />
-                    <button onClick={() => { update("photo", null); update("photoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><span className="text-xs text-destructive">✕</span></button>
-                  </div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Event Media *</label>
+                <div className="mb-2 flex gap-2">
+                  <button onClick={() => update("mediaType", "photo")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "photo" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Photo</button>
+                  <button onClick={() => update("mediaType", "video")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "video" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>YouTube Video</button>
+                </div>
+                {form.mediaType === "photo" ? (
+                  <>
+                    <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
+                    {form.photoPreview ? (
+                      <div className="relative">
+                        <img src={form.photoPreview} alt="Preview" className="h-40 w-full rounded-xl object-cover" />
+                        <button onClick={() => { update("photo", null); update("photoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><span className="text-xs text-destructive">✕</span></button>
+                      </div>
+                    ) : (
+                      <button onClick={() => fileRef.current?.click()} className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
+                        <ImageIcon className="h-8 w-8 text-muted-foreground" /><span className="text-xs text-muted-foreground">Tap to upload</span>
+                      </button>
+                    )}
+                  </>
                 ) : (
-                  <button onClick={() => fileRef.current?.click()} className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
-                    <ImageIcon className="h-8 w-8 text-muted-foreground" /><span className="text-xs text-muted-foreground">Tap to upload</span>
-                  </button>
+                  <input type="url" placeholder="https://youtube.com/watch?v=... or shorts/..." value={form.videoUrl} onChange={(e) => update("videoUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
                 )}
               </div>
               <button disabled={!isFormValid} onClick={() => setStep("preview")} className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3.5 font-display text-sm font-bold text-secondary-foreground shadow-lg disabled:opacity-40">
@@ -258,18 +269,8 @@ const PostEvent = () => {
                   <div className="mt-2 text-xs text-muted-foreground">💰 {form.pricing === "free" ? "Free" : `KSh ${form.price}`}</div>
                 </div>
               </div>
-              <button onClick={() => setStep("payment")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg">Looks Good — Continue</button>
+              <button onClick={() => setStep("review")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg">Looks Good — Submit for Review</button>
               <button onClick={() => setStep("form")} className="w-full rounded-xl border border-border py-3 text-sm font-medium text-foreground">Edit Details</button>
-            </motion.div>
-          )}
-
-          {step === "payment" && (
-            <motion.div key="payment" {...slideIn} className="space-y-5 pt-4 text-center">
-              <div className="rounded-xl bg-accent/50 p-6">
-                <p className="text-xs text-muted-foreground">Posting Fee</p>
-                <p className="font-display text-3xl font-bold text-foreground">KSh 50</p>
-              </div>
-              <button onClick={() => setStep("review")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg">Pay KSh 50 & Submit</button>
             </motion.div>
           )}
 
@@ -295,6 +296,7 @@ const PostEvent = () => {
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
                     is_approved: true, venue_description: form.venueDescription || null,
                     organizer_email: form.email || null,
+                    video_url: form.mediaType === "video" && form.videoUrl ? form.videoUrl : null,
                   } as any);
                   queryClient.invalidateQueries({ queryKey: ["events"] });
                   setStep("done");
