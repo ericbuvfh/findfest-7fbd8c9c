@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 
 type PostType = "choose" | "event" | "video";
-type Step = "intro" | "terms" | "form" | "preview" | "payment" | "review" | "done";
+type Step = "intro" | "terms" | "form" | "preview" | "review" | "done";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
@@ -35,6 +35,8 @@ const PostEvent = () => {
     name: "", phone: "", email: "", photo: null as File | null,
     photoPreview: "", location: "", venueDescription: "", website: "",
     extraPhone: "", ticketLink: "",
+    mediaType: "photo" as "photo" | "video",
+    videoUrl: "",
   });
 
   if (!user) {
@@ -142,7 +144,6 @@ const PostEvent = () => {
           else if (step === "terms") setStep("intro");
           else if (step === "form") setStep("terms");
           else if (step === "preview") setStep("form");
-          else if (step === "payment") setStep("preview");
           else navigate("/");
         }}><ArrowLeft className="h-6 w-6 text-foreground" /></button>
         <h1 className="font-display text-xl font-bold">Post Event</h1>
@@ -158,7 +159,7 @@ const PostEvent = () => {
                 <p className="mt-2 text-sm text-muted-foreground">Share your event with thousands of users.</p>
               </div>
               <div className="space-y-3 text-left">
-                {[{ num: "1", text: "Fill in your event details" }, { num: "2", text: "Add a banner photo" }, { num: "3", text: "Preview and pay KSh 50 to publish" }, { num: "4", text: "AI reviews for quality & safety" }].map((s) => (
+                {[{ num: "1", text: "Fill in your event details" }, { num: "2", text: "Add a banner photo or YouTube video" }, { num: "3", text: "Preview your event" }, { num: "4", text: "AI reviews for quality & safety" }].map((s) => (
                   <div key={s.num} className="flex items-center gap-3 rounded-xl bg-card p-3">
                     <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">{s.num}</span>
                     <span className="text-sm text-card-foreground">{s.text}</span>
@@ -177,8 +178,8 @@ const PostEvent = () => {
                 <ul className="list-disc space-y-1.5 pl-4">
                   <li>All events must be real, legitimate, and accurately described.</li>
                   <li>Misleading, fraudulent, or spam events will be removed.</li>
-                  <li>A non-refundable posting fee of KSh 50 is required.</li>
                   <li>Events undergo AI-powered review before publishing.</li>
+                  <li>Posting events on FindFest is free.</li>
                 </ul>
               </div>
               <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-card p-4 shadow-sm">
