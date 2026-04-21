@@ -206,6 +206,11 @@ const PostEvent = () => {
                 <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Time *</label><input type="time" value={form.time} onChange={(e) => update("time", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
               </div>
               <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">End Date (optional)</label>
+                <input type="date" value={form.endDate} onChange={(e) => update("endDate", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <p className="mt-1 text-[10px] text-muted-foreground">Event auto-removes 24h after this date.</p>
+              </div>
+              <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">Pricing *</label>
                 <div className="flex gap-2">
                   <button onClick={() => update("pricing", "free")} className={`flex-1 rounded-xl py-2.5 text-xs font-semibold ${form.pricing === "free" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Free</button>
