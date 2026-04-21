@@ -34,7 +34,7 @@ const externalToCard = (e: ExternalEvent): Event => ({
 const dbToCard = (e: DbEvent): Event & { organizerAvatar?: string | null } => ({
   id: e.id,
   title: e.title,
-  image: e.image_url || mockEvents[0].image,
+  image: e.image_url || "/placeholder.svg",
   date: e.date,
   time: e.time,
   location: e.location,
@@ -47,6 +47,7 @@ const dbToCard = (e: DbEvent): Event & { organizerAvatar?: string | null } => ({
   organizerAvatar: e.organizer_avatar || null,
   isLive: e.is_live,
   ...(e.video_url ? { videoUrl: e.video_url } as any : {}),
+  ...(e.organizer_verified ? { organizerVerified: true } as any : {}),
 });
 
 const HomePage = () => {
@@ -65,8 +66,7 @@ const HomePage = () => {
     const db = (dbEvents || []).map(dbToCard);
     const ext = (externalEvents || []).map(externalToCard);
     const sports = (sportsEvents || []).map(externalToCard);
-    const merged = [...db, ...ext, ...sports];
-    return merged.length > 0 ? merged : mockEvents;
+    return [...db, ...ext, ...sports];
   }, [dbEvents, externalEvents, sportsEvents]);
 
   // Apply category filter locally
