@@ -7,6 +7,7 @@ export interface DbEvent {
   title: string;
   description: string | null;
   image_url: string | null;
+  video_url?: string | null;
   date: string;
   time: string;
   location: string;

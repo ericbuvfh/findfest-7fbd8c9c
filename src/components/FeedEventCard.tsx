@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Heart, Share2, Bookmark, MessageCircle, Repeat2, Ticket } from "lucide-react";
+import { MapPin, Calendar, Heart, Share2, Bookmark, MessageCircle, Repeat2 } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -8,7 +8,7 @@ import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import type { Event } from "@/data/events";
 
 interface FeedEventCardProps {
-  event: Event & { organizerAvatar?: string | null };
+  event: Event & { organizerAvatar?: string | null; videoUrl?: string | null };
 }
 
 const getCountdown = (dateStr: string): string | null => {
@@ -28,6 +28,18 @@ const getCountdown = (dateStr: string): string | null => {
   } catch { return null; }
 };
 
+const getYouTubeId = (url: string): string | null => {
+  if (!url) return null;
+  const patterns = [
+    /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/,
+  ];
+  for (const p of patterns) {
+    const m = url.match(p);
+    if (m) return m[1];
+  }
+  return null;
+};
+
 const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -40,6 +52,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
   const countdown = useMemo(() => getCountdown(event.date), [event.date]);
   const isFree = !event.price || event.price === "Free" || event.price === "free";
+  const ytId = useMemo(() => (event.videoUrl ? getYouTubeId(event.videoUrl) : null), [event.videoUrl]);
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
   const desc = (event.description || "").slice(0, 250);
@@ -90,10 +103,22 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
         )}
       </div>
 
-      {/* Image */}
-      <div onClick={goToEvent} className="relative cursor-pointer">
-        <img src={event.image} alt={event.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
-        
+      {/* Image or 16:9 video */}
+      <div onClick={ytId ? undefined : goToEvent} className="relative cursor-pointer">
+        {ytId ? (
+          <div className="relative aspect-video w-full bg-black">
+            <iframe
+              src={`https://www.youtube.com/embed/${ytId}?rel=0&modestbranding=1`}
+              title={event.title}
+              className="absolute inset-0 h-full w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+        ) : (
+          <img src={event.image} alt={event.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
+        )}
+
         {/* Price badge bottom-right */}
         <span className={`absolute bottom-3 right-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
           {isFree ? "FREE" : event.price}
@@ -156,15 +181,6 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
           <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{event.date} · {event.time}</span>
           <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{event.location}</span>
         </div>
-
-        {/* Get Ticket button */}
-        <button
-          onClick={() => navigate(`/event/${event.id}/ticket`)}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-bold text-primary-foreground shadow-sm transition-transform active:scale-[0.98]"
-        >
-          <Ticket className="h-4 w-4" />
-          Get Ticket
-        </button>
       </div>
     </div>
   );

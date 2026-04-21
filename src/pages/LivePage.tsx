@@ -154,17 +154,10 @@ const LivePage = () => {
     }
   };
 
-  const handleComment = async (videoId: string) => {
-    if (!user) { navigate("/auth"); return; }
-    if (!commentText.trim()) return;
-    await supabase.from("comments").insert({
-      event_id: videoId,
-      user_id: user.id,
-      content: commentText.trim(),
-    });
+  const handleComment = async (_videoId: string) => {
+    // Comments disabled
     setCommentText("");
     setCommentingVideo(null);
-    toast({ title: "Comment posted!" });
   };
 
   return (

@@ -46,6 +46,7 @@ const dbToCard = (e: DbEvent): Event & { organizerAvatar?: string | null } => ({
   organizer: e.organizer_name || "Organizer",
   organizerAvatar: e.organizer_avatar || null,
   isLive: e.is_live,
+  ...(e.video_url ? { videoUrl: e.video_url } as any : {}),
 });
 
 const HomePage = () => {

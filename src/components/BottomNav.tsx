@@ -1,11 +1,11 @@
-import { Home, Flame, Radio, Map, User } from "lucide-react";
+import { Home, Flame, Plus, Radio, User } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/" },
   { icon: Flame, label: "Explore", path: "/explore" },
-  { icon: Radio, label: "Live", path: "/live" },
-  { icon: Map, label: "Map", path: "/map" },
+  { icon: Plus, label: "Post", path: "/post" },
+  { icon: Radio, label: "Clips", path: "/live" },
   { icon: User, label: "Profile", path: "/profile" },
 ];
 
@@ -17,7 +17,7 @@ const BottomNav = () => {
   if (hiddenPaths.some((p) => location.pathname.startsWith(p))) return null;
 
   const handleNav = (path: string) => {
-    if (path !== "/live" && location.pathname !== path) {
+    if (location.pathname !== path) {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
     navigate(path);
@@ -28,18 +28,18 @@ const BottomNav = () => {
       <div className="mx-auto flex max-w-md lg:max-w-6xl items-center justify-around pb-[env(safe-area-inset-bottom)] pt-1">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
-          const isLive = item.label === "Live";
+          const isPost = item.label === "Post";
           return (
             <button
               key={item.path}
               onClick={() => handleNav(item.path)}
               className={`relative flex flex-col items-center gap-0.5 px-3 py-1.5 transition-all active:scale-90 ${
-                isLive ? "-mt-5" : ""
+                isPost ? "-mt-5" : ""
               }`}
             >
-              {isLive ? (
-                <div className="flex h-13 w-13 items-center justify-center rounded-full bg-destructive shadow-lg shadow-destructive/30 ring-4 ring-background transition-transform active:scale-95">
-                  <Radio className="h-6 w-6 text-destructive-foreground" />
+              {isPost ? (
+                <div className="flex h-13 w-13 items-center justify-center rounded-full bg-primary shadow-lg shadow-primary/30 ring-4 ring-background transition-transform active:scale-95">
+                  <Plus className="h-6 w-6 text-primary-foreground" />
                 </div>
               ) : (
                 <>

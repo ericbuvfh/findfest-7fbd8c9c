@@ -13,7 +13,6 @@ import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
-import EventComments from "@/components/EventComments";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 type AttendState = "none" | "confirmed";
@@ -234,9 +233,6 @@ const EventDetails = () => {
           <Ticket className="h-5 w-5" />
           Get Ticket
         </button>
-
-        {/* Comments */}
-        <EventComments eventId={event.id} />
 
         {/* Like, Save, Share, Attend buttons */}
         <div className="mt-6 mb-4 space-y-3">
