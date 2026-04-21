@@ -14,33 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      comments: {
-        Row: {
-          content: string
-          created_at: string
-          event_id: string
-          id: string
-          is_anonymous: boolean
-          user_id: string
-        }
-        Insert: {
-          content: string
-          created_at?: string
-          event_id: string
-          id?: string
-          is_anonymous?: boolean
-          user_id: string
-        }
-        Update: {
-          content?: string
-          created_at?: string
-          event_id?: string
-          id?: string
-          is_anonymous?: boolean
-          user_id?: string
-        }
-        Relationships: []
-      }
       events: {
         Row: {
           category: string
@@ -59,6 +32,7 @@ export type Database = {
           updated_at: string
           user_id: string
           venue_description: string | null
+          video_url: string | null
         }
         Insert: {
           category: string
@@ -77,6 +51,7 @@ export type Database = {
           updated_at?: string
           user_id: string
           venue_description?: string | null
+          video_url?: string | null
         }
         Update: {
           category?: string
@@ -95,6 +70,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           venue_description?: string | null
+          video_url?: string | null
         }
         Relationships: []
       }
