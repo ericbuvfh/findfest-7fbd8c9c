@@ -227,17 +227,27 @@ const PostEvent = () => {
                 </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Event Banner Photo *</label>
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
-                {form.photoPreview ? (
-                  <div className="relative">
-                    <img src={form.photoPreview} alt="Preview" className="h-40 w-full rounded-xl object-cover" />
-                    <button onClick={() => { update("photo", null); update("photoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><span className="text-xs text-destructive">✕</span></button>
-                  </div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Event Media *</label>
+                <div className="mb-2 flex gap-2">
+                  <button onClick={() => update("mediaType", "photo")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "photo" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Photo</button>
+                  <button onClick={() => update("mediaType", "video")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "video" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>YouTube Video</button>
+                </div>
+                {form.mediaType === "photo" ? (
+                  <>
+                    <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
+                    {form.photoPreview ? (
+                      <div className="relative">
+                        <img src={form.photoPreview} alt="Preview" className="h-40 w-full rounded-xl object-cover" />
+                        <button onClick={() => { update("photo", null); update("photoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><span className="text-xs text-destructive">✕</span></button>
+                      </div>
+                    ) : (
+                      <button onClick={() => fileRef.current?.click()} className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
+                        <ImageIcon className="h-8 w-8 text-muted-foreground" /><span className="text-xs text-muted-foreground">Tap to upload</span>
+                      </button>
+                    )}
+                  </>
                 ) : (
-                  <button onClick={() => fileRef.current?.click()} className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
-                    <ImageIcon className="h-8 w-8 text-muted-foreground" /><span className="text-xs text-muted-foreground">Tap to upload</span>
-                  </button>
+                  <input type="url" placeholder="https://youtube.com/watch?v=... or shorts/..." value={form.videoUrl} onChange={(e) => update("videoUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
                 )}
               </div>
               <button disabled={!isFormValid} onClick={() => setStep("preview")} className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3.5 font-display text-sm font-bold text-secondary-foreground shadow-lg disabled:opacity-40">
@@ -259,18 +269,8 @@ const PostEvent = () => {
                   <div className="mt-2 text-xs text-muted-foreground">💰 {form.pricing === "free" ? "Free" : `KSh ${form.price}`}</div>
                 </div>
               </div>
-              <button onClick={() => setStep("payment")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg">Looks Good — Continue</button>
+              <button onClick={() => setStep("review")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg">Looks Good — Submit for Review</button>
               <button onClick={() => setStep("form")} className="w-full rounded-xl border border-border py-3 text-sm font-medium text-foreground">Edit Details</button>
-            </motion.div>
-          )}
-
-          {step === "payment" && (
-            <motion.div key="payment" {...slideIn} className="space-y-5 pt-4 text-center">
-              <div className="rounded-xl bg-accent/50 p-6">
-                <p className="text-xs text-muted-foreground">Posting Fee</p>
-                <p className="font-display text-3xl font-bold text-foreground">KSh 50</p>
-              </div>
-              <button onClick={() => setStep("review")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg">Pay KSh 50 & Submit</button>
             </motion.div>
           )}
 
@@ -296,6 +296,7 @@ const PostEvent = () => {
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
                     is_approved: true, venue_description: form.venueDescription || null,
                     organizer_email: form.email || null,
+                    video_url: form.mediaType === "video" && form.videoUrl ? form.videoUrl : null,
                   } as any);
                   queryClient.invalidateQueries({ queryKey: ["events"] });
                   setStep("done");
