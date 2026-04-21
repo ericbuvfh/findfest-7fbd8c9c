@@ -42,12 +42,14 @@ const EventDetails = () => {
         goingCount: dbEvent.going_count ?? 0,
         organizer: dbEvent.organizer_name || "Organizer",
         organizerAvatar: dbEvent.organizer_avatar || null,
+        organizerVerified: (dbEvent as any).organizer_verified || false,
+        youtubeAdUrl: (dbEvent as any).youtube_ad_url || "",
         venueDescription: (dbEvent as any).venue_description || "",
         organizerEmail: (dbEvent as any).organizer_email || "",
         userId: dbEvent.user_id,
       }
     : mockEvent
-    ? { ...mockEvent, organizerAvatar: null, venueDescription: "", organizerEmail: "", userId: "" }
+    ? { ...mockEvent, organizerAvatar: null, organizerVerified: false, youtubeAdUrl: "", venueDescription: "", organizerEmail: "", userId: "" }
     : null;
 
   if (isLoading) {
