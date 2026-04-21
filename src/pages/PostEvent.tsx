@@ -303,11 +303,13 @@ const PostEvent = () => {
                   await supabase.from("events").insert({
                     user_id: user.id, title: form.title, description: form.description,
                     image_url: imageUrl || null, date: form.date, time: form.time,
+                    end_date: form.endDate || null,
                     location: form.location, category: form.category,
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
                     is_approved: true, venue_description: form.venueDescription || null,
                     organizer_email: form.email || null,
                     video_url: form.mediaType === "video" && form.videoUrl ? form.videoUrl : null,
+                    youtube_ad_url: form.youtubeAdUrl || null,
                   } as any);
                   queryClient.invalidateQueries({ queryKey: ["events"] });
                   setStep("done");
