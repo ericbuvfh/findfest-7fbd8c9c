@@ -30,13 +30,14 @@ const PostEvent = () => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
-    title: "", description: "", date: "", time: "",
+    title: "", description: "", date: "", endDate: "", time: "",
     pricing: "free" as "free" | "paid", price: "", category: "",
     name: "", phone: "", email: "", photo: null as File | null,
     photoPreview: "", location: "", venueDescription: "", website: "",
     extraPhone: "", ticketLink: "",
     mediaType: "photo" as "photo" | "video",
     videoUrl: "",
+    youtubeAdUrl: "",
   });
 
   if (!user) {
