@@ -42,12 +42,14 @@ const EventDetails = () => {
         goingCount: dbEvent.going_count ?? 0,
         organizer: dbEvent.organizer_name || "Organizer",
         organizerAvatar: dbEvent.organizer_avatar || null,
+        organizerVerified: (dbEvent as any).organizer_verified || false,
+        youtubeAdUrl: (dbEvent as any).youtube_ad_url || "",
         venueDescription: (dbEvent as any).venue_description || "",
         organizerEmail: (dbEvent as any).organizer_email || "",
         userId: dbEvent.user_id,
       }
     : mockEvent
-    ? { ...mockEvent, organizerAvatar: null, venueDescription: "", organizerEmail: "", userId: "" }
+    ? { ...mockEvent, organizerAvatar: null, organizerVerified: false, youtubeAdUrl: "", venueDescription: "", organizerEmail: "", userId: "" }
     : null;
 
   if (isLoading) {
@@ -154,7 +156,7 @@ const EventDetails = () => {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-1">
               <p className="text-sm font-bold text-foreground">{event.organizer}</p>
-              <VerifiedBadge className="h-4 w-4" />
+              <VerifiedBadge className="h-4 w-4" show={!!event.organizerVerified} />
             </div>
             <p className="text-[11px] text-muted-foreground">{event.category}</p>
           </div>
@@ -169,6 +171,26 @@ const EventDetails = () => {
           </span>
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{event.category}</span>
         </div>
+
+        {/* Promotional YouTube video */}
+        {event.youtubeAdUrl && (() => {
+          const m = event.youtubeAdUrl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+          const vid = m?.[1];
+          if (!vid) return null;
+          return (
+            <div className="mt-5 overflow-hidden rounded-2xl bg-black shadow-md">
+              <div className="relative aspect-video w-full">
+                <iframe
+                  src={`https://www.youtube.com/embed/${vid}?rel=0&modestbranding=1`}
+                  title={`${event.title} promo`}
+                  className="absolute inset-0 h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              </div>
+            </div>
+          );
+        })()}
 
         {/* About */}
         <div className="mt-5">

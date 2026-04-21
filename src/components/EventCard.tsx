@@ -37,7 +37,7 @@ const EventCard = ({ event, compact }: EventCardProps) => {
         className="group cursor-pointer overflow-hidden rounded-2xl bg-card shadow-md transition-all duration-300 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
       >
         <div className="relative">
-          <img src={event.image} alt={event.title} className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+          <img src={event.image} alt={event.title} className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
           
           {/* Countdown top-right */}
@@ -46,10 +46,10 @@ const EventCard = ({ event, compact }: EventCardProps) => {
               {countdown}
             </span>
           )}
-          
-          {/* Price badge bottom-left */}
-          <span className={`absolute bottom-10 left-2 flex h-9 w-9 items-center justify-center rounded-full text-[8px] font-bold text-white shadow-lg ${isFree ? "bg-destructive" : "bg-destructive"}`}>
-            {isFree ? "FREE" : event.price.replace("KSh ", "")}
+
+          {/* Price badge bottom-right */}
+          <span className={`absolute bottom-2 right-2 rounded-lg px-2.5 py-1 text-[10px] font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
+            {isFree ? "FREE" : event.price}
           </span>
 
           {event.isLive && (
@@ -58,16 +58,16 @@ const EventCard = ({ event, compact }: EventCardProps) => {
               Live
             </span>
           )}
-          <div className="absolute bottom-2 left-2.5 right-2.5">
-            <h3 className="font-display text-sm font-bold leading-tight text-white drop-shadow-md line-clamp-2">{event.title}</h3>
-          </div>
         </div>
-        <div className="flex items-center justify-between px-3 py-2.5">
-          <div className="flex items-center gap-1 text-muted-foreground">
+        <div className="px-3 py-2.5">
+          <h3 className="font-display text-sm font-bold leading-tight text-card-foreground line-clamp-2">{event.title}</h3>
+          <div className="mt-1.5 flex items-center justify-between">
+            <div className="flex items-center gap-1 text-muted-foreground">
             <Users className="h-3 w-3" />
             <span className="text-[10px] font-medium">{event.goingCount}</span>
+            </div>
+            <span className="text-[10px] text-muted-foreground">{event.date}</span>
           </div>
-          <span className="text-[10px] text-muted-foreground">{event.date}</span>
         </div>
       </div>
     );
@@ -79,7 +79,7 @@ const EventCard = ({ event, compact }: EventCardProps) => {
       className="group cursor-pointer overflow-hidden rounded-2xl bg-card shadow-sm transition-all duration-300 hover:shadow-md active:scale-[0.99]"
     >
       <div className="relative">
-        <img src={event.image} alt={event.title} className="h-48 w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+        <img src={event.image} alt={event.title} className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
         
         {countdown && (
@@ -87,9 +87,9 @@ const EventCard = ({ event, compact }: EventCardProps) => {
             {countdown}
           </span>
         )}
-        
-        <span className={`absolute bottom-14 left-3 flex h-10 w-10 items-center justify-center rounded-full text-[9px] font-bold text-white shadow-lg ${isFree ? "bg-destructive" : "bg-destructive"}`}>
-          {isFree ? "FREE!" : event.price.replace("KSh ", "")}
+
+        <span className={`absolute bottom-3 right-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
+          {isFree ? "FREE" : event.price}
         </span>
 
         {event.isLive && (
@@ -98,11 +98,9 @@ const EventCard = ({ event, compact }: EventCardProps) => {
             Live
           </span>
         )}
-        <div className="absolute bottom-0 left-0 right-0 p-4">
-          <h3 className="font-display text-base font-bold text-white drop-shadow-md line-clamp-2">{event.title}</h3>
-        </div>
       </div>
       <div className="p-4 space-y-2.5">
+        <h3 className="font-display text-base font-bold text-card-foreground line-clamp-2">{event.title}</h3>
         <div className="flex items-center gap-4 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5 text-primary" />

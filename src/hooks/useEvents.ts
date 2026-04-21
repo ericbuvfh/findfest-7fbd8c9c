@@ -8,7 +8,9 @@ export interface DbEvent {
   description: string | null;
   image_url: string | null;
   video_url?: string | null;
+  youtube_ad_url?: string | null;
   date: string;
+  end_date?: string | null;
   time: string;
   location: string;
   category: string;
@@ -19,6 +21,7 @@ export interface DbEvent {
   updated_at: string;
   organizer_name?: string;
   organizer_avatar?: string;
+  organizer_verified?: boolean;
   going_count?: number;
   interested_count?: number;
 }

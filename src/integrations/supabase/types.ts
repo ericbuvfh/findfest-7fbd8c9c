@@ -20,6 +20,7 @@ export type Database = {
           created_at: string
           date: string
           description: string | null
+          end_date: string | null
           id: string
           image_url: string | null
           is_approved: boolean | null
@@ -33,12 +34,14 @@ export type Database = {
           user_id: string
           venue_description: string | null
           video_url: string | null
+          youtube_ad_url: string | null
         }
         Insert: {
           category: string
           created_at?: string
           date: string
           description?: string | null
+          end_date?: string | null
           id?: string
           image_url?: string | null
           is_approved?: boolean | null
@@ -52,12 +55,14 @@ export type Database = {
           user_id: string
           venue_description?: string | null
           video_url?: string | null
+          youtube_ad_url?: string | null
         }
         Update: {
           category?: string
           created_at?: string
           date?: string
           description?: string | null
+          end_date?: string | null
           id?: string
           image_url?: string | null
           is_approved?: boolean | null
@@ -71,6 +76,7 @@ export type Database = {
           user_id?: string
           venue_description?: string | null
           video_url?: string | null
+          youtube_ad_url?: string | null
         }
         Relationships: []
       }
@@ -173,6 +179,7 @@ export type Database = {
           favorite_categories: string[] | null
           full_name: string | null
           id: string
+          is_verified: boolean
           phone: string | null
           tiktok_url: string | null
           updated_at: string
@@ -188,6 +195,7 @@ export type Database = {
           favorite_categories?: string[] | null
           full_name?: string | null
           id: string
+          is_verified?: boolean
           phone?: string | null
           tiktok_url?: string | null
           updated_at?: string
@@ -203,6 +211,7 @@ export type Database = {
           favorite_categories?: string[] | null
           full_name?: string | null
           id?: string
+          is_verified?: boolean
           phone?: string | null
           tiktok_url?: string | null
           updated_at?: string
@@ -325,6 +334,7 @@ export type Database = {
           created_at: string | null
           date: string | null
           description: string | null
+          end_date: string | null
           going_count: number | null
           id: string | null
           image_url: string | null
@@ -334,17 +344,20 @@ export type Database = {
           location: string | null
           organizer_avatar: string | null
           organizer_name: string | null
+          organizer_verified: boolean | null
           price: string | null
           time: string | null
           title: string | null
           updated_at: string | null
           user_id: string | null
+          video_url: string | null
+          youtube_ad_url: string | null
         }
         Relationships: []
       }
     }
     Functions: {
-      [_ in never]: never
+      auto_delete_expired_events: { Args: never; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

@@ -30,13 +30,14 @@ const PostEvent = () => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
-    title: "", description: "", date: "", time: "",
+    title: "", description: "", date: "", endDate: "", time: "",
     pricing: "free" as "free" | "paid", price: "", category: "",
     name: "", phone: "", email: "", photo: null as File | null,
     photoPreview: "", location: "", venueDescription: "", website: "",
     extraPhone: "", ticketLink: "",
     mediaType: "photo" as "photo" | "video",
     videoUrl: "",
+    youtubeAdUrl: "",
   });
 
   if (!user) {
@@ -205,6 +206,11 @@ const PostEvent = () => {
                 <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Time *</label><input type="time" value={form.time} onChange={(e) => update("time", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
               </div>
               <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">End Date (optional)</label>
+                <input type="date" value={form.endDate} onChange={(e) => update("endDate", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <p className="mt-1 text-[10px] text-muted-foreground">Event auto-removes 24h after this date.</p>
+              </div>
+              <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">Pricing *</label>
                 <div className="flex gap-2">
                   <button onClick={() => update("pricing", "free")} className={`flex-1 rounded-xl py-2.5 text-xs font-semibold ${form.pricing === "free" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Free</button>
@@ -250,6 +256,11 @@ const PostEvent = () => {
                   <input type="url" placeholder="https://youtube.com/watch?v=... or shorts/..." value={form.videoUrl} onChange={(e) => update("videoUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
                 )}
               </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Promotional YouTube Video (optional)</label>
+                <input type="url" placeholder="https://youtube.com/watch?v=..." value={form.youtubeAdUrl} onChange={(e) => update("youtubeAdUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <p className="mt-1 text-[10px] text-muted-foreground">Shown on the event detail page above the description.</p>
+              </div>
               <button disabled={!isFormValid} onClick={() => setStep("preview")} className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3.5 font-display text-sm font-bold text-secondary-foreground shadow-lg disabled:opacity-40">
                 <Eye className="h-4 w-4" /> Preview Event
               </button>
@@ -292,11 +303,13 @@ const PostEvent = () => {
                   await supabase.from("events").insert({
                     user_id: user.id, title: form.title, description: form.description,
                     image_url: imageUrl || null, date: form.date, time: form.time,
+                    end_date: form.endDate || null,
                     location: form.location, category: form.category,
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
                     is_approved: true, venue_description: form.venueDescription || null,
                     organizer_email: form.email || null,
                     video_url: form.mediaType === "video" && form.videoUrl ? form.videoUrl : null,
+                    youtube_ad_url: form.youtubeAdUrl || null,
                   } as any);
                   queryClient.invalidateQueries({ queryKey: ["events"] });
                   setStep("done");

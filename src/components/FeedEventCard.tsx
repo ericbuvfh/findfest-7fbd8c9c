@@ -8,7 +8,7 @@ import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import type { Event } from "@/data/events";
 
 interface FeedEventCardProps {
-  event: Event & { organizerAvatar?: string | null; videoUrl?: string | null };
+  event: Event & { organizerAvatar?: string | null; videoUrl?: string | null; organizerVerified?: boolean };
 }
 
 const getCountdown = (dateStr: string): string | null => {
@@ -92,7 +92,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1">
             <p className="text-sm font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
-            <VerifiedBadge className="h-4 w-4 flex-shrink-0" />
+            <VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} />
           </div>
           <p className="text-[11px] text-muted-foreground">{event.category} · {event.location}</p>
         </div>
