@@ -314,16 +314,6 @@ const ExplorePage = () => {
           </section>
         )}
 
-        {/* Section heading */}
-        <div className="mb-3 flex items-center gap-2">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            All Events
-          </h2>
-          <span className="text-[10px] text-muted-foreground">
-            {filteredEvents.length} events
-          </span>
-        </div>
-
         {/* Event feed */}
         <div className="space-y-4">
           {visible.map((event, i) => (
