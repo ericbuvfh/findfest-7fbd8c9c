@@ -259,9 +259,27 @@ const PostEvent = () => {
                 )}
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Promotional YouTube Video (optional)</label>
-                <input type="url" placeholder="https://youtube.com/watch?v=..." value={form.youtubeAdUrl} onChange={(e) => update("youtubeAdUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-                <p className="mt-1 text-[10px] text-muted-foreground">Shown on the event detail page above the description.</p>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Ticket Link (optional)</label>
+                <input type="url" placeholder="https://your-ticket-page.com/..." value={form.ticketLink} onChange={(e) => update("ticketLink", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <p className="mt-1 text-[10px] text-muted-foreground">If empty, the "Get Ticket" button is hidden.</p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">WhatsApp Group / Channel (optional)</label>
+                <input type="url" placeholder="https://chat.whatsapp.com/..." value={form.whatsappLink} onChange={(e) => update("whatsappLink", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Location Pin (optional)</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="number" step="any" placeholder="Latitude" value={form.latitude} onChange={(e) => update("latitude", e.target.value)} className="w-full rounded-xl border border-input bg-card px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                  <input type="number" step="any" placeholder="Longitude" value={form.longitude} onChange={(e) => update("longitude", e.target.value)} className="w-full rounded-xl border border-input bg-card px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                </div>
+                <button type="button" onClick={() => {
+                  if (!navigator.geolocation) { alert("Geolocation not supported"); return; }
+                  navigator.geolocation.getCurrentPosition(
+                    (pos) => { update("latitude", String(pos.coords.latitude)); update("longitude", String(pos.coords.longitude)); },
+                    () => alert("Unable to get location")
+                  );
+                }} className="mt-2 text-[11px] font-semibold text-primary">📍 Use my current location</button>
               </div>
               <button disabled={!isFormValid} onClick={() => setStep("preview")} className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3.5 font-display text-sm font-bold text-secondary-foreground shadow-lg disabled:opacity-40">
                 <Eye className="h-4 w-4" /> Preview Event
@@ -311,7 +329,10 @@ const PostEvent = () => {
                     is_approved: true, venue_description: form.venueDescription || null,
                     organizer_email: form.email || null,
                     video_url: form.mediaType === "video" && form.videoUrl ? form.videoUrl : null,
-                    youtube_ad_url: form.youtubeAdUrl || null,
+                    ticket_link: form.ticketLink || null,
+                    whatsapp_link: form.whatsappLink || null,
+                    latitude: form.latitude ? parseFloat(form.latitude) : null,
+                    longitude: form.longitude ? parseFloat(form.longitude) : null,
                   } as any);
                   queryClient.invalidateQueries({ queryKey: ["events"] });
                   setStep("done");
