@@ -9,6 +9,12 @@ export interface DbEvent {
   image_url: string | null;
   video_url?: string | null;
   youtube_ad_url?: string | null;
+  ticket_link?: string | null;
+  whatsapp_link?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  venue_description?: string | null;
+  organizer_email?: string | null;
   date: string;
   end_date?: string | null;
   time: string;
