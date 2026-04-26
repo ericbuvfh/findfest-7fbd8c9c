@@ -25,15 +25,19 @@ export type Database = {
           image_url: string | null
           is_approved: boolean | null
           is_live: boolean | null
+          latitude: number | null
           location: string
+          longitude: number | null
           organizer_email: string | null
           price: string | null
+          ticket_link: string | null
           time: string
           title: string
           updated_at: string
           user_id: string
           venue_description: string | null
           video_url: string | null
+          whatsapp_link: string | null
           youtube_ad_url: string | null
         }
         Insert: {
@@ -46,15 +50,19 @@ export type Database = {
           image_url?: string | null
           is_approved?: boolean | null
           is_live?: boolean | null
+          latitude?: number | null
           location: string
+          longitude?: number | null
           organizer_email?: string | null
           price?: string | null
+          ticket_link?: string | null
           time: string
           title: string
           updated_at?: string
           user_id: string
           venue_description?: string | null
           video_url?: string | null
+          whatsapp_link?: string | null
           youtube_ad_url?: string | null
         }
         Update: {
@@ -67,15 +75,19 @@ export type Database = {
           image_url?: string | null
           is_approved?: boolean | null
           is_live?: boolean | null
+          latitude?: number | null
           location?: string
+          longitude?: number | null
           organizer_email?: string | null
           price?: string | null
+          ticket_link?: string | null
           time?: string
           title?: string
           updated_at?: string
           user_id?: string
           venue_description?: string | null
           video_url?: string | null
+          whatsapp_link?: string | null
           youtube_ad_url?: string | null
         }
         Relationships: []
@@ -341,16 +353,22 @@ export type Database = {
           interested_count: number | null
           is_approved: boolean | null
           is_live: boolean | null
+          latitude: number | null
           location: string | null
+          longitude: number | null
           organizer_avatar: string | null
+          organizer_email: string | null
           organizer_name: string | null
           organizer_verified: boolean | null
           price: string | null
+          ticket_link: string | null
           time: string | null
           title: string | null
           updated_at: string | null
           user_id: string | null
+          venue_description: string | null
           video_url: string | null
+          whatsapp_link: string | null
           youtube_ad_url: string | null
         }
         Relationships: []
