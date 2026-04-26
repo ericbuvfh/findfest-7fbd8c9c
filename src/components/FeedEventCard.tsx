@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Heart, Share2, Bookmark, MessageCircle, Repeat2 } from "lucide-react";
+import { MapPin, Calendar, Share2, Bookmark, MessageCircle } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -46,9 +46,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
   const [expanded, setExpanded] = useState(false);
-  const [likeAnim, setLikeAnim] = useState(false);
 
-  const isLiked = favorites.some((f) => f.event_id === event.id && f.type === "liked");
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
   const countdown = useMemo(() => getCountdown(event.date), [event.date]);
   const isFree = !event.price || event.price === "Free" || event.price === "free";
@@ -59,13 +57,9 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const truncated = desc.length > 180 ? desc.slice(0, 180) : desc;
   const needsTruncation = desc.length > 180;
 
-  const handleToggle = (type: "liked" | "saved") => {
+  const handleSave = () => {
     if (!user) { navigate("/auth"); return; }
-    if (type === "liked") {
-      setLikeAnim(true);
-      setTimeout(() => setLikeAnim(false), 300);
-    }
-    toggleFav.mutate({ eventId: event.id, type });
+    toggleFav.mutate({ eventId: event.id, type: "saved" });
   };
 
   const handleShare = async () => {
@@ -108,7 +102,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
         {ytId ? (
           <div className="relative aspect-video w-full bg-black">
             <iframe
-              src={`https://www.youtube.com/embed/${ytId}?rel=0&modestbranding=1`}
+              src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1`}
               title={event.title}
               className="absolute inset-0 h-full w-full"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -135,20 +129,14 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
       {/* Action bar - social style */}
       <div className="flex items-center justify-between px-4 pt-3 pb-1">
         <div className="flex items-center gap-5">
-          <button onClick={() => handleToggle("liked")} className={`transition-transform active:scale-90 ${likeAnim ? "scale-125" : ""}`}>
-            <Heart className={`h-6 w-6 ${isLiked ? "fill-destructive text-destructive" : "text-foreground"}`} />
-          </button>
           <button onClick={goToEvent} className="transition-transform active:scale-90">
             <MessageCircle className="h-6 w-6 text-foreground" />
           </button>
           <button onClick={handleShare} className="transition-transform active:scale-90">
             <Share2 className="h-6 w-6 text-foreground" />
           </button>
-          <button onClick={handleShare} className="transition-transform active:scale-90">
-            <Repeat2 className="h-6 w-6 text-foreground" />
-          </button>
         </div>
-        <button onClick={() => handleToggle("saved")} className="transition-transform active:scale-90">
+        <button onClick={handleSave} className="transition-transform active:scale-90">
           <Bookmark className={`h-6 w-6 ${isSaved ? "fill-primary text-primary" : "text-foreground"}`} />
         </button>
       </div>
