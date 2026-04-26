@@ -5,9 +5,21 @@ import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from "react-markdown";
 
+interface ChatEvent {
+  id: string;
+  title: string;
+  image_url: string | null;
+  date: string;
+  time: string;
+  location: string;
+  category: string;
+  price: string | null;
+}
+
 interface Message {
   role: "user" | "assistant";
   content: string;
+  events?: ChatEvent[];
 }
 
 const QUICK_PROMPTS = [
@@ -52,7 +64,8 @@ const FesterAIPage = () => {
       if (error) throw error;
 
       const reply = data?.choices?.[0]?.message?.content || data?.reply || "I couldn't process that. Try again!";
-      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+      const events: ChatEvent[] = Array.isArray(data?.events) ? data.events : [];
+      setMessages((prev) => [...prev, { role: "assistant", content: reply, events }]);
     } catch {
       setMessages((prev) => [...prev, { role: "assistant", content: "Oops! I'm having trouble connecting right now. Please try again in a moment." }]);
     } finally {
@@ -102,9 +115,36 @@ const FesterAIPage = () => {
                 : "bg-card text-card-foreground shadow-sm border border-border/50 rounded-bl-md"
             }`}>
               {msg.role === "assistant" ? (
-                <div className="prose prose-sm dark:prose-invert max-w-none text-sm [&_p]:mb-1 [&_ul]:mb-1 [&_li]:mb-0.5">
-                  <ReactMarkdown>{msg.content}</ReactMarkdown>
-                </div>
+                <>
+                  <div className="prose prose-sm dark:prose-invert max-w-none text-sm [&_p]:mb-1 [&_ul]:mb-1 [&_li]:mb-0.5">
+                    <ReactMarkdown>{msg.content}</ReactMarkdown>
+                  </div>
+                  {msg.events && msg.events.length > 0 && (
+                    <div className="mt-2 space-y-2">
+                      {msg.events.map((ev) => (
+                        <button
+                          key={ev.id}
+                          onClick={() => navigate(`/event/${ev.id}`)}
+                          className="flex w-full gap-2.5 rounded-xl border border-border bg-background p-2 text-left transition-colors hover:bg-muted"
+                        >
+                          {ev.image_url ? (
+                            <img src={ev.image_url} alt={ev.title} className="h-14 w-14 flex-shrink-0 rounded-lg object-cover" />
+                          ) : (
+                            <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary/20 to-blue-500/20">
+                              <Sparkles className="h-5 w-5 text-primary" />
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-foreground">{ev.title}</p>
+                            <p className="truncate text-[10px] text-muted-foreground">{ev.date} • {ev.time}</p>
+                            <p className="truncate text-[10px] text-muted-foreground">📍 {ev.location}</p>
+                            <span className="mt-0.5 inline-block rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary">{ev.price || "Free"}</span>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               ) : msg.content}
             </div>
           </motion.div>
