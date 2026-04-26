@@ -37,7 +37,9 @@ const PostEvent = () => {
     extraPhone: "", ticketLink: "",
     mediaType: "photo" as "photo" | "video",
     videoUrl: "",
-    youtubeAdUrl: "",
+    whatsappLink: "",
+    latitude: "",
+    longitude: "",
   });
 
   if (!user) {
