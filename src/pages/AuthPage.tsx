@@ -101,22 +101,20 @@ const AuthPage = () => {
                 </svg>
                 Continue with GitHub
               </button>
+              <button onClick={() => navigate("/")} className="flex w-full items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm font-medium text-card-foreground transition-all hover:bg-muted hover:shadow-sm">
+                <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                  <circle cx="12" cy="7" r="4"/>
+                </svg>
+                Continue as Guest
+              </button>
             </motion.div>
           )}
 
-          {/* Guest */}
           {(mode === "signin" || mode === "signup") && (
-            <div className="mt-5">
-              <button
-                onClick={() => navigate("/")}
-                className="w-full rounded-xl border border-border py-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted"
-              >
-                Continue as Guest
-              </button>
-              <p className="mt-1.5 text-center text-[10px] text-muted-foreground">
-                Some features will be restricted in guest mode
-              </p>
-            </div>
+            <p className="mt-3 text-center text-[10px] text-muted-foreground">
+              Some features will be restricted in guest mode
+            </p>
           )}
 
           {error && (
