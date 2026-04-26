@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useEffect } from "react";
 
 export interface DbEvent {
   id: string;
@@ -9,6 +10,12 @@ export interface DbEvent {
   image_url: string | null;
   video_url?: string | null;
   youtube_ad_url?: string | null;
+  ticket_link?: string | null;
+  whatsapp_link?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  venue_description?: string | null;
+  organizer_email?: string | null;
   date: string;
   end_date?: string | null;
   time: string;
@@ -27,6 +34,17 @@ export interface DbEvent {
 }
 
 export const useEvents = () => {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const channel = supabase
+      .channel("events-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "events" }, () => {
+        qc.invalidateQueries({ queryKey: ["events"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [qc]);
+
   return useQuery({
     queryKey: ["events"],
     queryFn: async () => {

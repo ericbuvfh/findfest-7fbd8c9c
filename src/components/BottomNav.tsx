@@ -1,11 +1,11 @@
-import { Home, Flame, Plus, Radio, User } from "lucide-react";
+import { Home, Flame, Plus, Video, User } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/" },
   { icon: Flame, label: "Explore", path: "/explore" },
   { icon: Plus, label: "Post", path: "/post" },
-  { icon: Radio, label: "Clips", path: "/live" },
+  { icon: Video, label: "Clips", path: "/live" },
   { icon: User, label: "Profile", path: "/profile" },
 ];
 
