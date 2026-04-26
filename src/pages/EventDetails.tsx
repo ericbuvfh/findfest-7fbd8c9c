@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, Heart, Bookmark, Share2, MapPin, Clock, Calendar,
+  ArrowLeft, Bookmark, Share2, MapPin, Clock, Calendar,
   Users, CheckCircle2, X, Mail, Navigation, Trash2, MessageSquare, Ticket,
 } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -43,13 +43,17 @@ const EventDetails = () => {
         organizer: dbEvent.organizer_name || "Organizer",
         organizerAvatar: dbEvent.organizer_avatar || null,
         organizerVerified: (dbEvent as any).organizer_verified || false,
-        youtubeAdUrl: (dbEvent as any).youtube_ad_url || "",
+        videoUrl: (dbEvent as any).video_url || "",
+        ticketLink: (dbEvent as any).ticket_link || "",
+        whatsappLink: (dbEvent as any).whatsapp_link || "",
+        latitude: (dbEvent as any).latitude || null,
+        longitude: (dbEvent as any).longitude || null,
         venueDescription: (dbEvent as any).venue_description || "",
         organizerEmail: (dbEvent as any).organizer_email || "",
         userId: dbEvent.user_id,
       }
     : mockEvent
-    ? { ...mockEvent, organizerAvatar: null, organizerVerified: false, youtubeAdUrl: "", venueDescription: "", organizerEmail: "", userId: "" }
+    ? { ...mockEvent, organizerAvatar: null, organizerVerified: false, videoUrl: "", ticketLink: "", whatsappLink: "", latitude: null, longitude: null, venueDescription: "", organizerEmail: "", userId: "" }
     : null;
 
   if (isLoading) {
@@ -62,10 +66,8 @@ const EventDetails = () => {
 
   const isOwner = user?.id === event.userId;
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
-  const isLiked = favorites.some((f) => f.event_id === event.id && f.type === "liked");
   const isFree = !event.price || event.price === "Free" || event.price === "free";
 
-  const handleLike = () => { if (!user) { navigate("/auth"); return; } toggleFav.mutate({ eventId: event.id, type: "liked" }); };
   const handleSave = () => { if (!user) { navigate("/auth"); return; } toggleFav.mutate({ eventId: event.id, type: "saved" }); };
 
   const handleShare = async () => {
@@ -82,6 +84,10 @@ const EventDetails = () => {
   };
 
   const handleWhatsApp = () => {
+    if (event.whatsappLink) {
+      window.open(event.whatsappLink, "_blank");
+      return;
+    }
     const text = encodeURIComponent(`Hi! I'm inquiring about your event "${event.title}" on ${event.date}. Can you share more details?`);
     window.open(`https://wa.me/?text=${text}`, "_blank");
   };
@@ -172,17 +178,17 @@ const EventDetails = () => {
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{event.category}</span>
         </div>
 
-        {/* Promotional YouTube video */}
-        {event.youtubeAdUrl && (() => {
-          const m = event.youtubeAdUrl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+        {/* Event video */}
+        {event.videoUrl && (() => {
+          const m = event.videoUrl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
           const vid = m?.[1];
           if (!vid) return null;
           return (
             <div className="mt-5 overflow-hidden rounded-2xl bg-black shadow-md">
               <div className="relative aspect-video w-full">
                 <iframe
-                  src={`https://www.youtube.com/embed/${vid}?rel=0&modestbranding=1`}
-                  title={`${event.title} promo`}
+                  src={`https://www.youtube.com/embed/${vid}?rel=0&modestbranding=1&controls=1`}
+                  title={`${event.title} video`}
                   className="absolute inset-0 h-full w-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
@@ -229,7 +235,12 @@ const EventDetails = () => {
           </div>
           <p className="text-sm text-muted-foreground">{event.location}</p>
           {event.venueDescription && <p className="mt-1 text-xs text-muted-foreground/80">{event.venueDescription}</p>}
-          <button onClick={() => window.open(`https://www.google.com/maps/search/${encodeURIComponent(event.location)}`, "_blank")} className="mt-2 text-xs font-medium text-primary">Open in Maps →</button>
+          <button onClick={() => {
+            const url = (event.latitude != null && event.longitude != null)
+              ? `https://www.google.com/maps/search/?api=1&query=${event.latitude},${event.longitude}`
+              : `https://www.google.com/maps/search/${encodeURIComponent(event.location)}`;
+            window.open(url, "_blank");
+          }} className="mt-2 text-xs font-medium text-primary">Open in Maps →</button>
         </div>
 
         {/* Contact Organizer */}
@@ -247,21 +258,35 @@ const EventDetails = () => {
           </div>
         </div>
 
-        {/* Get Ticket */}
-        <button
-          onClick={() => navigate(`/event/${event.id}/ticket`)}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 font-display text-base font-bold text-primary-foreground shadow-lg transition-transform active:scale-[0.98]"
-        >
-          <Ticket className="h-5 w-5" />
-          Get Ticket
-        </button>
+        {/* Get Ticket — only when ticketLink exists OR (paid event and built-in flow) */}
+        {event.ticketLink ? (
+          <a
+            href={event.ticketLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-4 font-display text-base font-bold text-primary-foreground shadow-lg transition-transform active:scale-[0.98]"
+          >
+            <Ticket className="h-5 w-5" />
+            Get Tickets
+          </a>
+        ) : null}
 
-        {/* Like, Save, Share, Attend buttons */}
+        {/* Join WhatsApp */}
+        {event.whatsappLink && (
+          <a
+            href={event.whatsappLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] py-3.5 font-display text-sm font-bold text-white shadow-lg transition-transform active:scale-[0.98]"
+          >
+            <MessageSquare className="h-4 w-4" />
+            Join WhatsApp
+          </a>
+        )}
+
+        {/* Save, Share, Attend buttons */}
         <div className="mt-6 mb-4 space-y-3">
           <div className="flex items-center gap-3">
-            <button onClick={handleLike} className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 transition-all active:scale-90 ${isLiked ? "border-destructive bg-destructive/10" : "border-border"}`}>
-              <Heart className={`h-5 w-5 ${isLiked ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
-            </button>
             <button onClick={handleSave} className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 transition-all active:scale-90 ${isSaved ? "border-primary bg-primary/10" : "border-border"}`}>
               <Bookmark className={`h-5 w-5 ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
             </button>
