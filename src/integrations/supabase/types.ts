@@ -30,15 +30,17 @@ export type Database = {
           longitude: number | null
           organizer_email: string | null
           price: string | null
+          promo_video_url: string | null
+          slideshow_data: Json | null
           ticket_link: string | null
           time: string
           title: string
           updated_at: string
           user_id: string
           venue_description: string | null
+          video_file: string | null
           video_url: string | null
           whatsapp_link: string | null
-          youtube_ad_url: string | null
         }
         Insert: {
           category: string
@@ -55,15 +57,17 @@ export type Database = {
           longitude?: number | null
           organizer_email?: string | null
           price?: string | null
+          promo_video_url?: string | null
+          slideshow_data?: Json | null
           ticket_link?: string | null
           time: string
           title: string
           updated_at?: string
           user_id: string
           venue_description?: string | null
+          video_file?: string | null
           video_url?: string | null
           whatsapp_link?: string | null
-          youtube_ad_url?: string | null
         }
         Update: {
           category?: string
@@ -80,15 +84,17 @@ export type Database = {
           longitude?: number | null
           organizer_email?: string | null
           price?: string | null
+          promo_video_url?: string | null
+          slideshow_data?: Json | null
           ticket_link?: string | null
           time?: string
           title?: string
           updated_at?: string
           user_id?: string
           venue_description?: string | null
+          video_file?: string | null
           video_url?: string | null
           whatsapp_link?: string | null
-          youtube_ad_url?: string | null
         }
         Relationships: []
       }
@@ -130,6 +136,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      likes: {
+        Row: {
+          created_at: string
+          event_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          event_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       notifications: {
         Row: {
@@ -354,6 +381,7 @@ export type Database = {
           is_approved: boolean | null
           is_live: boolean | null
           latitude: number | null
+          likes_count: number | null
           location: string | null
           longitude: number | null
           organizer_avatar: string | null
@@ -361,15 +389,17 @@ export type Database = {
           organizer_name: string | null
           organizer_verified: boolean | null
           price: string | null
+          promo_video_url: string | null
+          slideshow_data: Json | null
           ticket_link: string | null
           time: string | null
           title: string | null
           updated_at: string | null
           user_id: string | null
           venue_description: string | null
+          video_file: string | null
           video_url: string | null
           whatsapp_link: string | null
-          youtube_ad_url: string | null
         }
         Relationships: []
       }
