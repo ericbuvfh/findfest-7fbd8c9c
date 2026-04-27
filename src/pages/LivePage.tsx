@@ -1,4 +1,4 @@
-import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, Volume2, VolumeX, Repeat2 } from "lucide-react";
+import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, VolumeX } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
@@ -24,20 +24,6 @@ interface VideoProfile {
   username: string | null;
   avatar_url: string | null;
 }
-
-const extractYouTubeId = (url: string): string | null => {
-  const patterns = [
-    /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]+)/,
-    /(?:youtube\.com\/watch\?v=)([a-zA-Z0-9_-]+)/,
-    /(?:youtu\.be\/)([a-zA-Z0-9_-]+)/,
-    /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]+)/,
-  ];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m) return m[1];
-  }
-  return null;
-};
 
 const LivePage = () => {
   const navigate = useNavigate();
@@ -194,7 +180,6 @@ const LivePage = () => {
         )}
 
         {videos.map((video, index) => {
-          const ytId = extractYouTubeId(video.video_url);
           const isLiked = favorites.some((f) => f.event_id === video.id && f.type === "liked");
           const isSaved = favorites.some((f) => f.event_id === video.id && f.type === "saved");
           const profile = (profiles as Record<string, VideoProfile>)[video.user_id];
@@ -212,42 +197,15 @@ const LivePage = () => {
               style={{ height: "100dvh" }}
               onClick={() => handleTap(video.id)}
             >
-              {/* Video - only active one plays */}
-              {ytId ? (
-                isActive && !isPaused ? (
-                  <iframe
-                    src={`https://www.youtube.com/embed/${ytId}?autoplay=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&rel=0&playsinline=1&mute=${isMuted ? 1 : 0}&enablejsapi=1`}
-                    title={video.title}
-                    className="absolute inset-0 h-full w-full pointer-events-none"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : (
-                  <div className="absolute inset-0 h-full w-full bg-black flex items-center justify-center">
-                    <img
-                      src={`https://img.youtube.com/vi/${ytId}/0.jpg`}
-                      alt={video.title}
-                      className="h-full w-full object-cover opacity-60"
-                    />
-                    {isPaused && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="h-16 w-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                          <div className="ml-1 w-0 h-0 border-t-[12px] border-b-[12px] border-l-[20px] border-transparent border-l-white" />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )
-              ) : (
-                <video
-                  src={video.video_url}
-                  className="absolute inset-0 h-full w-full object-cover"
-                  autoPlay={isActive && !isPaused}
-                  loop
-                  playsInline
-                  muted={isMuted}
-                />
-              )}
+              {/* Direct upload only — YouTube removed */}
+              <video
+                src={video.video_url}
+                className="absolute inset-0 h-full w-full object-cover"
+                autoPlay={isActive && !isPaused}
+                loop
+                playsInline
+                muted={isMuted}
+              />
 
               {/* Mute/Paused indicator */}
               {isMuted && isActive && (

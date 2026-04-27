@@ -12,7 +12,8 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import FeedEventCard from "@/components/FeedEventCard";
-import { events, categories, getTrendingEvents, type Event } from "@/data/events";
+import { categories, type Event } from "@/data/events";
+import { useEvents } from "@/hooks/useEvents";
 import { useAuth } from "@/contexts/AuthContext";
 
 const ITEMS_PER_PAGE = 6;
@@ -32,6 +33,7 @@ const ExplorePage = () => {
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get("category");
   const { profile } = useAuth();
+  const { data: dbEvents = [] } = useEvents();
 
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
@@ -122,7 +124,21 @@ const ExplorePage = () => {
   const userCategories = profile?.favorite_categories || [];
 
   const filteredEvents = useMemo(() => {
-    let pool = [...events];
+    let pool: Event[] = dbEvents.map((e) => ({
+      id: e.id,
+      title: e.title,
+      image: e.image_url || "/placeholder.svg",
+      date: e.date,
+      time: e.time,
+      location: e.location,
+      description: e.description || "",
+      category: e.category,
+      price: e.price || "Free",
+      rsvpCount: (e.going_count ?? 0) + (e.interested_count ?? 0),
+      goingCount: e.going_count ?? 0,
+      organizer: e.organizer_name || "Organizer",
+      isLive: e.is_live,
+    }));
 
     if (query) {
       const q = query.toLowerCase();
@@ -148,11 +164,11 @@ const ExplorePage = () => {
     }
 
     return pool;
-  }, [query, activeCategory, priceFilter, userCategories, applyPriceFilter]);
+  }, [dbEvents, query, activeCategory, priceFilter, userCategories, applyPriceFilter]);
 
   const visible = filteredEvents.slice(0, visibleCount);
   const hasMore = visibleCount < filteredEvents.length;
-  const topSearches = getTrendingEvents().slice(0, 4);
+  const topSearches = filteredEvents.slice(0, 4);
   const isSearching = !!query;
 
   return (

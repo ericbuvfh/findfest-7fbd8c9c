@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import ReactMarkdown from "react-markdown";
+import festerLogo from "@/assets/fester-ai-logo.png";
 
 interface ChatEvent {
   id: string;
@@ -81,9 +82,7 @@ const FesterAIPage = () => {
           <ArrowLeft className="h-5 w-5 text-foreground" />
         </button>
         <div className="flex items-center gap-2.5 flex-1">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-blue-500 shadow-md">
-            <Sparkles className="h-4 w-4 text-white" />
-          </div>
+          <img src={festerLogo} alt="Fester AI" className="h-9 w-9 rounded-full bg-white object-contain shadow-md" />
           <div>
             <h1 className="font-display text-sm font-bold text-foreground">Fester AI</h1>
             <div className="flex items-center gap-1">
@@ -182,7 +181,7 @@ const FesterAIPage = () => {
       </div>
 
       {/* Input bar */}
-      <div className="border-t border-border bg-card px-4 py-3">
+      <div className="sticky bottom-0 border-t border-border bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2">
           <input
             ref={inputRef}
