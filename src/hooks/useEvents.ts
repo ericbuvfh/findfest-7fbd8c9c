@@ -9,7 +9,9 @@ export interface DbEvent {
   description: string | null;
   image_url: string | null;
   video_url?: string | null;
-  youtube_ad_url?: string | null;
+  promo_video_url?: string | null;
+  video_file?: string | null;
+  slideshow_data?: { frames?: { url: string }[]; duration?: number } | null;
   ticket_link?: string | null;
   whatsapp_link?: string | null;
   latitude?: number | null;
@@ -31,6 +33,7 @@ export interface DbEvent {
   organizer_verified?: boolean;
   going_count?: number;
   interested_count?: number;
+  likes_count?: number;
 }
 
 export const useEvents = () => {
