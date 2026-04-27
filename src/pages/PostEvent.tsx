@@ -314,11 +314,12 @@ const PostEvent = () => {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">Event Media *</label>
-                <div className="mb-2 flex gap-2">
+                <div className="mb-2 grid grid-cols-3 gap-2">
                   <button onClick={() => update("mediaType", "photo")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "photo" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Photo</button>
-                  <button onClick={() => update("mediaType", "video")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "video" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>YouTube Video</button>
+                  <button onClick={() => update("mediaType", "video")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "video" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Video</button>
+                  <button onClick={() => update("mediaType", "slideshow")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "slideshow" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Slideshow</button>
                 </div>
-                {form.mediaType === "photo" ? (
+                {form.mediaType === "photo" && (
                   <>
                     <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
                     {form.photoPreview ? (
@@ -332,9 +333,48 @@ const PostEvent = () => {
                       </button>
                     )}
                   </>
-                ) : (
-                  <input type="url" placeholder="https://youtube.com/watch?v=... or shorts/..." value={form.videoUrl} onChange={(e) => update("videoUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
                 )}
+                {form.mediaType === "video" && (
+                  <>
+                    <input ref={eventVideoRef} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleEventVideo} className="hidden" />
+                    {form.videoPreview ? (
+                      <div className="relative">
+                        <video src={form.videoPreview} controls className="w-full aspect-video rounded-xl bg-black" />
+                        <button onClick={() => { update("videoFile", null); update("videoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><XIcon className="h-3 w-3 text-destructive" /></button>
+                      </div>
+                    ) : (
+                      <button onClick={() => eventVideoRef.current?.click()} className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
+                        <Film className="h-7 w-7 text-muted-foreground" />
+                        <span className="text-xs text-muted-foreground">Tap to upload video</span>
+                        <span className="text-[10px] text-muted-foreground/70">Max 5MB · 30 seconds</span>
+                      </button>
+                    )}
+                  </>
+                )}
+                {form.mediaType === "slideshow" && (
+                  <>
+                    <input ref={slideFileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleSlideshowImages} className="hidden" />
+                    <div className="grid grid-cols-3 gap-2">
+                      {form.slideshowPreviews.map((p, i) => (
+                        <div key={i} className="relative aspect-square">
+                          <img src={p} alt="" className="h-full w-full rounded-lg object-cover" />
+                          <button onClick={() => removeSlideshowImage(i)} className="absolute right-1 top-1 rounded-full bg-card/90 p-1"><XIcon className="h-3 w-3 text-destructive" /></button>
+                        </div>
+                      ))}
+                      {form.slideshowImages.length < 8 && (
+                        <button onClick={() => slideFileRef.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border hover:border-primary/50">
+                          <Images className="h-5 w-5 text-muted-foreground" />
+                          <span className="text-[10px] text-muted-foreground">Add</span>
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-[10px] text-muted-foreground">Add 2–8 photos to create a slideshow highlight.</p>
+                  </>
+                )}
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Promo Video Link (optional)</label>
+                <input type="url" placeholder="https://... (opens externally, never embedded)" value={form.promoVideoUrl} onChange={(e) => update("promoVideoUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">Ticket Link (optional)</label>
@@ -398,6 +438,27 @@ const PostEvent = () => {
                       imageUrl = urlData.publicUrl;
                     }
                   }
+                  let videoFileUrl: string | null = null;
+                  if (form.mediaType === "video" && form.videoFile) {
+                    const vext = form.videoFile.name.split(".").pop() || "mp4";
+                    const vpath = `${user.id}/${Date.now()}.${vext}`;
+                    const { error: vErr } = await supabase.storage.from("event-videos").upload(vpath, form.videoFile);
+                    if (!vErr) {
+                      videoFileUrl = supabase.storage.from("event-videos").getPublicUrl(vpath).data.publicUrl;
+                    }
+                  }
+                  let slideshowData: { frames: { url: string }[]; duration: number } | null = null;
+                  if (form.mediaType === "slideshow" && form.slideshowImages.length > 0) {
+                    const urls: { url: string }[] = [];
+                    for (let i = 0; i < form.slideshowImages.length; i++) {
+                      const f = form.slideshowImages[i];
+                      const ext = f.name.split(".").pop() || "jpg";
+                      const p = `${user.id}/slide-${Date.now()}-${i}.${ext}`;
+                      const { error: sErr } = await supabase.storage.from("event-images").upload(p, f);
+                      if (!sErr) urls.push({ url: supabase.storage.from("event-images").getPublicUrl(p).data.publicUrl });
+                    }
+                    if (urls.length > 0) slideshowData = { frames: urls, duration: 3 };
+                  }
                   await supabase.from("events").insert({
                     user_id: user.id, title: form.title, description: form.description,
                     image_url: imageUrl || null, date: form.date, time: form.time,
@@ -406,7 +467,9 @@ const PostEvent = () => {
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
                     is_approved: true, venue_description: form.venueDescription || null,
                     organizer_email: form.email || null,
-                    video_url: form.mediaType === "video" && form.videoUrl ? form.videoUrl : null,
+                    video_file: videoFileUrl,
+                    slideshow_data: slideshowData,
+                    promo_video_url: form.promoVideoUrl || null,
                     ticket_link: form.ticketLink || null,
                     whatsapp_link: form.whatsappLink || null,
                     latitude: form.latitude ? parseFloat(form.latitude) : null,
