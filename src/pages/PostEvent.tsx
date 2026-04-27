@@ -1,6 +1,7 @@
 import {
   ArrowLeft, Upload, Image as ImageIcon, Link, Eye,
   CheckCircle2, Loader2, ShieldCheck, LogIn, Video, FileText,
+  Film, Images, X as XIcon,
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -22,8 +23,11 @@ const PostEvent = () => {
   const queryClient = useQueryClient();
 
   const [postType, setPostType] = useState<PostType>("choose");
-  const [videoForm, setVideoForm] = useState({ title: "", description: "", link: "" });
+  const [videoForm, setVideoForm] = useState({ title: "", description: "", file: null as File | null, preview: "" });
   const [videoSubmitting, setVideoSubmitting] = useState(false);
+  const videoFileRef = useRef<HTMLInputElement>(null);
+  const slideFileRef = useRef<HTMLInputElement>(null);
+  const eventVideoRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<Step>("intro");
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -35,8 +39,12 @@ const PostEvent = () => {
     name: "", phone: "", email: "", photo: null as File | null,
     photoPreview: "", location: "", venueDescription: "", website: "",
     extraPhone: "", ticketLink: "",
-    mediaType: "photo" as "photo" | "video",
-    videoUrl: "",
+    mediaType: "photo" as "photo" | "video" | "slideshow",
+    videoFile: null as File | null,
+    videoPreview: "",
+    slideshowImages: [] as File[],
+    slideshowPreviews: [] as string[],
+    promoVideoUrl: "",
     whatsappLink: "",
     latitude: "",
     longitude: "",
@@ -62,13 +70,68 @@ const PostEvent = () => {
     update("photoPreview", URL.createObjectURL(file));
   };
 
+  // Validate and accept a video file: max 5MB, max 30 seconds
+  const validateAndAcceptVideo = (file: File, onAccept: (f: File, preview: string) => void) => {
+    if (file.size > 5 * 1024 * 1024) { alert("Video must be under 5MB"); return; }
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.src = url;
+    v.onloadedmetadata = () => {
+      if (v.duration > 30.5) {
+        URL.revokeObjectURL(url);
+        alert(`Video must be 30 seconds or less (got ${Math.round(v.duration)}s)`);
+        return;
+      }
+      onAccept(file, url);
+    };
+    v.onerror = () => { URL.revokeObjectURL(url); alert("Could not read video file"); };
+  };
+
+  const handleEventVideo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    validateAndAcceptVideo(file, (f, preview) => {
+      update("videoFile", f);
+      update("videoPreview", preview);
+    });
+  };
+
+  const handleSlideshowImages = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    const valid = files.filter((f) => f.size <= 5 * 1024 * 1024);
+    if (valid.length < files.length) alert("Some images skipped (over 5MB)");
+    const previews = valid.map((f) => URL.createObjectURL(f));
+    update("slideshowImages", [...form.slideshowImages, ...valid].slice(0, 8));
+    update("slideshowPreviews", [...form.slideshowPreviews, ...previews].slice(0, 8));
+  };
+
+  const removeSlideshowImage = (idx: number) => {
+    update("slideshowImages", form.slideshowImages.filter((_, i) => i !== idx));
+    update("slideshowPreviews", form.slideshowPreviews.filter((_, i) => i !== idx));
+  };
+
+  const handleVideoClipFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    validateAndAcceptVideo(file, (f, preview) => {
+      setVideoForm((p) => ({ ...p, file: f, preview }));
+    });
+  };
+
   const submitVideo = async () => {
-    if (!videoForm.title.trim() || !videoForm.link.trim()) return;
+    if (!videoForm.title.trim() || !videoForm.file) return;
     setVideoSubmitting(true);
     try {
+      const ext = videoForm.file.name.split(".").pop() || "mp4";
+      const path = `${user.id}/${Date.now()}.${ext}`;
+      const { error: upErr } = await supabase.storage.from("event-videos").upload(path, videoForm.file);
+      if (upErr) throw upErr;
+      const { data: urlData } = supabase.storage.from("event-videos").getPublicUrl(path);
       await supabase.from("videos" as any).insert({
         user_id: user.id, title: videoForm.title, description: videoForm.description,
-        video_url: videoForm.link, video_type: "youtube",
+        video_url: urlData.publicUrl, video_type: "upload",
       });
       queryClient.invalidateQueries({ queryKey: ["videos"] });
       navigate("/live");
@@ -102,7 +165,7 @@ const PostEvent = () => {
             <button onClick={() => setPostType("video")} className="flex flex-col items-center gap-3 rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border/30 transition-transform active:scale-95">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10"><Video className="h-8 w-8 text-destructive" /></div>
               <span className="font-display text-sm font-bold text-foreground">Video Clip</span>
-              <span className="text-[10px] text-muted-foreground text-center">YouTube link only</span>
+              <span className="text-[10px] text-muted-foreground text-center">Upload .mp4 (max 5MB, 30s)</span>
             </button>
           </div>
         </div>
@@ -110,7 +173,7 @@ const PostEvent = () => {
     );
   }
 
-  // Video post flow - YouTube link only
+  // Video post flow - direct upload (max 5MB, 30s)
   if (postType === "video") {
     return (
       <div className="min-h-screen bg-background pb-24">
@@ -120,16 +183,31 @@ const PostEvent = () => {
         </header>
         <div className="px-4 space-y-4">
           <div className="flex items-center gap-2 rounded-xl bg-primary/5 p-3">
-            <Link className="h-4 w-4 text-primary" />
-            <span className="text-xs text-muted-foreground">Paste a YouTube or YouTube Shorts link</span>
+            <Film className="h-4 w-4 text-primary" />
+            <span className="text-xs text-muted-foreground">Upload a short clip — max 5MB, 30 seconds</span>
           </div>
           <input type="text" placeholder="Video title *" value={videoForm.title} onChange={(e) => setVideoForm((p) => ({ ...p, title: e.target.value }))}
             className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
           <textarea placeholder="Description (optional)" value={videoForm.description} onChange={(e) => setVideoForm((p) => ({ ...p, description: e.target.value }))} rows={2}
             className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-          <input type="url" placeholder="https://youtube.com/shorts/..." value={videoForm.link} onChange={(e) => setVideoForm((p) => ({ ...p, link: e.target.value }))}
-            className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-          <button onClick={submitVideo} disabled={!videoForm.title.trim() || !videoForm.link.trim() || videoSubmitting}
+
+          <input ref={videoFileRef} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleVideoClipFile} className="hidden" />
+          {videoForm.preview ? (
+            <div className="relative">
+              <video src={videoForm.preview} controls className="w-full rounded-xl aspect-video bg-black" />
+              <button onClick={() => setVideoForm((p) => ({ ...p, file: null, preview: "" }))} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5">
+                <XIcon className="h-3 w-3 text-destructive" />
+              </button>
+            </div>
+          ) : (
+            <button onClick={() => videoFileRef.current?.click()} className="flex h-40 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
+              <Film className="h-8 w-8 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">Tap to choose video</span>
+              <span className="text-[10px] text-muted-foreground/70">Max 5MB · 30 seconds</span>
+            </button>
+          )}
+
+          <button onClick={submitVideo} disabled={!videoForm.title.trim() || !videoForm.file || videoSubmitting}
             className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">
             {videoSubmitting ? "Posting..." : "Post Video"}
           </button>
