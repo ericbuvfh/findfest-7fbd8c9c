@@ -31,7 +31,14 @@ const externalToCard = (e: ExternalEvent): Event => ({
   isLive: e.is_live,
 });
 
-const dbToCard = (e: DbEvent): Event & { organizerAvatar?: string | null } => ({
+const dbToCard = (e: DbEvent): Event & {
+  organizerAvatar?: string | null;
+  videoFile?: string | null;
+  slideshowData?: { frames?: { url: string }[]; duration?: number } | null;
+  organizerVerified?: boolean;
+  likesCount?: number;
+  ownerId?: string;
+} => ({
   id: e.id,
   title: e.title,
   image: e.image_url || "/placeholder.svg",
@@ -46,8 +53,11 @@ const dbToCard = (e: DbEvent): Event & { organizerAvatar?: string | null } => ({
   organizer: e.organizer_name || "Organizer",
   organizerAvatar: e.organizer_avatar || null,
   isLive: e.is_live,
-  ...(e.video_url ? { videoUrl: e.video_url } as any : {}),
-  ...(e.organizer_verified ? { organizerVerified: true } as any : {}),
+  videoFile: e.video_file || null,
+  slideshowData: e.slideshow_data || null,
+  organizerVerified: !!e.organizer_verified,
+  likesCount: e.likes_count ?? 0,
+  ownerId: e.user_id,
 });
 
 const HomePage = () => {

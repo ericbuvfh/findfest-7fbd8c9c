@@ -1,8 +1,9 @@
 import {
   ArrowLeft, Bookmark, Share2, MapPin, Clock, Calendar,
-  Users, CheckCircle2, X, Mail, Navigation, Trash2, MessageSquare, Ticket,
+  Users, CheckCircle2, X, Mail, Navigation, Trash2, MessageSquare, Ticket, Heart, PlayCircle,
 } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import EventMedia from "@/components/EventMedia";
 import { useNavigate, useParams } from "react-router-dom";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -10,6 +11,7 @@ import { useEvent } from "@/hooks/useEvents";
 import { events as mockEvents } from "@/data/events";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
+import { useMyLikes, useToggleLike } from "@/hooks/useLikes";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -28,6 +30,8 @@ const EventDetails = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
+  const { data: myLikes } = useMyLikes();
+  const toggleLike = useToggleLike();
 
   const mockEvent = mockEvents.find((e) => e.id === id);
 
@@ -40,10 +44,13 @@ const EventDetails = () => {
         price: dbEvent.price || "Free",
         rsvpCount: (dbEvent.going_count ?? 0) + (dbEvent.interested_count ?? 0),
         goingCount: dbEvent.going_count ?? 0,
+        likesCount: dbEvent.likes_count ?? 0,
         organizer: dbEvent.organizer_name || "Organizer",
         organizerAvatar: dbEvent.organizer_avatar || null,
         organizerVerified: (dbEvent as any).organizer_verified || false,
-        videoUrl: (dbEvent as any).video_url || "",
+        videoFile: (dbEvent as any).video_file || null,
+        slideshowData: (dbEvent as any).slideshow_data || null,
+        promoVideoUrl: (dbEvent as any).promo_video_url || "",
         ticketLink: (dbEvent as any).ticket_link || "",
         whatsappLink: (dbEvent as any).whatsapp_link || "",
         latitude: (dbEvent as any).latitude || null,
@@ -53,7 +60,7 @@ const EventDetails = () => {
         userId: dbEvent.user_id,
       }
     : mockEvent
-    ? { ...mockEvent, organizerAvatar: null, organizerVerified: false, videoUrl: "", ticketLink: "", whatsappLink: "", latitude: null, longitude: null, venueDescription: "", organizerEmail: "", userId: "" }
+    ? { ...mockEvent, likesCount: 0, organizerAvatar: null, organizerVerified: false, videoFile: null, slideshowData: null, promoVideoUrl: "", ticketLink: "", whatsappLink: "", latitude: null, longitude: null, venueDescription: "", organizerEmail: "", userId: "" }
     : null;
 
   if (isLoading) {
@@ -66,9 +73,11 @@ const EventDetails = () => {
 
   const isOwner = user?.id === event.userId;
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
+  const isLiked = !!myLikes?.has(event.id);
   const isFree = !event.price || event.price === "Free" || event.price === "free";
 
   const handleSave = () => { if (!user) { navigate("/auth"); return; } toggleFav.mutate({ eventId: event.id, type: "saved" }); };
+  const handleLike = () => { if (!user) { navigate("/auth"); return; } toggleLike.mutate(event.id); };
 
   const handleShare = async () => {
     const url = `${window.location.origin}/event/${event.id}`;
@@ -178,25 +187,34 @@ const EventDetails = () => {
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{event.category}</span>
         </div>
 
-        {/* Event video */}
-        {event.videoUrl && (() => {
-          const m = event.videoUrl.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
-          const vid = m?.[1];
-          if (!vid) return null;
-          return (
-            <div className="mt-5 overflow-hidden rounded-2xl bg-black shadow-md">
-              <div className="relative aspect-video w-full">
-                <iframe
-                  src={`https://www.youtube.com/embed/${vid}?rel=0&modestbranding=1&controls=1`}
-                  title={`${event.title} video`}
-                  className="absolute inset-0 h-full w-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
+        {/* Event media (uploaded video / slideshow) */}
+        {(event.videoFile || (event.slideshowData?.frames?.length ?? 0) > 0) && (
+          <div className="mt-5 overflow-hidden rounded-2xl shadow-md">
+            <EventMedia
+              videoFile={event.videoFile}
+              slideshowData={event.slideshowData}
+              imageUrl={event.image}
+              title={event.title}
+              autoplayInView
+            />
+          </div>
+        )}
+
+        {/* Promotional video — external redirect only, never embedded */}
+        {event.promoVideoUrl && (
+          <a
+            href={event.promoVideoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-3 flex items-center gap-3 rounded-xl bg-card p-3 ring-1 ring-border/40 transition-transform active:scale-[0.99]"
+          >
+            <PlayCircle className="h-6 w-6 text-primary" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-foreground">Watch promo video</p>
+              <p className="truncate text-[11px] text-muted-foreground">Opens in new tab</p>
             </div>
-          );
-        })()}
+          </a>
+        )}
 
         {/* About */}
         <div className="mt-5">
@@ -287,12 +305,16 @@ const EventDetails = () => {
         {/* Save, Share, Attend buttons */}
         <div className="mt-6 mb-4 space-y-3">
           <div className="flex items-center gap-3">
+            <button onClick={handleLike} className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 transition-all active:scale-90 ${isLiked ? "border-destructive bg-destructive/10" : "border-border"}`}>
+              <Heart className={`h-5 w-5 ${isLiked ? "fill-destructive text-destructive" : "text-muted-foreground"}`} />
+            </button>
             <button onClick={handleSave} className={`flex h-12 w-12 items-center justify-center rounded-2xl border-2 transition-all active:scale-90 ${isSaved ? "border-primary bg-primary/10" : "border-border"}`}>
               <Bookmark className={`h-5 w-5 ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
             </button>
             <button onClick={handleShare} className="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-border transition-all active:scale-90">
               <Share2 className="h-5 w-5 text-muted-foreground" />
             </button>
+            <span className="ml-auto text-xs text-muted-foreground">{event.likesCount ?? 0} likes</span>
           </div>
 
           <AnimatePresence mode="wait">

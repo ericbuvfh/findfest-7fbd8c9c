@@ -1,14 +1,25 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Share2, Bookmark, MessageCircle } from "lucide-react";
+import { MapPin, Calendar, Share2, Bookmark, Heart, Sparkles } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
+import EventMedia from "@/components/EventMedia";
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
+import { useMyLikes, useToggleLike } from "@/hooks/useLikes";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import type { Event } from "@/data/events";
 
 interface FeedEventCardProps {
-  event: Event & { organizerAvatar?: string | null; videoUrl?: string | null; organizerVerified?: boolean };
+  event: Event & {
+    organizerAvatar?: string | null;
+    videoFile?: string | null;
+    slideshowData?: { frames?: { url: string }[]; duration?: number } | null;
+    organizerVerified?: boolean;
+    likesCount?: number;
+    ownerId?: string;
+  };
 }
 
 const getCountdown = (dateStr: string): string | null => {
@@ -28,29 +39,21 @@ const getCountdown = (dateStr: string): string | null => {
   } catch { return null; }
 };
 
-const getYouTubeId = (url: string): string | null => {
-  if (!url) return null;
-  const patterns = [
-    /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/,
-  ];
-  for (const p of patterns) {
-    const m = url.match(p);
-    if (m) return m[1];
-  }
-  return null;
-};
-
 const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { toast } = useToast();
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
+  const { data: myLikes } = useMyLikes();
+  const toggleLike = useToggleLike();
   const [expanded, setExpanded] = useState(false);
+  const [attending, setAttending] = useState(false);
 
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
+  const isLiked = !!myLikes?.has(event.id);
   const countdown = useMemo(() => getCountdown(event.date), [event.date]);
   const isFree = !event.price || event.price === "Free" || event.price === "free";
-  const ytId = useMemo(() => (event.videoUrl ? getYouTubeId(event.videoUrl) : null), [event.videoUrl]);
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
   const desc = (event.description || "").slice(0, 250);
@@ -60,6 +63,36 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
   const handleSave = () => {
     if (!user) { navigate("/auth"); return; }
     toggleFav.mutate({ eventId: event.id, type: "saved" });
+  };
+
+  const handleLike = () => {
+    if (!user) { navigate("/auth"); return; }
+    toggleLike.mutate(event.id);
+  };
+
+  const handlePurposeToAttend = async () => {
+    if (!user) { navigate("/auth"); return; }
+    if (attending) return;
+    setAttending(true);
+    try {
+      await supabase.from("rsvps").upsert(
+        { event_id: event.id, user_id: user.id, status: "going" },
+        { onConflict: "event_id,user_id" as never }
+      );
+      if (event.ownerId && event.ownerId !== user.id) {
+        await supabase.from("notifications").insert({
+          user_id: event.ownerId,
+          event_id: event.id,
+          type: "rsvp",
+          title: "Someone is interested!",
+          message: `A user wants to attend "${event.title}"`,
+        });
+      }
+      toast({ title: "You're attending!", description: "The organizer has been notified." });
+    } catch {
+      setAttending(false);
+      toast({ title: "Could not RSVP", description: "Please try again.", variant: "destructive" });
+    }
   };
 
   const handleShare = async () => {
@@ -97,21 +130,15 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
         )}
       </div>
 
-      {/* Image or 16:9 video */}
-      <div onClick={ytId ? undefined : goToEvent} className="relative cursor-pointer">
-        {ytId ? (
-          <div className="relative aspect-video w-full bg-black">
-            <iframe
-              src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1`}
-              title={event.title}
-              className="absolute inset-0 h-full w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
-        ) : (
-          <img src={event.image} alt={event.title} className="w-full aspect-[4/3] object-cover" loading="lazy" />
-        )}
+      {/* Media: video > slideshow > image, all 16:9 */}
+      <div onClick={goToEvent} className="relative cursor-pointer">
+        <EventMedia
+          videoFile={event.videoFile}
+          slideshowData={event.slideshowData}
+          imageUrl={event.image}
+          title={event.title}
+          autoplayInView
+        />
 
         {/* Price badge bottom-right */}
         <span className={`absolute bottom-3 right-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
@@ -126,36 +153,36 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
         )}
       </div>
 
-      {/* Action bar - social style */}
+      {/* Action bar - social style with real like */}
       <div className="flex items-center justify-between px-4 pt-3 pb-1">
         <div className="flex items-center gap-5">
-          <button onClick={goToEvent} className="transition-transform active:scale-90">
-            <MessageCircle className="h-6 w-6 text-foreground" />
+          <button onClick={handleLike} aria-label="Like" className="transition-transform active:scale-90">
+            <Heart className={`h-6 w-6 ${isLiked ? "fill-destructive text-destructive" : "text-foreground"}`} />
           </button>
-          <button onClick={handleShare} className="transition-transform active:scale-90">
+          <button onClick={handleShare} aria-label="Share" className="transition-transform active:scale-90">
             <Share2 className="h-6 w-6 text-foreground" />
           </button>
         </div>
-        <button onClick={handleSave} className="transition-transform active:scale-90">
+        <button onClick={handleSave} aria-label="Save" className="transition-transform active:scale-90">
           <Bookmark className={`h-6 w-6 ${isSaved ? "fill-primary text-primary" : "text-foreground"}`} />
         </button>
       </div>
 
-      {/* Engagement stats */}
+      {/* Likes + going stats */}
       <div className="px-4 pt-1">
         <p className="text-sm font-semibold text-card-foreground">
-          {event.goingCount} going · {event.rsvpCount} interested
+          {(event.likesCount ?? 0)} likes · {event.goingCount} going
         </p>
       </div>
 
       {/* Content */}
-      <div className="px-4 pb-3 pt-1">
+      <div className="px-4 pb-3 pt-1 space-y-2">
         <h3 onClick={goToEvent} className="text-sm font-bold text-card-foreground cursor-pointer">
           {event.title}
         </h3>
 
         {desc && (
-          <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
+          <p className="text-[13px] text-muted-foreground leading-relaxed">
             {expanded ? desc : truncated}
             {needsTruncation && !expanded && (
               <button onClick={() => setExpanded(true)} className="ml-1 font-semibold text-primary">
@@ -165,10 +192,24 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
           </p>
         )}
 
-        <div className="mt-2 flex items-center gap-3 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{event.date} · {event.time}</span>
           <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{event.location}</span>
         </div>
+
+        {/* Purpose to Attend CTA */}
+        <button
+          onClick={handlePurposeToAttend}
+          disabled={attending}
+          className={`mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold shadow-sm transition-all active:scale-[0.98] ${
+            attending
+              ? "bg-accent text-accent-foreground"
+              : "bg-primary text-primary-foreground hover:shadow-md"
+          }`}
+        >
+          <Sparkles className="h-4 w-4" />
+          {attending ? "You're attending" : "Purpose to Attend"}
+        </button>
       </div>
     </div>
   );

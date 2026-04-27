@@ -20,7 +20,6 @@ import AboutPage from "@/pages/AboutPage";
 import FesterAIPage from "@/pages/FesterAIPage";
 import VIPLoungePage from "@/pages/VIPLoungePage";
 import TicketPage from "@/pages/TicketPage";
-import FesterAIFab from "@/components/FesterAIFab";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -52,7 +51,6 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
             <BottomNav />
-            <FesterAIFab />
           </div>
         </BrowserRouter>
       </TooltipProvider>
