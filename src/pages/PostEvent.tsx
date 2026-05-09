@@ -465,7 +465,7 @@ const PostEvent = () => {
                     end_date: form.endDate || null,
                     location: form.location, category: form.category,
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
-                    is_approved: true, venue_description: form.venueDescription || null,
+                    venue_description: form.venueDescription || null,
                     organizer_email: form.email || null,
                     video_file: videoFileUrl,
                     slideshow_data: slideshowData,

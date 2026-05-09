@@ -385,7 +385,6 @@ export type Database = {
           location: string | null
           longitude: number | null
           organizer_avatar: string | null
-          organizer_email: string | null
           organizer_name: string | null
           organizer_verified: boolean | null
           price: string | null

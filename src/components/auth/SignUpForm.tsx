@@ -82,11 +82,9 @@ const SignUpForm = ({ onSwitchToSignin, error, setError }: Props) => {
 
       // Store security question
       if (data.user) {
-        const { error: sqError } = await supabase.from("security_questions" as any).insert({
-          user_id: data.user.id,
-          question: securityQuestion,
-          answer_hash: securityAnswer.toLowerCase().trim(),
-        } as any);
+        const { error: sqError } = await supabase.functions.invoke("verify-security-question", {
+          body: { action: "setup", question: securityQuestion, answer: securityAnswer },
+        });
         if (sqError) console.error("Security question save error:", sqError);
       }
 
