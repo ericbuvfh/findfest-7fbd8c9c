@@ -16,7 +16,6 @@ const ForgotPasswordForm = ({ onBack, error, setError }: Props) => {
   const [email, setEmail] = useState("");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
-  const [storedAnswer, setStoredAnswer] = useState("");
   const [userId, setUserId] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -41,7 +40,6 @@ const ForgotPasswordForm = ({ onBack, error, setError }: Props) => {
         return;
       }
       setQuestion(data.question);
-      setStoredAnswer(data.answer_hash);
       setUserId(data.user_id);
       setStep("security");
     } catch (err: any) {
@@ -52,12 +50,10 @@ const ForgotPasswordForm = ({ onBack, error, setError }: Props) => {
   };
 
   const verifyAnswer = () => {
+    // Server verifies the answer during the reset step.
     setError("");
-    if (answer.toLowerCase().trim() === storedAnswer) {
-      setStep("reset");
-    } else {
-      setError("Incorrect answer. Please try again.");
-    }
+    if (!answer.trim()) return;
+    setStep("reset");
   };
 
   const resetPassword = async () => {
