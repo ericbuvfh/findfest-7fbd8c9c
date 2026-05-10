@@ -9,10 +9,13 @@ interface EventMediaProps {
   className?: string;
   /** Autoplay when in viewport (cards). Off for static detail page. */
   autoplayInView?: boolean;
+  /** Override the auto-picked aspect ratio. */
+  aspectClass?: string;
 }
 
 /**
- * Renders the best available media for an event in a 16:9 frame.
+ * Renders the best available media for an event.
+ * Auto-picks aspect: video → 9:16, image/slideshow → 4:5.
  * Priority: uploaded video > slideshow > static image.
  */
 const EventMedia = ({
@@ -22,6 +25,7 @@ const EventMedia = ({
   title,
   className = "",
   autoplayInView = false,
+  aspectClass,
 }: EventMediaProps) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -45,9 +49,11 @@ const EventMedia = ({
   }, [inView]);
 
   const frames = slideshowData?.frames || [];
+  const isVideo = !!videoFile;
+  const aspect = aspectClass ?? (isVideo ? "aspect-[9/16]" : "aspect-[4/5]");
 
   return (
-    <div ref={wrapperRef} className={`relative aspect-video w-full overflow-hidden bg-muted ${className}`}>
+    <div ref={wrapperRef} className={`relative ${aspect} w-full overflow-hidden bg-muted ${className}`}>
       {videoFile ? (
         <video
           ref={videoRef}

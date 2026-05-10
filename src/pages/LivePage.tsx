@@ -1,6 +1,6 @@
 import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, VolumeX } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
@@ -38,9 +38,10 @@ const LivePage = () => {
   const [pausedVideos, setPausedVideos] = useState<Set<string>>(new Set());
   const [commentingVideo, setCommentingVideo] = useState<string | null>(null);
   const [commentText, setCommentText] = useState("");
+  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const tapCountRef = useRef<Record<string, { count: number; timer: ReturnType<typeof setTimeout> | null }>>({});
 
-  const { data: videos = [] } = useQuery({
+  const { data: standaloneVideos = [] } = useQuery({
     queryKey: ["videos"],
     queryFn: async () => {
       const { data } = await supabase
@@ -51,6 +52,37 @@ const LivePage = () => {
       return (data || []) as unknown as VideoItem[];
     },
   });
+
+  // Also pull event videos so anything posted from "Create Post → Event" with a
+  // video file shows up in Event Highlights.
+  const { data: eventVideos = [] } = useQuery({
+    queryKey: ["event-videos-clips"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("events")
+        .select("id,title,description,video_file,user_id,created_at")
+        .not("video_file", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      return (data || []).map((e: any) => ({
+        id: `event-${e.id}`,
+        title: e.title,
+        description: e.description,
+        video_url: e.video_file,
+        video_type: "event",
+        user_id: e.user_id,
+        created_at: e.created_at,
+      })) as VideoItem[];
+    },
+  });
+
+  const videos = useMemo(
+    () =>
+      [...eventVideos, ...standaloneVideos].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      ),
+    [eventVideos, standaloneVideos]
+  );
 
   const userIds = [...new Set(videos.map((v) => v.user_id))];
   const { data: profiles = {} } = useQuery({
@@ -84,6 +116,24 @@ const LivePage = () => {
     items.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [videos]);
+
+  // Independent playback: only the active, non-paused video plays. All others
+  // are paused AND rewound so coming back doesn't resume mid-clip.
+  useEffect(() => {
+    videos.forEach((v, i) => {
+      const el = videoRefs.current[v.id];
+      if (!el) return;
+      const shouldPlay = i === currentIndex && !pausedVideos.has(v.id);
+      if (shouldPlay) {
+        el.play().catch(() => {});
+      } else {
+        el.pause();
+        if (i !== currentIndex) {
+          try { el.currentTime = 0; } catch {}
+        }
+      }
+    });
+  }, [currentIndex, videos, pausedVideos]);
 
   // Handle tap gestures: 1 tap = pause/play, 2 taps = like, 3 taps = mute/unmute
   const handleTap = useCallback((videoId: string) => {
@@ -154,7 +204,7 @@ const LivePage = () => {
           <ArrowLeft className="h-5 w-5 text-white" />
         </button>
         <h1 className="font-display text-lg font-bold text-white animate-pulse">
-          <span className="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">Live & Clips</span>
+          <span className="bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 bg-clip-text text-transparent">Event Highlights</span>
         </h1>
         <button onClick={() => navigate("/post")} className="rounded-full bg-white/20 p-1.5 backdrop-blur-sm">
           <Plus className="h-5 w-5 text-white" />
@@ -197,15 +247,18 @@ const LivePage = () => {
               style={{ height: "100dvh" }}
               onClick={() => handleTap(video.id)}
             >
-              {/* Direct upload only — YouTube removed */}
-              <video
-                src={video.video_url}
-                className="absolute inset-0 h-full w-full object-cover"
-                autoPlay={isActive && !isPaused}
-                loop
-                playsInline
-                muted={isMuted}
-              />
+              {/* 9:16 vertical frame, centered. Only the active clip plays. */}
+              <div className="absolute inset-0 flex items-center justify-center">
+                <video
+                  ref={(el) => { videoRefs.current[video.id] = el; }}
+                  src={video.video_url}
+                  className="h-full w-full max-w-[calc(100dvh*9/16)] object-cover aspect-[9/16] bg-black"
+                  loop
+                  playsInline
+                  muted={isMuted}
+                  preload="metadata"
+                />
+              </div>
 
               {/* Mute/Paused indicator */}
               {isMuted && isActive && (
