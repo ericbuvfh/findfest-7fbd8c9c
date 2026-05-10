@@ -1,6 +1,6 @@
 import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, VolumeX } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
@@ -76,8 +76,12 @@ const LivePage = () => {
     },
   });
 
-  const videos = [...eventVideos, ...standaloneVideos].sort(
-    (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  const videos = useMemo(
+    () =>
+      [...eventVideos, ...standaloneVideos].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      ),
+    [eventVideos, standaloneVideos]
   );
 
   const userIds = [...new Set(videos.map((v) => v.user_id))];
