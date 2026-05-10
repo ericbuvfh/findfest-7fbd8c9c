@@ -10,6 +10,7 @@ import { categories } from "@/data/events";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { compressImage } from "@/lib/compress";
 
 type PostType = "choose" | "event" | "video";
 type Step = "intro" | "terms" | "form" | "preview" | "review" | "done";
@@ -430,9 +431,10 @@ const PostEvent = () => {
                 try {
                   let imageUrl = "";
                   if (form.photo) {
-                    const ext = form.photo.name.split(".").pop();
+                    const compressed = await compressImage(form.photo, { maxDim: 1280, quality: 0.82 });
+                    const ext = compressed.name.split(".").pop() || "webp";
                     const path = `${user.id}/${Date.now()}.${ext}`;
-                    const { error: uploadError } = await supabase.storage.from("event-images").upload(path, form.photo);
+                    const { error: uploadError } = await supabase.storage.from("event-images").upload(path, compressed);
                     if (!uploadError) {
                       const { data: urlData } = supabase.storage.from("event-images").getPublicUrl(path);
                       imageUrl = urlData.publicUrl;
@@ -451,8 +453,8 @@ const PostEvent = () => {
                   if (form.mediaType === "slideshow" && form.slideshowImages.length > 0) {
                     const urls: { url: string }[] = [];
                     for (let i = 0; i < form.slideshowImages.length; i++) {
-                      const f = form.slideshowImages[i];
-                      const ext = f.name.split(".").pop() || "jpg";
+                      const f = await compressImage(form.slideshowImages[i], { maxDim: 1280, quality: 0.8 });
+                      const ext = f.name.split(".").pop() || "webp";
                       const p = `${user.id}/slide-${Date.now()}-${i}.${ext}`;
                       const { error: sErr } = await supabase.storage.from("event-images").upload(p, f);
                       if (!sErr) urls.push({ url: supabase.storage.from("event-images").getPublicUrl(p).data.publicUrl });
