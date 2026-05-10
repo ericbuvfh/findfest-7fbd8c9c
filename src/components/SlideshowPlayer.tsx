@@ -32,7 +32,7 @@ const SlideshowPlayer = ({ frames, duration = 3, className = "", playing = true 
   if (frames.length === 0) return null;
 
   return (
-    <div className={`relative aspect-video w-full overflow-hidden bg-black ${className}`}>
+    <div className={`absolute inset-0 h-full w-full overflow-hidden bg-black ${className}`}>
       {frames.map((f, i) => (
         <img
           key={`${f.url}-${i}`}
