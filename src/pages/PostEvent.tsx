@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { compressImage } from "@/lib/compress";
+import { uploadWithProgress } from "@/lib/uploadWithProgress";
 
 type PostType = "choose" | "event" | "video";
 type Step = "intro" | "terms" | "form" | "preview" | "review" | "done";
@@ -26,6 +27,8 @@ const PostEvent = () => {
   const [postType, setPostType] = useState<PostType>("choose");
   const [videoForm, setVideoForm] = useState({ title: "", description: "", file: null as File | null, preview: "" });
   const [videoSubmitting, setVideoSubmitting] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [videoStage, setVideoStage] = useState<"" | "uploading" | "processing">("");
   const videoFileRef = useRef<HTMLInputElement>(null);
   const slideFileRef = useRef<HTMLInputElement>(null);
   const eventVideoRef = useRef<HTMLInputElement>(null);
@@ -34,6 +37,8 @@ const PostEvent = () => {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [eventProgress, setEventProgress] = useState(0);
+  const [eventStage, setEventStage] = useState<"" | "compressing" | "uploading" | "processing" | "saving">("");
   const [form, setForm] = useState({
     title: "", description: "", date: "", endDate: "", time: "",
     pricing: "free" as "free" | "paid", price: "", category: "",
@@ -124,23 +129,32 @@ const PostEvent = () => {
   const submitVideo = async () => {
     if (!videoForm.title.trim() || !videoForm.file) return;
     setVideoSubmitting(true);
+    setVideoStage("uploading");
+    setVideoProgress(0);
     try {
       const ext = videoForm.file.name.split(".").pop() || "mp4";
       const path = `${user.id}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("event-videos").upload(path, videoForm.file);
-      if (upErr) throw upErr;
-      const { data: urlData } = supabase.storage.from("event-videos").getPublicUrl(path);
+      const publicUrl = await uploadWithProgress({
+        bucket: "event-videos",
+        path,
+        file: videoForm.file,
+        contentType: videoForm.file.type || "video/mp4",
+        onProgress: (p) => setVideoProgress(p),
+      });
+      setVideoStage("processing");
       await supabase.from("videos" as any).insert({
         user_id: user.id, title: videoForm.title, description: videoForm.description,
-        video_url: urlData.publicUrl, video_type: "upload",
+        video_url: publicUrl, video_type: "upload",
       });
       queryClient.invalidateQueries({ queryKey: ["videos"] });
+      queryClient.invalidateQueries({ queryKey: ["highlights"] });
       navigate("/live");
     } catch (err) {
       console.error(err);
       alert("Failed to post video");
     } finally {
       setVideoSubmitting(false);
+      setVideoStage("");
     }
   };
 
@@ -210,8 +224,31 @@ const PostEvent = () => {
 
           <button onClick={submitVideo} disabled={!videoForm.title.trim() || !videoForm.file || videoSubmitting}
             className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">
-            {videoSubmitting ? "Posting..." : "Post Video"}
+            {videoSubmitting
+              ? videoStage === "uploading"
+                ? `Uploading ${videoProgress}%`
+                : videoStage === "processing"
+                ? "Processing…"
+                : "Posting…"
+              : "Post Video"}
           </button>
+          {videoSubmitting && (
+            <div className="space-y-2">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-primary transition-all"
+                  style={{ width: `${videoStage === "processing" ? 100 : videoProgress}%` }}
+                />
+              </div>
+              <p className="text-center text-[11px] text-muted-foreground">
+                {videoStage === "uploading"
+                  ? "Uploading your clip…"
+                  : videoStage === "processing"
+                  ? "Almost there — finalizing your post"
+                  : ""}
+              </p>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -431,36 +468,65 @@ const PostEvent = () => {
                 try {
                   let imageUrl = "";
                   if (form.photo) {
+                    setEventStage("compressing");
                     const compressed = await compressImage(form.photo, { maxDim: 1280, quality: 0.82 });
                     const ext = compressed.name.split(".").pop() || "webp";
                     const path = `${user.id}/${Date.now()}.${ext}`;
-                    const { error: uploadError } = await supabase.storage.from("event-images").upload(path, compressed);
-                    if (!uploadError) {
-                      const { data: urlData } = supabase.storage.from("event-images").getPublicUrl(path);
-                      imageUrl = urlData.publicUrl;
-                    }
+                    setEventStage("uploading");
+                    setEventProgress(0);
+                    try {
+                      imageUrl = await uploadWithProgress({
+                        bucket: "event-images",
+                        path,
+                        file: compressed,
+                        contentType: compressed.type || "image/webp",
+                        onProgress: (p) => setEventProgress(p),
+                      });
+                    } catch (e) { console.error(e); }
                   }
                   let videoFileUrl: string | null = null;
                   if (form.mediaType === "video" && form.videoFile) {
                     const vext = form.videoFile.name.split(".").pop() || "mp4";
                     const vpath = `${user.id}/${Date.now()}.${vext}`;
-                    const { error: vErr } = await supabase.storage.from("event-videos").upload(vpath, form.videoFile);
-                    if (!vErr) {
-                      videoFileUrl = supabase.storage.from("event-videos").getPublicUrl(vpath).data.publicUrl;
-                    }
+                    setEventStage("uploading");
+                    setEventProgress(0);
+                    try {
+                      videoFileUrl = await uploadWithProgress({
+                        bucket: "event-videos",
+                        path: vpath,
+                        file: form.videoFile,
+                        contentType: form.videoFile.type || "video/mp4",
+                        onProgress: (p) => setEventProgress(p),
+                      });
+                    } catch (e) { console.error(e); }
                   }
                   let slideshowData: { frames: { url: string }[]; duration: number } | null = null;
                   if (form.mediaType === "slideshow" && form.slideshowImages.length > 0) {
                     const urls: { url: string }[] = [];
+                    setEventStage("compressing");
                     for (let i = 0; i < form.slideshowImages.length; i++) {
                       const f = await compressImage(form.slideshowImages[i], { maxDim: 1280, quality: 0.8 });
                       const ext = f.name.split(".").pop() || "webp";
                       const p = `${user.id}/slide-${Date.now()}-${i}.${ext}`;
-                      const { error: sErr } = await supabase.storage.from("event-images").upload(p, f);
-                      if (!sErr) urls.push({ url: supabase.storage.from("event-images").getPublicUrl(p).data.publicUrl });
+                      setEventStage("uploading");
+                      try {
+                        const u = await uploadWithProgress({
+                          bucket: "event-images",
+                          path: p,
+                          file: f,
+                          contentType: f.type || "image/webp",
+                          onProgress: (pct) => {
+                            // Per-image progress mapped onto total slideshow progress.
+                            const total = form.slideshowImages.length;
+                            setEventProgress(Math.round(((i + pct / 100) / total) * 100));
+                          },
+                        });
+                        urls.push({ url: u });
+                      } catch (e) { console.error(e); }
                     }
                     if (urls.length > 0) slideshowData = { frames: urls, duration: 3 };
                   }
+                  setEventStage("saving");
                   await supabase.from("events").insert({
                     user_id: user.id, title: form.title, description: form.description,
                     image_url: imageUrl || null, date: form.date, time: form.time,
@@ -478,12 +544,34 @@ const PostEvent = () => {
                     longitude: form.longitude ? parseFloat(form.longitude) : null,
                   } as any);
                   queryClient.invalidateQueries({ queryKey: ["events"] });
+                  queryClient.invalidateQueries({ queryKey: ["highlights"] });
                   setStep("done");
                 } catch (err) {
                   console.error(err);
                   setStep("done");
-                } finally { setSubmitting(false); }
+                } finally { setSubmitting(false); setEventStage(""); }
               }} />
+              {submitting && eventStage && (
+                <div className="space-y-2">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full bg-primary transition-all"
+                      style={{
+                        width: `${
+                          eventStage === "uploading" ? eventProgress :
+                          eventStage === "compressing" ? 15 :
+                          eventStage === "saving" ? 100 : 0
+                        }%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-center text-[11px] text-muted-foreground">
+                    {eventStage === "compressing" && "Compressing media…"}
+                    {eventStage === "uploading" && `Uploading ${eventProgress}%`}
+                    {eventStage === "saving" && "Publishing your event…"}
+                  </p>
+                </div>
+              )}
             </motion.div>
           )}
 

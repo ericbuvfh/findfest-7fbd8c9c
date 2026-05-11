@@ -8,16 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
-
-interface VideoItem {
-  id: string;
-  title: string;
-  video_url: string;
-  video_type: string;
-  user_id: string;
-  description?: string;
-  created_at: string;
-}
+import { useHighlights, type HighlightItem } from "@/hooks/useHighlights";
+import SmartVideo from "@/components/SmartVideo";
 
 interface VideoProfile {
   full_name: string | null;
@@ -41,47 +33,11 @@ const LivePage = () => {
   const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
   const tapCountRef = useRef<Record<string, { count: number; timer: ReturnType<typeof setTimeout> | null }>>({});
 
-  const { data: standaloneVideos = [] } = useQuery({
-    queryKey: ["videos"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("videos" as any)
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(50);
-      return (data || []) as unknown as VideoItem[];
-    },
-  });
-
-  // Also pull event videos so anything posted from "Create Post → Event" with a
-  // video file shows up in Event Highlights.
-  const { data: eventVideos = [] } = useQuery({
-    queryKey: ["event-videos-clips"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("events")
-        .select("id,title,description,video_file,user_id,created_at")
-        .not("video_file", "is", null)
-        .order("created_at", { ascending: false })
-        .limit(50);
-      return (data || []).map((e: any) => ({
-        id: `event-${e.id}`,
-        title: e.title,
-        description: e.description,
-        video_url: e.video_file,
-        video_type: "event",
-        user_id: e.user_id,
-        created_at: e.created_at,
-      })) as VideoItem[];
-    },
-  });
-
-  const videos = useMemo(
-    () =>
-      [...eventVideos, ...standaloneVideos].sort(
-        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      ),
-    [eventVideos, standaloneVideos]
+  // Unified highlights feed (videos + event videos + slideshow-derived).
+  const { data: pages, fetchNextPage, hasNextPage, isFetchingNextPage } = useHighlights();
+  const videos = useMemo<HighlightItem[]>(
+    () => (pages?.pages || []).flatMap((p) => p.items),
+    [pages]
   );
 
   const userIds = [...new Set(videos.map((v) => v.user_id))];
@@ -107,6 +63,10 @@ const LivePage = () => {
           if (entry.isIntersecting) {
             const idx = Number(entry.target.getAttribute("data-index"));
             if (!isNaN(idx)) setCurrentIndex(idx);
+            // Infinite-scroll: when we reach the last few items, fetch more.
+            if (!isNaN(idx) && idx >= videos.length - 2 && hasNextPage && !isFetchingNextPage) {
+              fetchNextPage();
+            }
           }
         });
       },
@@ -115,7 +75,7 @@ const LivePage = () => {
     const items = container.querySelectorAll("[data-index]");
     items.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
-  }, [videos]);
+  }, [videos, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   // Independent playback: only the active, non-paused video plays. All others
   // are paused AND rewound so coming back doesn't resume mid-clip.
@@ -180,7 +140,7 @@ const LivePage = () => {
     toggleFav.mutate({ eventId: videoId, type: "saved" });
   };
 
-  const handleShare = async (video: VideoItem) => {
+  const handleShare = async (video: HighlightItem) => {
     const url = video.video_url;
     if (navigator.share) {
       try { await navigator.share({ title: video.title, url }); } catch {}
@@ -249,10 +209,10 @@ const LivePage = () => {
             >
               {/* 9:16 vertical frame, centered. Only the active clip plays. */}
               <div className="absolute inset-0 flex items-center justify-center">
-                <video
+                <SmartVideo
                   ref={(el) => { videoRefs.current[video.id] = el; }}
                   src={video.video_url}
-                  className="h-full w-full max-w-[calc(100dvh*9/16)] object-cover aspect-[9/16] bg-black"
+                  wrapperClassName="h-full w-full max-w-[calc(100dvh*9/16)] aspect-[9/16]"
                   loop
                   playsInline
                   muted={isMuted}
