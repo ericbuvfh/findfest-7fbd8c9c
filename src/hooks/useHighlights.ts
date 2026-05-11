@@ -4,6 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 export interface HighlightItem {
   id: string;
   source: "video" | "event" | "slideshow";
+  /** Raw UUID of the underlying row in `videos` or `events` — used for likes/comments/reposts. */
+  target_id: string;
+  /** Whether the like/comment row should reference an event or a video. */
+  target_kind: "event" | "video";
   title: string;
   description?: string | null;
   video_url: string;
@@ -51,6 +55,8 @@ export function useHighlights() {
         items.push({
           id: `video-${v.id}`,
           source: "video",
+          target_id: v.id,
+          target_kind: "video",
           title: v.title,
           description: v.description,
           video_url: v.video_url,
@@ -64,6 +70,8 @@ export function useHighlights() {
           items.push({
             id: `event-${e.id}`,
             source: "event",
+            target_id: e.id,
+            target_kind: "event",
             title: e.title,
             description: e.description,
             video_url: e.video_file,
@@ -75,6 +83,8 @@ export function useHighlights() {
           items.push({
             id: `slide-${e.id}`,
             source: "slideshow",
+            target_id: e.id,
+            target_kind: "event",
             title: e.title,
             description: e.description,
             // Slideshow plays as a still image clip in the feed.

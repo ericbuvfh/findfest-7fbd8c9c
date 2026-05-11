@@ -1,11 +1,13 @@
-import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, VolumeX } from "lucide-react";
+import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, VolumeX, Repeat2, UserPlus, UserCheck, Send } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
+import { useMyLikes, useToggleLike } from "@/hooks/useLikes";
+import { useFollowing, useToggleFollow, useComments, useAddComment, useMyReposts, useToggleRepost } from "@/hooks/useSocial";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { useHighlights, type HighlightItem } from "@/hooks/useHighlights";
@@ -15,6 +17,7 @@ interface VideoProfile {
   full_name: string | null;
   username: string | null;
   avatar_url: string | null;
+  is_verified?: boolean | null;
 }
 
 const LivePage = () => {
@@ -23,7 +26,13 @@ const LivePage = () => {
   const { toast } = useToast();
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
-  const queryClient = useQueryClient();
+  const { data: myLikes } = useMyLikes();
+  const toggleLike = useToggleLike();
+  const { data: following } = useFollowing();
+  const toggleFollow = useToggleFollow();
+  const { data: myReposts } = useMyReposts();
+  const toggleRepost = useToggleRepost();
+  const addComment = useAddComment();
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mutedVideos, setMutedVideos] = useState<Set<string>>(new Set());
@@ -45,7 +54,7 @@ const LivePage = () => {
     queryKey: ["video-profiles", userIds],
     queryFn: async () => {
       if (userIds.length === 0) return {};
-      const { data } = await supabase.from("profiles").select("id, full_name, username, avatar_url").in("id", userIds);
+      const { data } = await supabase.from("profiles").select("id, full_name, username, avatar_url, is_verified").in("id", userIds);
       const map: Record<string, VideoProfile> = {};
       (data || []).forEach((p: any) => { map[p.id] = p; });
       return map;
@@ -130,14 +139,26 @@ const LivePage = () => {
     }, 300);
   }, [user, navigate, toggleFav, toast, mutedVideos]);
 
-  const handleLike = (videoId: string) => {
+  const handleLike = (targetId: string) => {
     if (!user) { navigate("/auth"); return; }
-    toggleFav.mutate({ eventId: videoId, type: "liked" });
+    toggleLike.mutate(targetId);
   };
 
-  const handleSave = (videoId: string) => {
+  const handleSave = (eventId: string) => {
     if (!user) { navigate("/auth"); return; }
-    toggleFav.mutate({ eventId: videoId, type: "saved" });
+    toggleFav.mutate({ eventId, type: "saved" });
+  };
+
+  const handleRepost = (item: HighlightItem) => {
+    if (!user) { navigate("/auth"); return; }
+    toggleRepost.mutate({ targetId: item.target_id, targetKind: item.target_kind });
+    toast({ title: myReposts?.has(item.target_id) ? "Repost removed" : "Reposted!" });
+  };
+
+  const handleFollow = (targetUserId: string) => {
+    if (!user) { navigate("/auth"); return; }
+    if (targetUserId === user.id) return;
+    toggleFollow.mutate(targetUserId);
   };
 
   const handleShare = async (video: HighlightItem) => {
@@ -150,10 +171,16 @@ const LivePage = () => {
     }
   };
 
-  const handleComment = async (_videoId: string) => {
-    // Comments disabled
-    setCommentText("");
-    setCommentingVideo(null);
+  const handleSendComment = async (item: HighlightItem) => {
+    if (!user) { navigate("/auth"); return; }
+    if (!commentText.trim()) return;
+    try {
+      await addComment.mutateAsync({ targetId: item.target_id, targetKind: item.target_kind, content: commentText.trim() });
+      setCommentText("");
+      toast({ title: "Comment posted!" });
+    } catch {
+      toast({ title: "Could not post comment", variant: "destructive" });
+    }
   };
 
   return (
@@ -190,14 +217,16 @@ const LivePage = () => {
         )}
 
         {videos.map((video, index) => {
-          const isLiked = favorites.some((f) => f.event_id === video.id && f.type === "liked");
-          const isSaved = favorites.some((f) => f.event_id === video.id && f.type === "saved");
+          const isLiked = !!myLikes?.has(video.target_id);
+          const isSaved = favorites.some((f) => f.event_id === video.target_id && f.type === "saved");
+          const isReposted = !!myReposts?.has(video.target_id);
+          const isFollowing = !!following?.has(video.user_id);
+          const isOwn = user?.id === video.user_id;
           const profile = (profiles as Record<string, VideoProfile>)[video.user_id];
           const displayName = profile?.full_name || profile?.username || "User";
           const avatarUrl = profile?.avatar_url;
           const isActive = index === currentIndex;
           const isMuted = mutedVideos.has(video.id);
-          const isPaused = pausedVideos.has(video.id);
 
           return (
             <div
@@ -230,17 +259,31 @@ const LivePage = () => {
 
               {/* Right side action buttons */}
               <div className="absolute bottom-28 right-3 flex flex-col items-center gap-5 z-10" onClick={(e) => e.stopPropagation()}>
-                {/* Profile pic */}
-                <button onClick={() => navigate("/profile")} className="mb-2">
-                  <Avatar className="h-12 w-12 ring-2 ring-white">
-                    {avatarUrl && <AvatarImage src={avatarUrl} />}
-                    <AvatarFallback className="bg-white/20 text-white text-sm font-bold">
-                      {displayName[0]?.toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                </button>
+                {/* Profile pic + follow button */}
+                <div className="relative mb-2">
+                  <button onClick={() => navigate("/profile")}>
+                    <Avatar className="h-12 w-12 ring-2 ring-white">
+                      {avatarUrl && <AvatarImage src={avatarUrl} />}
+                      <AvatarFallback className="bg-white/20 text-white text-sm font-bold">
+                        {displayName[0]?.toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                  {!isOwn && (
+                    <button
+                      onClick={() => handleFollow(video.user_id)}
+                      className={`absolute -bottom-2 left-1/2 -translate-x-1/2 flex h-6 w-6 items-center justify-center rounded-full shadow-lg transition-all ${isFollowing ? "bg-white" : "bg-primary"}`}
+                      aria-label={isFollowing ? "Unfollow" : "Follow"}
+                    >
+                      {isFollowing
+                        ? <UserCheck className="h-3.5 w-3.5 text-primary" />
+                        : <UserPlus className="h-3.5 w-3.5 text-white" />
+                      }
+                    </button>
+                  )}
+                </div>
 
-                <button onClick={() => handleLike(video.id)} className="flex flex-col items-center gap-1">
+                <button onClick={() => handleLike(video.target_id)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
                     <Heart className={`h-6 w-6 transition-all ${isLiked ? "fill-red-500 text-red-500 scale-110" : "text-white"}`} />
                   </div>
@@ -250,12 +293,17 @@ const LivePage = () => {
                     <MessageCircle className="h-6 w-6 text-white" />
                   </div>
                 </button>
+                <button onClick={() => handleRepost(video)} className="flex flex-col items-center gap-1">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
+                    <Repeat2 className={`h-6 w-6 transition-all ${isReposted ? "text-green-400" : "text-white"}`} />
+                  </div>
+                </button>
                 <button onClick={() => handleShare(video)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
                     <Share2 className="h-6 w-6 text-white" />
                   </div>
                 </button>
-                <button onClick={() => handleSave(video.id)} className="flex flex-col items-center gap-1">
+                <button onClick={() => handleSave(video.target_id)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
                     <Bookmark className={`h-6 w-6 transition-all ${isSaved ? "fill-primary text-primary" : "text-white"}`} />
                   </div>
@@ -273,7 +321,7 @@ const LivePage = () => {
                   </Avatar>
                   <div className="flex items-center gap-1">
                     <span className="text-sm font-bold text-white drop-shadow-lg">@{profile?.username || displayName}</span>
-                    <VerifiedBadge className="h-4 w-4" />
+                    <VerifiedBadge className="h-4 w-4" show={!!profile?.is_verified} />
                   </div>
                 </div>
                 <p className="text-sm font-semibold text-white drop-shadow-lg">{video.title}</p>
@@ -285,18 +333,19 @@ const LivePage = () => {
               {/* Comment input overlay */}
               {commentingVideo === video.id && (
                 <div className="absolute bottom-0 left-0 right-0 z-30 bg-black/80 backdrop-blur-md p-4 safe-area-bottom" onClick={(e) => e.stopPropagation()}>
-                  <div className="flex items-center gap-2">
+                  <CommentsPanel item={video} commentText={commentText} setCommentText={setCommentText} onSend={() => handleSendComment(video)} />
+                  <div className="flex items-center gap-2 mt-3">
                     <input
                       type="text"
                       placeholder="Add a comment..."
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleComment(video.id)}
+                      onKeyDown={(e) => e.key === "Enter" && handleSendComment(video)}
                       className="flex-1 rounded-full bg-white/10 px-4 py-2.5 text-sm text-white placeholder:text-white/40 outline-none focus:ring-2 focus:ring-primary/50"
                       autoFocus
                     />
-                    <button onClick={() => handleComment(video.id)} className="rounded-full bg-primary p-2.5">
-                      <MessageCircle className="h-4 w-4 text-primary-foreground" />
+                    <button onClick={() => handleSendComment(video)} className="rounded-full bg-primary p-2.5" disabled={!commentText.trim()}>
+                      <Send className="h-4 w-4 text-primary-foreground" />
                     </button>
                   </div>
                 </div>
@@ -308,5 +357,50 @@ const LivePage = () => {
     </div>
   );
 };
+
+/** Lightweight comment list rendered inside the snap overlay. */
+function CommentsPanel({ item, commentText, setCommentText, onSend }: {
+  item: HighlightItem;
+  commentText: string;
+  setCommentText: (s: string) => void;
+  onSend: () => void;
+}) {
+  const { data: comments = [] } = useComments(item.target_id, item.target_kind);
+  const userIds = useMemo(() => [...new Set((comments as any[]).map((c) => c.user_id))], [comments]);
+  const { data: cProfiles = {} } = useQuery({
+    queryKey: ["comment-profiles", userIds],
+    queryFn: async () => {
+      if (userIds.length === 0) return {} as Record<string, any>;
+      const { data } = await supabase.from("profiles").select("id, username, full_name, avatar_url").in("id", userIds);
+      const map: Record<string, any> = {};
+      (data || []).forEach((p: any) => { map[p.id] = p; });
+      return map;
+    },
+    enabled: userIds.length > 0,
+  });
+  return (
+    <div className="max-h-48 overflow-y-auto space-y-2 pr-1">
+      <p className="text-[11px] uppercase tracking-wider text-white/60 font-semibold">
+        {(comments as any[]).length} comments
+      </p>
+      {(comments as any[]).length === 0 && (
+        <p className="text-xs text-white/50">Be the first to comment.</p>
+      )}
+      {(comments as any[]).map((c) => {
+        const p = (cProfiles as any)[c.user_id];
+        const name = p?.username || p?.full_name || "user";
+        return (
+          <div key={c.id} className="flex items-start gap-2">
+            <Avatar className="h-6 w-6">
+              {p?.avatar_url && <AvatarImage src={p.avatar_url} />}
+              <AvatarFallback className="bg-white/20 text-white text-[10px]">{name[0]?.toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <div className="text-xs text-white"><span className="font-bold mr-1">@{name}</span>{c.content}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 export default LivePage;
