@@ -209,10 +209,10 @@ const LivePage = () => {
             >
               {/* 9:16 vertical frame, centered. Only the active clip plays. */}
               <div className="absolute inset-0 flex items-center justify-center">
-                <video
+                <SmartVideo
                   ref={(el) => { videoRefs.current[video.id] = el; }}
                   src={video.video_url}
-                  className="h-full w-full max-w-[calc(100dvh*9/16)] object-cover aspect-[9/16] bg-black"
+                  wrapperClassName="h-full w-full max-w-[calc(100dvh*9/16)] aspect-[9/16]"
                   loop
                   playsInline
                   muted={isMuted}
