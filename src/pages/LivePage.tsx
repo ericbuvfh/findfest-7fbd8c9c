@@ -1,11 +1,13 @@
-import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, VolumeX } from "lucide-react";
+import { ArrowLeft, Heart, MessageCircle, Share2, Bookmark, Plus, VolumeX, Repeat2, UserPlus, UserCheck, Send } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
+import { useMyLikes, useToggleLike } from "@/hooks/useLikes";
+import { useFollowing, useToggleFollow, useComments, useAddComment, useMyReposts, useToggleRepost } from "@/hooks/useSocial";
 import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { useHighlights, type HighlightItem } from "@/hooks/useHighlights";
@@ -15,6 +17,7 @@ interface VideoProfile {
   full_name: string | null;
   username: string | null;
   avatar_url: string | null;
+  is_verified?: boolean | null;
 }
 
 const LivePage = () => {
@@ -23,7 +26,13 @@ const LivePage = () => {
   const { toast } = useToast();
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
-  const queryClient = useQueryClient();
+  const { data: myLikes } = useMyLikes();
+  const toggleLike = useToggleLike();
+  const { data: following } = useFollowing();
+  const toggleFollow = useToggleFollow();
+  const { data: myReposts } = useMyReposts();
+  const toggleRepost = useToggleRepost();
+  const addComment = useAddComment();
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [mutedVideos, setMutedVideos] = useState<Set<string>>(new Set());
@@ -45,7 +54,7 @@ const LivePage = () => {
     queryKey: ["video-profiles", userIds],
     queryFn: async () => {
       if (userIds.length === 0) return {};
-      const { data } = await supabase.from("profiles").select("id, full_name, username, avatar_url").in("id", userIds);
+      const { data } = await supabase.from("profiles").select("id, full_name, username, avatar_url, is_verified").in("id", userIds);
       const map: Record<string, VideoProfile> = {};
       (data || []).forEach((p: any) => { map[p.id] = p; });
       return map;
@@ -130,14 +139,26 @@ const LivePage = () => {
     }, 300);
   }, [user, navigate, toggleFav, toast, mutedVideos]);
 
-  const handleLike = (videoId: string) => {
+  const handleLike = (targetId: string) => {
     if (!user) { navigate("/auth"); return; }
-    toggleFav.mutate({ eventId: videoId, type: "liked" });
+    toggleLike.mutate(targetId);
   };
 
-  const handleSave = (videoId: string) => {
+  const handleSave = (eventId: string) => {
     if (!user) { navigate("/auth"); return; }
-    toggleFav.mutate({ eventId: videoId, type: "saved" });
+    toggleFav.mutate({ eventId, type: "saved" });
+  };
+
+  const handleRepost = (item: HighlightItem) => {
+    if (!user) { navigate("/auth"); return; }
+    toggleRepost.mutate({ targetId: item.target_id, targetKind: item.target_kind });
+    toast({ title: myReposts?.has(item.target_id) ? "Repost removed" : "Reposted!" });
+  };
+
+  const handleFollow = (targetUserId: string) => {
+    if (!user) { navigate("/auth"); return; }
+    if (targetUserId === user.id) return;
+    toggleFollow.mutate(targetUserId);
   };
 
   const handleShare = async (video: HighlightItem) => {
@@ -150,10 +171,16 @@ const LivePage = () => {
     }
   };
 
-  const handleComment = async (_videoId: string) => {
-    // Comments disabled
-    setCommentText("");
-    setCommentingVideo(null);
+  const handleSendComment = async (item: HighlightItem) => {
+    if (!user) { navigate("/auth"); return; }
+    if (!commentText.trim()) return;
+    try {
+      await addComment.mutateAsync({ targetId: item.target_id, targetKind: item.target_kind, content: commentText.trim() });
+      setCommentText("");
+      toast({ title: "Comment posted!" });
+    } catch {
+      toast({ title: "Could not post comment", variant: "destructive" });
+    }
   };
 
   return (
