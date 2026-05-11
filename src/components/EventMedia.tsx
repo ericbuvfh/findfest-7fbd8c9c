@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import SlideshowPlayer from "./SlideshowPlayer";
+import SmartVideo from "./SmartVideo";
 
 interface EventMediaProps {
   videoFile?: string | null;
@@ -55,10 +56,10 @@ const EventMedia = ({
   return (
     <div ref={wrapperRef} className={`relative ${aspect} w-full overflow-hidden bg-muted ${className}`}>
       {videoFile ? (
-        <video
+        <SmartVideo
           ref={videoRef}
           src={videoFile}
-          className="absolute inset-0 h-full w-full object-cover"
+          wrapperClassName="absolute inset-0 h-full w-full"
           muted
           loop
           playsInline
