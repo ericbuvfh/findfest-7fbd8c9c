@@ -224,8 +224,31 @@ const PostEvent = () => {
 
           <button onClick={submitVideo} disabled={!videoForm.title.trim() || !videoForm.file || videoSubmitting}
             className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">
-            {videoSubmitting ? "Posting..." : "Post Video"}
+            {videoSubmitting
+              ? videoStage === "uploading"
+                ? `Uploading ${videoProgress}%`
+                : videoStage === "processing"
+                ? "Processing…"
+                : "Posting…"
+              : "Post Video"}
           </button>
+          {videoSubmitting && (
+            <div className="space-y-2">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-primary transition-all"
+                  style={{ width: `${videoStage === "processing" ? 100 : videoProgress}%` }}
+                />
+              </div>
+              <p className="text-center text-[11px] text-muted-foreground">
+                {videoStage === "uploading"
+                  ? "Uploading your clip…"
+                  : videoStage === "processing"
+                  ? "Almost there — finalizing your post"
+                  : ""}
+              </p>
+            </div>
+          )}
         </div>
       </div>
     );
