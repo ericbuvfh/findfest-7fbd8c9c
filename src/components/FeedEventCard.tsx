@@ -20,6 +20,8 @@ interface FeedEventCardProps {
     likesCount?: number;
     ownerId?: string;
   };
+  /** When true (home feed), hide long description + duplicate location row. */
+  compactInfo?: boolean;
 }
 
 const getCountdown = (dateStr: string): string | null => {
@@ -39,7 +41,7 @@ const getCountdown = (dateStr: string): string | null => {
   } catch { return null; }
 };
 
-const FeedEventCard = ({ event }: FeedEventCardProps) => {
+const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -121,7 +123,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
             <p className="text-sm font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
             <VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} />
           </div>
-          <p className="text-[11px] text-muted-foreground">{event.category} · {event.location}</p>
+          <p className="text-[11px] text-muted-foreground">{event.category}</p>
         </div>
         {countdown && (
           <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">
@@ -181,7 +183,7 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
           {event.title}
         </h3>
 
-        {desc && (
+        {!compactInfo && desc && (
           <p className="text-[13px] text-muted-foreground leading-relaxed">
             {expanded ? desc : truncated}
             {needsTruncation && !expanded && (
@@ -194,7 +196,9 @@ const FeedEventCard = ({ event }: FeedEventCardProps) => {
 
         <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{event.date} · {event.time}</span>
-          <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{event.location}</span>
+          {!compactInfo && (
+            <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{event.location}</span>
+          )}
         </div>
 
         {/* Purpose to Attend CTA */}
