@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { compressImage } from "@/lib/compress";
+import { uploadWithProgress } from "@/lib/uploadWithProgress";
 
 type PostType = "choose" | "event" | "video";
 type Step = "intro" | "terms" | "form" | "preview" | "review" | "done";
@@ -26,6 +27,8 @@ const PostEvent = () => {
   const [postType, setPostType] = useState<PostType>("choose");
   const [videoForm, setVideoForm] = useState({ title: "", description: "", file: null as File | null, preview: "" });
   const [videoSubmitting, setVideoSubmitting] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [videoStage, setVideoStage] = useState<"" | "uploading" | "processing">("");
   const videoFileRef = useRef<HTMLInputElement>(null);
   const slideFileRef = useRef<HTMLInputElement>(null);
   const eventVideoRef = useRef<HTMLInputElement>(null);
@@ -34,6 +37,8 @@ const PostEvent = () => {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [eventProgress, setEventProgress] = useState(0);
+  const [eventStage, setEventStage] = useState<"" | "compressing" | "uploading" | "processing" | "saving">("");
   const [form, setForm] = useState({
     title: "", description: "", date: "", endDate: "", time: "",
     pricing: "free" as "free" | "paid", price: "", category: "",
@@ -124,23 +129,32 @@ const PostEvent = () => {
   const submitVideo = async () => {
     if (!videoForm.title.trim() || !videoForm.file) return;
     setVideoSubmitting(true);
+    setVideoStage("uploading");
+    setVideoProgress(0);
     try {
       const ext = videoForm.file.name.split(".").pop() || "mp4";
       const path = `${user.id}/${Date.now()}.${ext}`;
-      const { error: upErr } = await supabase.storage.from("event-videos").upload(path, videoForm.file);
-      if (upErr) throw upErr;
-      const { data: urlData } = supabase.storage.from("event-videos").getPublicUrl(path);
+      const publicUrl = await uploadWithProgress({
+        bucket: "event-videos",
+        path,
+        file: videoForm.file,
+        contentType: videoForm.file.type || "video/mp4",
+        onProgress: (p) => setVideoProgress(p),
+      });
+      setVideoStage("processing");
       await supabase.from("videos" as any).insert({
         user_id: user.id, title: videoForm.title, description: videoForm.description,
-        video_url: urlData.publicUrl, video_type: "upload",
+        video_url: publicUrl, video_type: "upload",
       });
       queryClient.invalidateQueries({ queryKey: ["videos"] });
+      queryClient.invalidateQueries({ queryKey: ["highlights"] });
       navigate("/live");
     } catch (err) {
       console.error(err);
       alert("Failed to post video");
     } finally {
       setVideoSubmitting(false);
+      setVideoStage("");
     }
   };
 
