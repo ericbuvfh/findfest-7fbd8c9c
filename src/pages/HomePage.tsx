@@ -277,18 +277,23 @@ const HomePage = () => {
               <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
             </div>
             <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
-              {featuredEvents.map((event) => (
+              {featuredEvents.map((event, i) => (
                 <div key={event.id} className="w-64 flex-shrink-0" onClick={() => navigate(`/event/${event.id}`)}>
                   <div className="group relative cursor-pointer overflow-hidden rounded-2xl shadow-md">
-                    <img src={event.image} alt={event.title} className="h-36 w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+                    <img src={event.image} alt={event.title} className="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    {/* Strong bottom gradient for legibility */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+                    {/* Big visible rank number top-left */}
+                    <span className="absolute left-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-lg ring-2 ring-white/40">
+                      {i + 1}
+                    </span>
+                    <div className="absolute left-2 top-2 ml-11 flex items-center gap-1 rounded-full bg-black/40 px-2 py-1 backdrop-blur-sm">
+                      <Sparkles className="h-3 w-3 text-primary" />
+                      <span className="text-[9px] font-semibold uppercase tracking-wider text-white">Featured</span>
+                    </div>
                     <div className="absolute bottom-0 left-0 right-0 p-3">
-                      <div className="mb-0.5 flex items-center gap-1">
-                        <Sparkles className="h-3 w-3 text-primary" />
-                        <span className="text-[9px] font-semibold uppercase tracking-wider text-primary">Featured</span>
-                      </div>
-                      <h3 className="font-display text-sm font-bold text-white leading-tight">{event.title}</h3>
-                      <p className="mt-0.5 text-[10px] text-white/70">{event.date} · {event.location}</p>
+                      <h3 className="font-display text-base font-extrabold text-white leading-snug drop-shadow-md line-clamp-2">{event.title}</h3>
+                      <p className="mt-1 text-[11px] font-medium text-white/85 drop-shadow">{event.date}</p>
                     </div>
                   </div>
                 </div>
@@ -383,7 +388,7 @@ const HomePage = () => {
           <div className="space-y-4">
             {visibleUpcoming.map((event, i) => (
               <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
-                <FeedEventCard event={event} />
+                <FeedEventCard event={event} compactInfo />
               </motion.div>
             ))}
           </div>
