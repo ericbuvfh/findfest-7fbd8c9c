@@ -14,7 +14,7 @@ import { compressImage } from "@/lib/compress";
 import { uploadWithProgress } from "@/lib/uploadWithProgress";
 
 type PostType = "choose" | "event" | "video";
-type Step = "intro" | "terms" | "form" | "preview" | "review" | "done";
+type Step = "intro" | "terms" | "media" | "details" | "mandatory" | "extras" | "preview" | "review" | "done";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
@@ -63,6 +63,8 @@ const PostEvent = () => {
     latitude: "",
     longitude: "",
   });
+
+  const [linkType, setLinkType] = useState<"" | "ticket" | "whatsapp" | "promo">("");
 
   if (!user) {
     return (
@@ -166,7 +168,13 @@ const PostEvent = () => {
     }
   };
 
-  const isFormValid = form.title.trim() && form.description.trim() && form.date && form.time && form.category && form.location.trim() && form.name.trim() && form.email.trim();
+  const hasMedia =
+    (form.mediaType === "photo" && !!form.photo) ||
+    (form.mediaType === "video" && !!form.videoFile) ||
+    (form.mediaType === "slideshow" && form.slideshowImages.length >= 2);
+  const detailsValid = !!form.title.trim() && !!form.description.trim();
+  const mandatoryValid = !!form.date && !!form.time && !!form.category && !!form.location.trim() && !!form.name.trim() && !!form.phone.trim() && !!form.email.trim() && (form.pricing === "free" || !!form.price.trim());
+  const isFormValid = hasMedia && detailsValid && mandatoryValid;
   const slideIn = { initial: { opacity: 0, x: 30 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -30 }, transition: { duration: 0.25 } };
 
   // Post type chooser
