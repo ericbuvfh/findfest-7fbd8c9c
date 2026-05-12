@@ -597,7 +597,7 @@ const PostEvent = () => {
                   }
                   setEventStage("saving");
                   await supabase.from("events").insert({
-                    user_id: user.id, title: form.title, description: form.description,
+                    user_id: user.id, title: form.title.toUpperCase(), description: form.description,
                     image_url: imageUrl || null, date: form.date, time: form.time,
                     end_date: form.endDate || null,
                     location: form.location, category: form.category,
