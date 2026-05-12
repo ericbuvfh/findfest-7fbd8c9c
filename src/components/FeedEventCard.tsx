@@ -1,12 +1,13 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Share2, Bookmark, Heart, Sparkles } from "lucide-react";
+import { MapPin, Calendar, Share2, Bookmark, Heart, Sparkles, MessageCircle, Repeat2 } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import EventMedia from "@/components/EventMedia";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
 import { useMyLikes, useToggleLike } from "@/hooks/useLikes";
+import { useToggleRepost, useMyReposts } from "@/hooks/useSocial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { Event } from "@/data/events";
@@ -49,18 +50,31 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const toggleFav = useToggleFavorite();
   const { data: myLikes } = useMyLikes();
   const toggleLike = useToggleLike();
-  const [expanded, setExpanded] = useState(false);
+  const { data: myReposts } = useMyReposts();
+  const toggleRepost = useToggleRepost();
   const [attending, setAttending] = useState(false);
+  const [counts, setCounts] = useState<{ comments: number; reposts: number }>({ comments: 0, reposts: 0 });
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const [c, r] = await Promise.all([
+        supabase.from("comments" as any).select("id", { count: "exact", head: true }).eq("target_id", event.id).eq("target_kind", "event"),
+        supabase.from("reposts" as any).select("id", { count: "exact", head: true }).eq("target_id", event.id).eq("target_kind", "event"),
+      ]);
+      if (active) setCounts({ comments: c.count ?? 0, reposts: r.count ?? 0 });
+    })();
+    return () => { active = false; };
+  }, [event.id]);
 
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
   const isLiked = !!myLikes?.has(event.id);
+  const isReposted = !!myReposts?.has(event.id);
   const countdown = useMemo(() => getCountdown(event.date), [event.date]);
   const isFree = !event.price || event.price === "Free" || event.price === "free";
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
   const desc = (event.description || "").slice(0, 250);
-  const truncated = desc.length > 180 ? desc.slice(0, 180) : desc;
-  const needsTruncation = desc.length > 180;
 
   const handleSave = () => {
     if (!user) { navigate("/auth"); return; }
@@ -71,6 +85,13 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
     if (!user) { navigate("/auth"); return; }
     toggleLike.mutate(event.id);
   };
+
+  const handleRepost = () => {
+    if (!user) { navigate("/auth"); return; }
+    toggleRepost.mutate({ targetId: event.id, targetKind: "event" });
+  };
+
+  const handleComment = () => navigate(`/event/${event.id}#comments`);
 
   const handlePurposeToAttend = async () => {
     if (!user) { navigate("/auth"); return; }
@@ -156,9 +177,18 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
       {/* Action bar - social style with real like */}
       <div className="flex items-center justify-between px-4 pt-3 pb-1">
-        <div className="flex items-center gap-5">
-          <button onClick={handleLike} aria-label="Like" className="transition-transform active:scale-90">
+        <div className="flex items-center gap-4">
+          <button onClick={handleLike} aria-label="Like" className="flex items-center gap-1 transition-transform active:scale-90">
             <Heart className={`h-6 w-6 ${isLiked ? "fill-destructive text-destructive" : "text-foreground"}`} />
+            <span className="text-xs font-semibold text-foreground">{event.likesCount ?? 0}</span>
+          </button>
+          <button onClick={handleComment} aria-label="Comment" className="flex items-center gap-1 transition-transform active:scale-90">
+            <MessageCircle className="h-6 w-6 text-foreground" />
+            <span className="text-xs font-semibold text-foreground">{counts.comments}</span>
+          </button>
+          <button onClick={handleRepost} aria-label="Repost" className="flex items-center gap-1 transition-transform active:scale-90">
+            <Repeat2 className={`h-6 w-6 ${isReposted ? "text-accent" : "text-foreground"}`} />
+            <span className="text-xs font-semibold text-foreground">{counts.reposts}</span>
           </button>
           <button onClick={handleShare} aria-label="Share" className="transition-transform active:scale-90">
             <Share2 className="h-6 w-6 text-foreground" />
@@ -169,25 +199,25 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         </button>
       </div>
 
-      {/* Likes + going stats */}
+      {/* Going stats */}
       <div className="px-4 pt-1">
         <p className="text-sm font-semibold text-card-foreground">
-          {(event.likesCount ?? 0)} likes · {event.goingCount} going
+          {event.goingCount} going
         </p>
       </div>
 
       {/* Content */}
       <div className="px-4 pb-3 pt-1 space-y-2">
-        <h3 onClick={goToEvent} className="text-sm font-bold text-card-foreground cursor-pointer">
+        <h3 onClick={goToEvent} className="text-sm font-extrabold uppercase tracking-wide text-card-foreground cursor-pointer">
           {event.title}
         </h3>
 
-        {!compactInfo && desc && (
+        {desc && (
           <p className="text-[13px] text-muted-foreground leading-relaxed">
-            {expanded ? desc : truncated}
-            {needsTruncation && !expanded && (
-              <button onClick={() => setExpanded(true)} className="ml-1 font-semibold text-primary">
-                ...more
+            {desc}
+            {(event.description || "").length > 250 && (
+              <button onClick={goToEvent} className="ml-1 font-semibold text-primary">
+                tap image to read more
               </button>
             )}
           </p>
