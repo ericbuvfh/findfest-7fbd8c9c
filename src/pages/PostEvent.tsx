@@ -34,7 +34,15 @@ const PostEvent = () => {
   const eventVideoRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<Step>("intro");
-  const [termsAccepted, setTermsAccepted] = useState(false);
+  const TERMS_KEY = "findfest_terms_accepted_v1";
+  const [termsAccepted, setTermsAccepted] = useState<boolean>(
+    typeof window !== "undefined" && localStorage.getItem(TERMS_KEY) === "1"
+  );
+  const acceptTerms = (v: boolean) => {
+    setTermsAccepted(v);
+    if (v) localStorage.setItem(TERMS_KEY, "1");
+    else localStorage.removeItem(TERMS_KEY);
+  };
   const fileRef = useRef<HTMLInputElement>(null);
   const [submitting, setSubmitting] = useState(false);
   const [eventProgress, setEventProgress] = useState(0);
@@ -175,7 +183,7 @@ const PostEvent = () => {
             <button onClick={() => { setPostType("event"); setStep("intro"); }} className="flex flex-col items-center gap-3 rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border/30 transition-transform active:scale-95">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10"><FileText className="h-8 w-8 text-primary" /></div>
               <span className="font-display text-sm font-bold text-foreground">Event</span>
-              <span className="text-[10px] text-muted-foreground text-center">Share an upcoming event</span>
+              <span className="text-[10px] text-muted-foreground text-center">Share an upcoming event — 100% free, no payment required</span>
             </button>
             <button onClick={() => setPostType("video")} className="flex flex-col items-center gap-3 rounded-2xl bg-card p-6 shadow-sm ring-1 ring-border/30 transition-transform active:scale-95">
               <div className="flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10"><Video className="h-8 w-8 text-destructive" /></div>
@@ -261,7 +269,7 @@ const PostEvent = () => {
         <button onClick={() => {
           if (step === "intro") setPostType("choose");
           else if (step === "terms") setStep("intro");
-          else if (step === "form") setStep("terms");
+          else if (step === "form") setStep(termsAccepted ? "intro" : "terms");
           else if (step === "preview") setStep("form");
           else navigate("/");
         }}><ArrowLeft className="h-6 w-6 text-foreground" /></button>
@@ -285,7 +293,7 @@ const PostEvent = () => {
                   </div>
                 ))}
               </div>
-              <button onClick={() => setStep("terms")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg active:scale-[0.98]">Get Started</button>
+              <button onClick={() => setStep(termsAccepted ? "form" : "terms")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg active:scale-[0.98]">Get Started</button>
             </motion.div>
           )}
 
@@ -298,11 +306,12 @@ const PostEvent = () => {
                   <li>All events must be real, legitimate, and accurately described.</li>
                   <li>Misleading, fraudulent, or spam events will be removed.</li>
                   <li>Events undergo AI-powered review before publishing.</li>
-                  <li>Posting events on FindFest is free.</li>
+                  <li>Posting events on FindFest is 100% free — no money is ever charged on the home page or anywhere in the app to post.</li>
+                  <li>You only need to accept these terms once per device.</li>
                 </ul>
               </div>
               <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-card p-4 shadow-sm">
-                <input type="checkbox" checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="h-4 w-4 accent-primary" />
+                <input type="checkbox" checked={termsAccepted} onChange={(e) => acceptTerms(e.target.checked)} className="h-4 w-4 accent-primary" />
                 <span className="text-sm text-card-foreground">I agree to the Terms & Conditions</span>
               </label>
               <button disabled={!termsAccepted} onClick={() => setStep("form")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Start Creating</button>
@@ -320,12 +329,12 @@ const PostEvent = () => {
                 <textarea maxLength={MAX_DESC} rows={3} placeholder="What's your event about?" value={form.description} onChange={(e) => update("description", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Date *</label><input type="date" value={form.date} onChange={(e) => update("date", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
+                <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Date *</label><input type="date" min={new Date().toISOString().split("T")[0]} value={form.date} onChange={(e) => update("date", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
                 <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Time *</label><input type="time" value={form.time} onChange={(e) => update("time", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">End Date (optional)</label>
-                <input type="date" value={form.endDate} onChange={(e) => update("endDate", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <input type="date" min={form.date || new Date().toISOString().split("T")[0]} value={form.endDate} onChange={(e) => update("endDate", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
                 <p className="mt-1 text-[10px] text-muted-foreground">Event auto-removes 24h after this date.</p>
               </div>
               <div>
@@ -524,7 +533,7 @@ const PostEvent = () => {
                         urls.push({ url: u });
                       } catch (e) { console.error(e); }
                     }
-                    if (urls.length > 0) slideshowData = { frames: urls, duration: 3 };
+                    if (urls.length > 0) slideshowData = { frames: urls, duration: 10 };
                   }
                   setEventStage("saving");
                   await supabase.from("events").insert({

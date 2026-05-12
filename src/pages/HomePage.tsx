@@ -9,6 +9,8 @@ import StoryCircle from "@/components/StoryCircle";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
 import { useExternalEvents, useSportsEvents, useNewsArticles, ExternalEvent } from "@/hooks/useExternalData";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import { stories, categories } from "@/data/events";
 import { events as mockEvents, type Event } from "@/data/events";
 import logo from "@/assets/findfest-logo.png";
@@ -63,12 +65,30 @@ const dbToCard = (e: DbEvent): Event & {
 const HomePage = () => {
   const navigate = useNavigate();
   const { profile } = useAuth();
+  const { toast } = useToast();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
   const { data: externalEvents, isLoading: extLoading } = useExternalEvents();
   const { data: sportsEvents, isLoading: sportsLoading } = useSportsEvents();
   const { data: newsArticles } = useNewsArticles();
+
+  // Real-time toast when a new event is posted by anyone
+  useEffect(() => {
+    const channel = supabase
+      .channel(`home-new-events-${Math.random().toString(36).slice(2)}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "events" },
+        (payload: any) => {
+          const ev = payload?.new;
+          if (!ev) return;
+          toast({ title: "New event posted!", description: ev.title });
+        }
+      )
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [toast]);
 
   const isLoading = dbLoading && extLoading && sportsLoading;
 
