@@ -277,8 +277,11 @@ const PostEvent = () => {
         <button onClick={() => {
           if (step === "intro") setPostType("choose");
           else if (step === "terms") setStep("intro");
-          else if (step === "form") setStep(termsAccepted ? "intro" : "terms");
-          else if (step === "preview") setStep("form");
+          else if (step === "media") setStep(termsAccepted ? "intro" : "terms");
+          else if (step === "details") setStep("media");
+          else if (step === "mandatory") setStep("details");
+          else if (step === "extras") setStep("mandatory");
+          else if (step === "preview") setStep("extras");
           else navigate("/");
         }}><ArrowLeft className="h-6 w-6 text-foreground" /></button>
         <h1 className="font-display text-xl font-bold">Post Event</h1>
@@ -301,7 +304,7 @@ const PostEvent = () => {
                   </div>
                 ))}
               </div>
-              <button onClick={() => setStep(termsAccepted ? "form" : "terms")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg active:scale-[0.98]">Get Started</button>
+              <button onClick={() => setStep(termsAccepted ? "media" : "terms")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg active:scale-[0.98]">Get Started</button>
             </motion.div>
           )}
 
@@ -322,7 +325,7 @@ const PostEvent = () => {
                 <input type="checkbox" checked={termsAccepted} onChange={(e) => acceptTerms(e.target.checked)} className="h-4 w-4 accent-primary" />
                 <span className="text-sm text-card-foreground">I agree to the Terms & Conditions</span>
               </label>
-              <button disabled={!termsAccepted} onClick={() => setStep("form")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Start Creating</button>
+              <button disabled={!termsAccepted} onClick={() => setStep("media")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Start Creating</button>
             </motion.div>
           )}
 
