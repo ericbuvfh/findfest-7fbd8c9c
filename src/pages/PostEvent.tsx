@@ -14,7 +14,7 @@ import { compressImage } from "@/lib/compress";
 import { uploadWithProgress } from "@/lib/uploadWithProgress";
 
 type PostType = "choose" | "event" | "video";
-type Step = "intro" | "terms" | "form" | "preview" | "review" | "done";
+type Step = "intro" | "terms" | "media" | "details" | "mandatory" | "extras" | "preview" | "review" | "done";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
@@ -63,6 +63,8 @@ const PostEvent = () => {
     latitude: "",
     longitude: "",
   });
+
+  const [linkType, setLinkType] = useState<"" | "ticket" | "whatsapp" | "promo">("");
 
   if (!user) {
     return (
@@ -166,7 +168,13 @@ const PostEvent = () => {
     }
   };
 
-  const isFormValid = form.title.trim() && form.description.trim() && form.date && form.time && form.category && form.location.trim() && form.name.trim() && form.email.trim();
+  const hasMedia =
+    (form.mediaType === "photo" && !!form.photo) ||
+    (form.mediaType === "video" && !!form.videoFile) ||
+    (form.mediaType === "slideshow" && form.slideshowImages.length >= 2);
+  const detailsValid = !!form.title.trim() && !!form.description.trim();
+  const mandatoryValid = !!form.date && !!form.time && !!form.category && !!form.location.trim() && !!form.name.trim() && !!form.phone.trim() && !!form.email.trim() && (form.pricing === "free" || !!form.price.trim());
+  const isFormValid = hasMedia && detailsValid && mandatoryValid;
   const slideIn = { initial: { opacity: 0, x: 30 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -30 }, transition: { duration: 0.25 } };
 
   // Post type chooser
@@ -269,8 +277,11 @@ const PostEvent = () => {
         <button onClick={() => {
           if (step === "intro") setPostType("choose");
           else if (step === "terms") setStep("intro");
-          else if (step === "form") setStep(termsAccepted ? "intro" : "terms");
-          else if (step === "preview") setStep("form");
+          else if (step === "media") setStep(termsAccepted ? "intro" : "terms");
+          else if (step === "details") setStep("media");
+          else if (step === "mandatory") setStep("details");
+          else if (step === "extras") setStep("mandatory");
+          else if (step === "preview") setStep("extras");
           else navigate("/");
         }}><ArrowLeft className="h-6 w-6 text-foreground" /></button>
         <h1 className="font-display text-xl font-bold">Post Event</h1>
@@ -293,7 +304,7 @@ const PostEvent = () => {
                   </div>
                 ))}
               </div>
-              <button onClick={() => setStep(termsAccepted ? "form" : "terms")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg active:scale-[0.98]">Get Started</button>
+              <button onClick={() => setStep(termsAccepted ? "media" : "terms")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg active:scale-[0.98]">Get Started</button>
             </motion.div>
           )}
 
@@ -314,28 +325,118 @@ const PostEvent = () => {
                 <input type="checkbox" checked={termsAccepted} onChange={(e) => acceptTerms(e.target.checked)} className="h-4 w-4 accent-primary" />
                 <span className="text-sm text-card-foreground">I agree to the Terms & Conditions</span>
               </label>
-              <button disabled={!termsAccepted} onClick={() => setStep("form")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Start Creating</button>
+              <button disabled={!termsAccepted} onClick={() => setStep("media")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Start Creating</button>
             </motion.div>
           )}
 
-          {step === "form" && (
-            <motion.div key="form" {...slideIn} className="space-y-4">
+          {step === "media" && (
+            <motion.div key="media" {...slideIn} className="space-y-4 pt-2">
               <div>
-                <label className="mb-1 flex items-center justify-between"><span className="text-xs font-medium text-muted-foreground">Event Title *</span><span className="text-[10px] text-muted-foreground">{form.title.length}/{MAX_TITLE}</span></label>
-                <input type="text" maxLength={MAX_TITLE} placeholder="Give your event a catchy name" value={form.title} onChange={(e) => update("title", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <h2 className="font-display text-lg font-bold">Add Photo, Video or Slideshow</h2>
+                <p className="mt-1 text-xs text-muted-foreground">Pick the media that best represents your event.</p>
+              </div>
+              <div className="mb-1 grid grid-cols-3 gap-2">
+                <button onClick={() => update("mediaType", "photo")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "photo" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Photo</button>
+                <button onClick={() => update("mediaType", "video")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "video" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Video</button>
+                <button onClick={() => update("mediaType", "slideshow")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "slideshow" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Slideshow</button>
+              </div>
+              {form.mediaType === "photo" && (
+                <>
+                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
+                  {form.photoPreview ? (
+                    <div className="relative">
+                      <img src={form.photoPreview} alt="Preview" className="h-44 w-full rounded-xl object-cover" />
+                      <button onClick={() => { update("photo", null); update("photoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><XIcon className="h-3 w-3 text-destructive" /></button>
+                    </div>
+                  ) : (
+                    <button onClick={() => fileRef.current?.click()} className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
+                      <ImageIcon className="h-8 w-8 text-muted-foreground" /><span className="text-xs text-muted-foreground">Tap to upload photo</span>
+                    </button>
+                  )}
+                </>
+              )}
+              {form.mediaType === "video" && (
+                <>
+                  <input ref={eventVideoRef} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleEventVideo} className="hidden" />
+                  {form.videoPreview ? (
+                    <div className="relative">
+                      <video src={form.videoPreview} controls className="w-full aspect-video rounded-xl bg-black" />
+                      <button onClick={() => { update("videoFile", null); update("videoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><XIcon className="h-3 w-3 text-destructive" /></button>
+                    </div>
+                  ) : (
+                    <button onClick={() => eventVideoRef.current?.click()} className="flex h-44 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
+                      <Film className="h-7 w-7 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">Tap to upload video</span>
+                      <span className="text-[10px] text-muted-foreground/70">Max 5MB · 30 seconds</span>
+                    </button>
+                  )}
+                </>
+              )}
+              {form.mediaType === "slideshow" && (
+                <>
+                  <input ref={slideFileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleSlideshowImages} className="hidden" />
+                  <div className="grid grid-cols-3 gap-2">
+                    {form.slideshowPreviews.map((p, i) => (
+                      <div key={i} className="relative aspect-square">
+                        <img src={p} alt="" className="h-full w-full rounded-lg object-cover" />
+                        <button onClick={() => removeSlideshowImage(i)} className="absolute right-1 top-1 rounded-full bg-card/90 p-1"><XIcon className="h-3 w-3 text-destructive" /></button>
+                      </div>
+                    ))}
+                    {form.slideshowImages.length < 8 && (
+                      <button onClick={() => slideFileRef.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border hover:border-primary/50">
+                        <Images className="h-5 w-5 text-muted-foreground" />
+                        <span className="text-[10px] text-muted-foreground">Add</span>
+                      </button>
+                    )}
+                  </div>
+                  <p className="mt-1.5 text-[10px] text-muted-foreground">Add 2–8 photos to create a slideshow highlight.</p>
+                </>
+              )}
+              <button disabled={!hasMedia} onClick={() => setStep("details")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Next</button>
+            </motion.div>
+          )}
+
+          {step === "details" && (
+            <motion.div key="details" {...slideIn} className="space-y-4 pt-2">
+              <h2 className="font-display text-lg font-bold">Title & Description</h2>
+              <div>
+                <label className="mb-1 flex items-center justify-between"><span className="text-xs font-medium text-muted-foreground">Event Title * (will be shown in CAPITALS)</span><span className="text-[10px] text-muted-foreground">{form.title.length}/{MAX_TITLE}</span></label>
+                <input type="text" maxLength={MAX_TITLE} placeholder="GIVE YOUR EVENT A CATCHY NAME" value={form.title} onChange={(e) => update("title", e.target.value.toUpperCase())} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm uppercase outline-none focus:ring-2 focus:ring-primary/30" />
               </div>
               <div>
                 <label className="mb-1 flex items-center justify-between"><span className="text-xs font-medium text-muted-foreground">Description *</span><span className="text-[10px] text-muted-foreground">{form.description.length}/{MAX_DESC}</span></label>
-                <textarea maxLength={MAX_DESC} rows={3} placeholder="What's your event about?" value={form.description} onChange={(e) => update("description", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <textarea maxLength={MAX_DESC} rows={5} placeholder="What's your event about?" value={form.description} onChange={(e) => update("description", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
               </div>
+              <button disabled={!detailsValid} onClick={() => setStep("mandatory")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Next</button>
+            </motion.div>
+          )}
+
+          {step === "mandatory" && (
+            <motion.div key="mandatory" {...slideIn} className="space-y-4 pt-2">
+              <h2 className="font-display text-lg font-bold">Event Details</h2>
+              <p className="text-[11px] text-muted-foreground -mt-2">All fields below are required.</p>
               <div className="grid grid-cols-2 gap-3">
-                <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Date *</label><input type="date" min={new Date().toISOString().split("T")[0]} value={form.date} onChange={(e) => update("date", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
-                <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Time *</label><input type="time" value={form.time} onChange={(e) => update("time", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">Start Date *</label>
+                  <input type="date" min={new Date().toISOString().split("T")[0]} value={form.date} onChange={(e) => update("date", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                  <p className="mt-1 text-[10px] text-muted-foreground">Cannot be a past date.</p>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-muted-foreground">Time *</label>
+                  <input type="time" value={form.time} onChange={(e) => update("time", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                </div>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">End Date (optional)</label>
-                <input type="date" min={form.date || new Date().toISOString().split("T")[0]} value={form.endDate} onChange={(e) => update("endDate", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-                <p className="mt-1 text-[10px] text-muted-foreground">Event auto-removes 24h after this date.</p>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">End Date (optional, independent)</label>
+                <input type="date" min={new Date().toISOString().split("T")[0]} value={form.endDate} onChange={(e) => update("endDate", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                <p className="mt-1 text-[10px] text-muted-foreground">Pick any date — not tied to start. Auto-removes 24h after.</p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Category *</label>
+                <select value={form.category} onChange={(e) => update("category", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30">
+                  <option value="">Choose a category</option>
+                  {categories.map((c) => (<option key={c} value={c}>{c}</option>))}
+                </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">Pricing *</label>
@@ -346,91 +447,50 @@ const PostEvent = () => {
                 {form.pricing === "paid" && <input type="text" placeholder="Price in KSh" value={form.price} onChange={(e) => update("price", e.target.value)} className="mt-2 w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />}
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Category *</label>
-                <div className="flex flex-wrap gap-2">{categories.map((c) => (<button key={c} onClick={() => update("category", c)} className={`rounded-full px-3 py-1.5 text-[11px] font-medium ${form.category === c ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{c}</button>))}</div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Location *</label>
+                <input type="text" placeholder="e.g. Uhuru Gardens, Nairobi" value={form.location} onChange={(e) => update("location", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
               </div>
-              <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Location *</label><input type="text" placeholder="e.g. Uhuru Gardens, Nairobi" value={form.location} onChange={(e) => update("location", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
-              <div><label className="mb-1 block text-xs font-medium text-muted-foreground">Venue Description</label><textarea rows={2} placeholder="Directions, landmarks, parking..." value={form.venueDescription} onChange={(e) => update("venueDescription", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
               <div className="rounded-xl border border-border p-4">
-                <p className="mb-3 text-xs font-semibold text-foreground">Your Contact Info</p>
+                <p className="mb-3 text-xs font-semibold text-foreground">Your Contact Info *</p>
                 <div className="space-y-3">
                   <div><label className="mb-1 block text-xs text-muted-foreground">Full Name *</label><input type="text" placeholder="Your name" value={form.name} onChange={(e) => update("name", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
                   <div><label className="mb-1 block text-xs text-muted-foreground">Phone *</label><input type="tel" placeholder="+254 712 345 678" value={form.phone} onChange={(e) => update("phone", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
                   <div><label className="mb-1 block text-xs text-muted-foreground">Email *</label><input type="email" placeholder="you@email.com" value={form.email} onChange={(e) => update("email", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
                 </div>
               </div>
+              <button disabled={!mandatoryValid} onClick={() => setStep("extras")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Next</button>
+            </motion.div>
+          )}
+
+          {step === "extras" && (
+            <motion.div key="extras" {...slideIn} className="space-y-4 pt-2">
+              <h2 className="font-display text-lg font-bold">Links & Venue (optional)</h2>
               <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Event Media *</label>
-                <div className="mb-2 grid grid-cols-3 gap-2">
-                  <button onClick={() => update("mediaType", "photo")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "photo" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Photo</button>
-                  <button onClick={() => update("mediaType", "video")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "video" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Video</button>
-                  <button onClick={() => update("mediaType", "slideshow")} className={`flex-1 rounded-xl py-2 text-xs font-semibold ${form.mediaType === "slideshow" ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>Slideshow</button>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Venue Description</label>
+                <textarea rows={3} placeholder="Directions, landmarks, parking..." value={form.venueDescription} onChange={(e) => update("venueDescription", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+              </div>
+              <div className="rounded-xl border border-border p-4 space-y-3">
+                <label className="block text-xs font-semibold text-foreground">Add a Link</label>
+                <select value={linkType} onChange={(e) => setLinkType(e.target.value as any)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30">
+                  <option value="">— Choose link type —</option>
+                  <option value="ticket">🎟️ Ticket Link</option>
+                  <option value="whatsapp">💬 WhatsApp Group / Channel</option>
+                  <option value="promo">▶️ Promo Video Link</option>
+                </select>
+                {linkType === "ticket" && (
+                  <input type="url" placeholder="https://your-ticket-page.com/..." value={form.ticketLink} onChange={(e) => update("ticketLink", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                )}
+                {linkType === "whatsapp" && (
+                  <input type="url" placeholder="https://chat.whatsapp.com/..." value={form.whatsappLink} onChange={(e) => update("whatsappLink", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                )}
+                {linkType === "promo" && (
+                  <input type="url" placeholder="https://... (opens externally)" value={form.promoVideoUrl} onChange={(e) => update("promoVideoUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+                )}
+                <div className="space-y-1 text-[11px] text-muted-foreground">
+                  {form.ticketLink && <p>🎟️ Ticket link added</p>}
+                  {form.whatsappLink && <p>💬 WhatsApp link added</p>}
+                  {form.promoVideoUrl && <p>▶️ Promo video added</p>}
                 </div>
-                {form.mediaType === "photo" && (
-                  <>
-                    <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
-                    {form.photoPreview ? (
-                      <div className="relative">
-                        <img src={form.photoPreview} alt="Preview" className="h-40 w-full rounded-xl object-cover" />
-                        <button onClick={() => { update("photo", null); update("photoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><span className="text-xs text-destructive">✕</span></button>
-                      </div>
-                    ) : (
-                      <button onClick={() => fileRef.current?.click()} className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
-                        <ImageIcon className="h-8 w-8 text-muted-foreground" /><span className="text-xs text-muted-foreground">Tap to upload</span>
-                      </button>
-                    )}
-                  </>
-                )}
-                {form.mediaType === "video" && (
-                  <>
-                    <input ref={eventVideoRef} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleEventVideo} className="hidden" />
-                    {form.videoPreview ? (
-                      <div className="relative">
-                        <video src={form.videoPreview} controls className="w-full aspect-video rounded-xl bg-black" />
-                        <button onClick={() => { update("videoFile", null); update("videoPreview", ""); }} className="absolute right-2 top-2 rounded-full bg-card/80 p-1.5"><XIcon className="h-3 w-3 text-destructive" /></button>
-                      </div>
-                    ) : (
-                      <button onClick={() => eventVideoRef.current?.click()} className="flex h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border hover:border-primary/50">
-                        <Film className="h-7 w-7 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground">Tap to upload video</span>
-                        <span className="text-[10px] text-muted-foreground/70">Max 5MB · 30 seconds</span>
-                      </button>
-                    )}
-                  </>
-                )}
-                {form.mediaType === "slideshow" && (
-                  <>
-                    <input ref={slideFileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={handleSlideshowImages} className="hidden" />
-                    <div className="grid grid-cols-3 gap-2">
-                      {form.slideshowPreviews.map((p, i) => (
-                        <div key={i} className="relative aspect-square">
-                          <img src={p} alt="" className="h-full w-full rounded-lg object-cover" />
-                          <button onClick={() => removeSlideshowImage(i)} className="absolute right-1 top-1 rounded-full bg-card/90 p-1"><XIcon className="h-3 w-3 text-destructive" /></button>
-                        </div>
-                      ))}
-                      {form.slideshowImages.length < 8 && (
-                        <button onClick={() => slideFileRef.current?.click()} className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border hover:border-primary/50">
-                          <Images className="h-5 w-5 text-muted-foreground" />
-                          <span className="text-[10px] text-muted-foreground">Add</span>
-                        </button>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-[10px] text-muted-foreground">Add 2–8 photos to create a slideshow highlight.</p>
-                  </>
-                )}
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Promo Video Link (optional)</label>
-                <input type="url" placeholder="https://... (opens externally, never embedded)" value={form.promoVideoUrl} onChange={(e) => update("promoVideoUrl", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">Ticket Link (optional)</label>
-                <input type="url" placeholder="https://your-ticket-page.com/..." value={form.ticketLink} onChange={(e) => update("ticketLink", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
-                <p className="mt-1 text-[10px] text-muted-foreground">If empty, the "Get Ticket" button is hidden.</p>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-muted-foreground">WhatsApp Group / Channel (optional)</label>
-                <input type="url" placeholder="https://chat.whatsapp.com/..." value={form.whatsappLink} onChange={(e) => update("whatsappLink", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">Location Pin (optional)</label>
@@ -446,8 +506,8 @@ const PostEvent = () => {
                   );
                 }} className="mt-2 text-[11px] font-semibold text-primary">📍 Use my current location</button>
               </div>
-              <button disabled={!isFormValid} onClick={() => setStep("preview")} className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3.5 font-display text-sm font-bold text-secondary-foreground shadow-lg disabled:opacity-40">
-                <Eye className="h-4 w-4" /> Preview Event
+              <button onClick={() => setStep("preview")} className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3.5 font-display text-sm font-bold text-secondary-foreground shadow-lg">
+                <Eye className="h-4 w-4" /> Final Preview
               </button>
             </motion.div>
           )}
@@ -465,8 +525,8 @@ const PostEvent = () => {
                   <div className="mt-2 text-xs text-muted-foreground">💰 {form.pricing === "free" ? "Free" : `KSh ${form.price}`}</div>
                 </div>
               </div>
-              <button onClick={() => setStep("review")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg">Looks Good — Submit for Review</button>
-              <button onClick={() => setStep("form")} className="w-full rounded-xl border border-border py-3 text-sm font-medium text-foreground">Edit Details</button>
+              <button disabled={!isFormValid} onClick={() => setStep("review")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Publish Event</button>
+              <button onClick={() => setStep("details")} className="w-full rounded-xl border border-border py-3 text-sm font-medium text-foreground">Edit Details</button>
             </motion.div>
           )}
 
@@ -537,7 +597,7 @@ const PostEvent = () => {
                   }
                   setEventStage("saving");
                   await supabase.from("events").insert({
-                    user_id: user.id, title: form.title, description: form.description,
+                    user_id: user.id, title: form.title.toUpperCase(), description: form.description,
                     image_url: imageUrl || null, date: form.date, time: form.time,
                     end_date: form.endDate || null,
                     location: form.location, category: form.category,
