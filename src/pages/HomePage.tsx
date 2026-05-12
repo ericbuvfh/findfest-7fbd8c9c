@@ -40,6 +40,7 @@ const dbToCard = (e: DbEvent): Event & {
   organizerVerified?: boolean;
   likesCount?: number;
   ownerId?: string;
+  ticketLink?: string | null;
 } => ({
   id: e.id,
   title: e.title,
@@ -60,6 +61,7 @@ const dbToCard = (e: DbEvent): Event & {
   organizerVerified: !!e.organizer_verified,
   likesCount: e.likes_count ?? 0,
   ownerId: e.user_id,
+  ticketLink: e.ticket_link || null,
 });
 
 const HomePage = () => {
