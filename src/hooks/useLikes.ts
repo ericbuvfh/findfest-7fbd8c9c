@@ -13,7 +13,7 @@ export const useMyLikes = () => {
 
   useEffect(() => {
     const channel = supabase
-      .channel("likes-realtime")
+      .channel(`likes-realtime-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "likes" }, () => {
         qc.invalidateQueries({ queryKey: ["my-likes"] });
         qc.invalidateQueries({ queryKey: ["events"] });
