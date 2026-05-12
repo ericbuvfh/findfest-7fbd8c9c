@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Share2, Bookmark, Heart, Sparkles, MessageCircle, Repeat2 } from "lucide-react";
+import { MapPin, Calendar, Share2, Bookmark, Heart, Sparkles, MessageCircle, Repeat2, CheckCircle2, Ticket } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import EventMedia from "@/components/EventMedia";
 import { useState, useMemo, useEffect } from "react";
@@ -20,6 +20,7 @@ interface FeedEventCardProps {
     organizerVerified?: boolean;
     likesCount?: number;
     ownerId?: string;
+    ticketLink?: string | null;
   };
   /** When true (home feed), hide long description + duplicate location row. */
   compactInfo?: boolean;
@@ -52,7 +53,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const toggleLike = useToggleLike();
   const { data: myReposts } = useMyReposts();
   const toggleRepost = useToggleRepost();
-  const [attending, setAttending] = useState(false);
+  const [attendState, setAttendState] = useState<"" | "interested" | "going">("");
   const [counts, setCounts] = useState<{ comments: number; reposts: number }>({ comments: 0, reposts: 0 });
 
   useEffect(() => {
@@ -93,10 +94,25 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
   const handleComment = () => navigate(`/event/${event.id}#comments`);
 
-  const handlePurposeToAttend = async () => {
+  const handleInterested = async () => {
     if (!user) { navigate("/auth"); return; }
-    if (attending) return;
-    setAttending(true);
+    if (attendState) return;
+    setAttendState("interested");
+    try {
+      await supabase.from("rsvps").upsert(
+        { event_id: event.id, user_id: user.id, status: "interested" },
+        { onConflict: "event_id,user_id" as never }
+      );
+      toast({ title: "Marked as interested", description: "We'll keep you posted." });
+    } catch {
+      setAttendState("");
+      toast({ title: "Could not save", description: "Please try again.", variant: "destructive" });
+    }
+  };
+
+  const handleRsvp = async () => {
+    if (!user) { navigate("/auth"); return; }
+    setAttendState("going");
     try {
       await supabase.from("rsvps").upsert(
         { event_id: event.id, user_id: user.id, status: "going" },
@@ -106,14 +122,22 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         await supabase.rpc("notify_event_owner" as any, {
           _event_id: event.id,
           _type: "rsvp",
-          _title: "Someone is interested!",
-          _message: `A user wants to attend "${event.title}"`,
+          _title: "New RSVP for your event!",
+          _message: `Someone just RSVP'd to "${event.title}"`,
         });
       }
-      toast({ title: "You're attending!", description: "The organizer has been notified." });
+      toast({ title: "RSVP confirmed!", description: "The organizer has been notified." });
     } catch {
-      setAttending(false);
+      setAttendState("");
       toast({ title: "Could not RSVP", description: "Please try again.", variant: "destructive" });
+    }
+  };
+
+  const handleBook = () => {
+    if (event.ticketLink) {
+      window.open(event.ticketLink, "_blank", "noopener,noreferrer");
+    } else {
+      navigate(`/event/${event.id}`);
     }
   };
 
@@ -230,19 +254,40 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
           )}
         </div>
 
-        {/* Purpose to Attend CTA */}
-        <button
-          onClick={handlePurposeToAttend}
-          disabled={attending}
-          className={`mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-bold shadow-sm transition-all active:scale-[0.98] ${
-            attending
-              ? "bg-accent text-accent-foreground"
-              : "bg-primary text-primary-foreground hover:shadow-md"
-          }`}
-        >
-          <Sparkles className="h-4 w-4" />
-          {attending ? "You're attending" : "Purpose to Attend"}
-        </button>
+        {/* Three CTAs: Purpose to Attend · RSVP · Book */}
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <button
+            onClick={handleInterested}
+            disabled={attendState === "interested"}
+            className={`flex items-center justify-center gap-1 rounded-xl py-2.5 text-[11px] font-bold shadow-sm transition-all active:scale-[0.98] ${
+              attendState === "interested"
+                ? "bg-accent text-accent-foreground"
+                : "bg-primary text-primary-foreground hover:shadow-md"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {attendState === "interested" ? "Interested" : "Attend"}
+          </button>
+          <button
+            onClick={handleRsvp}
+            disabled={attendState === "going"}
+            className={`flex items-center justify-center gap-1 rounded-xl py-2.5 text-[11px] font-bold shadow-sm transition-all active:scale-[0.98] ${
+              attendState === "going"
+                ? "bg-accent text-accent-foreground"
+                : "bg-secondary text-secondary-foreground hover:shadow-md"
+            }`}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            {attendState === "going" ? "RSVP'd" : "RSVP"}
+          </button>
+          <button
+            onClick={handleBook}
+            className="flex items-center justify-center gap-1 rounded-xl bg-destructive py-2.5 text-[11px] font-bold text-destructive-foreground shadow-sm transition-all active:scale-[0.98] hover:shadow-md"
+          >
+            <Ticket className="h-3.5 w-3.5" />
+            Book
+          </button>
+        </div>
       </div>
     </div>
   );
