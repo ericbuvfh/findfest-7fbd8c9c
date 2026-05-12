@@ -106,7 +106,12 @@ const EventDetails = () => {
     setAttendState("confirmed");
     await supabase.from("rsvps").upsert({ event_id: event.id, user_id: user.id, status: "going" }, { onConflict: "event_id,user_id" as any });
     if (event.userId && event.userId !== user.id) {
-      await supabase.from("notifications").insert({ user_id: event.userId, event_id: event.id, type: "rsvp", title: "New Attendee!", message: `Someone wants to attend "${event.title}"` });
+      await supabase.rpc("notify_event_owner" as any, {
+        _event_id: event.id,
+        _type: "rsvp",
+        _title: "New Attendee!",
+        _message: `Someone wants to attend "${event.title}"`,
+      });
     }
     queryClient.invalidateQueries({ queryKey: ["event", id] });
     toast({ title: "You're attending!", description: "The organizer has been notified." });
