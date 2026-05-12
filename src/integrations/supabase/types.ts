@@ -477,6 +477,15 @@ export type Database = {
     }
     Functions: {
       auto_delete_expired_events: { Args: never; Returns: undefined }
+      notify_event_owner: {
+        Args: {
+          _event_id: string
+          _message: string
+          _title: string
+          _type: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
