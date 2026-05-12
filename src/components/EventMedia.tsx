@@ -67,7 +67,7 @@ const EventMedia = ({
           controls
         />
       ) : frames.length > 0 ? (
-        <SlideshowPlayer frames={frames} duration={slideshowData?.duration ?? 3} playing={inView} />
+        <SlideshowPlayer frames={frames} duration={slideshowData?.duration ?? 10} playing={inView} />
       ) : imageUrl ? (
         <img src={imageUrl} alt={title} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
       ) : (
