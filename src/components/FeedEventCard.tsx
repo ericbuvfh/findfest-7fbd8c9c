@@ -82,12 +82,11 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         { onConflict: "event_id,user_id" as never }
       );
       if (event.ownerId && event.ownerId !== user.id) {
-        await supabase.from("notifications").insert({
-          user_id: event.ownerId,
-          event_id: event.id,
-          type: "rsvp",
-          title: "Someone is interested!",
-          message: `A user wants to attend "${event.title}"`,
+        await supabase.rpc("notify_event_owner" as any, {
+          _event_id: event.id,
+          _type: "rsvp",
+          _title: "Someone is interested!",
+          _message: `A user wants to attend "${event.title}"`,
         });
       }
       toast({ title: "You're attending!", description: "The organizer has been notified." });
