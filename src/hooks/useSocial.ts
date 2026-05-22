@@ -9,7 +9,7 @@ export const useFollowing = () => {
   const qc = useQueryClient();
   useEffect(() => {
     const ch = supabase
-      .channel("follows-rt")
+      .channel(`follows-rt-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "follows" }, () =>
         qc.invalidateQueries({ queryKey: ["following"] })
       )
@@ -53,7 +53,7 @@ export const useComments = (targetId: string | undefined, targetKind: "event" | 
   useEffect(() => {
     if (!targetId) return;
     const ch = supabase
-      .channel(`comments-rt-${targetId}`)
+      .channel(`comments-rt-${targetId}-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "comments", filter: `target_id=eq.${targetId}` }, () =>
         qc.invalidateQueries({ queryKey: ["comments", targetId] })
       )
@@ -98,7 +98,7 @@ export const useMyReposts = () => {
   const qc = useQueryClient();
   useEffect(() => {
     const ch = supabase
-      .channel("reposts-rt")
+      .channel(`reposts-rt-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "reposts" }, () =>
         qc.invalidateQueries({ queryKey: ["my-reposts"] })
       )
