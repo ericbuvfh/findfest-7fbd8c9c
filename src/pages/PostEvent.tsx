@@ -3,7 +3,7 @@ import {
   CheckCircle2, Loader2, ShieldCheck, LogIn, Video, FileText,
   Film, Images, X as XIcon,
 } from "lucide-react";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { categories } from "@/data/events";
@@ -668,10 +668,21 @@ const AIReviewAnimation = ({ onDone }: { onDone: () => void }) => {
     { icon: ShieldCheck, text: "Verifying quality..." },
     { icon: CheckCircle2, text: "All checks passed!" },
   ];
-  useState(() => {
+  useEffect(() => {
     let i = 0;
-    const interval = setInterval(() => { i++; if (i >= phases.length) { clearInterval(interval); setTimeout(onDone, 1000); return; } setPhase(i); }, 1500);
-  });
+    let done = false;
+    const interval = setInterval(() => {
+      i++;
+      if (i >= phases.length) {
+        clearInterval(interval);
+        if (!done) { done = true; setTimeout(onDone, 1000); }
+        return;
+      }
+      setPhase(i);
+    }, 1500);
+    return () => { clearInterval(interval); done = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const current = phases[phase];
   return (
     <>
