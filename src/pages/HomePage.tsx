@@ -201,9 +201,9 @@ const HomePage = () => {
         </div>
       </header>
 
-      <div className="px-4 pt-4">
+      <div className="px-4 pt-2">
         {/* Categories - filter locally */}
-        <div className="mb-5 flex gap-2 overflow-x-auto hide-scrollbar">
+        <div className="mb-3 flex gap-2 overflow-x-auto hide-scrollbar">
           <button
             onClick={() => setActiveCategory(null)}
             className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${!activeCategory ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
@@ -222,8 +222,8 @@ const HomePage = () => {
         </div>
 
         {/* Stories - horizontal scroll with Add Yours */}
-        <section className="mb-7">
-          <div className="mb-3 flex items-center justify-between">
+        <section className="mb-4">
+          <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Newspaper className="h-3.5 w-3.5 text-primary" />
               <h2 className="font-display text-base font-bold text-foreground">
@@ -260,8 +260,8 @@ const HomePage = () => {
 
         {/* 1. Happening Now */}
         {liveEvents.length > 0 && (
-          <section className="mb-7">
-            <div className="mb-3 flex items-center justify-between">
+          <section className="mb-4">
+            <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <h2 className="font-display text-base font-bold text-foreground">Happening Now</h2>
                 <span className="relative flex h-2 w-2">
@@ -290,8 +290,8 @@ const HomePage = () => {
 
         {/* 2. Featured Events */}
         {featuredEvents.length > 0 && (
-          <section className="mb-7">
-            <div className="mb-3 flex items-center justify-between">
+          <section className="mb-4">
+            <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-primary" />
                 <h2 className="font-display text-base font-bold text-foreground">Featured Events</h2>
@@ -325,8 +325,8 @@ const HomePage = () => {
         )}
 
         {/* 3. Trending */}
-        <section className="mb-7">
-          <div className="mb-3 flex items-center justify-between">
+        <section className="mb-4">
+          <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <FlameIcon className="h-4 w-4 text-destructive" />
               <h2 className="font-display text-base font-bold text-foreground">Trending</h2>
@@ -356,8 +356,8 @@ const HomePage = () => {
         </section>
 
         {/* 4. Made For You */}
-        <section className="mb-7">
-          <div className="mb-3 flex items-center justify-between">
+        <section className="mb-4">
+          <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Star className="h-4 w-4 text-primary" />
               <h2 className="font-display text-base font-bold text-foreground">Made For You</h2>
@@ -375,7 +375,7 @@ const HomePage = () => {
 
         {/* Sports Section */}
         {sportsEvents && sportsEvents.length > 0 && (
-          <section className="mb-7">
+          <section className="mb-4">
             <div className="mb-3 flex items-center gap-1.5">
               <Trophy className="h-4 w-4 text-secondary" />
               <h2 className="font-display text-base font-bold text-foreground">Sports Events</h2>
@@ -395,7 +395,7 @@ const HomePage = () => {
 
         {/* 5. Upcoming Events */}
         <section>
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-muted-foreground" />
               <h2 className="font-display text-base font-bold text-foreground">Upcoming</h2>
