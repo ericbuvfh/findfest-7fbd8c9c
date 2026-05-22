@@ -13,6 +13,29 @@ import { useToast } from "@/hooks/use-toast";
 import { useHighlights, type HighlightItem } from "@/hooks/useHighlights";
 import SmartVideo from "@/components/SmartVideo";
 
+/** Live-updating like count for a target event. */
+function LiveLikeCount({ eventId }: { eventId: string }) {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    let active = true;
+    const fetchCount = async () => {
+      const { count: c } = await supabase
+        .from("likes")
+        .select("id", { count: "exact", head: true })
+        .eq("event_id", eventId);
+      if (active) setCount(c ?? 0);
+    };
+    fetchCount();
+    const ch = supabase
+      .channel(`like-count-${eventId}-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "likes", filter: `event_id=eq.${eventId}` }, fetchCount)
+      .subscribe();
+    return () => { active = false; supabase.removeChannel(ch); };
+  }, [eventId]);
+  if (count === null) return null;
+  return <span className="text-[10px] font-bold text-white drop-shadow">{count}</span>;
+}
+
 interface VideoProfile {
   full_name: string | null;
   username: string | null;
@@ -287,6 +310,7 @@ const LivePage = () => {
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
                     <Heart className={`h-6 w-6 transition-all ${isLiked ? "fill-red-500 text-red-500 scale-110" : "text-white"}`} />
                   </div>
+                  <LiveLikeCount eventId={video.target_id} />
                 </button>
                 <button onClick={() => setCommentingVideo(commentingVideo === video.id ? null : video.id)} className="flex flex-col items-center gap-1">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-black/40 backdrop-blur-sm">
