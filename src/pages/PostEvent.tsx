@@ -19,13 +19,25 @@ type Step = "intro" | "terms" | "media" | "details" | "mandatory" | "extras" | "
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
 
+import InstagramEmbedComp from "@/components/InstagramEmbed";
+const IgPreview = ({ url }: { url: string }) => (
+  <InstagramEmbedComp url={url} className="min-h-[280px]" />
+);
+
 const PostEvent = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
   const [postType, setPostType] = useState<PostType>("choose");
-  const [videoForm, setVideoForm] = useState({ title: "", description: "", file: null as File | null, preview: "" });
+  const [videoForm, setVideoForm] = useState({
+    title: "",
+    description: "",
+    file: null as File | null,
+    preview: "",
+    mode: "upload" as "upload" | "instagram",
+    igUrl: "",
+  });
   const [videoSubmitting, setVideoSubmitting] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
   const [videoStage, setVideoStage] = useState<"" | "uploading" | "processing">("");
@@ -137,24 +149,42 @@ const PostEvent = () => {
   };
 
   const submitVideo = async () => {
-    if (!videoForm.title.trim() || !videoForm.file) return;
+    if (!videoForm.title.trim()) return;
+    const isIg = videoForm.mode === "instagram";
+    if (isIg) {
+      const { isInstagramUrl } = await import("@/components/InstagramEmbed");
+      if (!isInstagramUrl(videoForm.igUrl)) {
+        alert("Please paste a valid Instagram post / reel / TV link");
+        return;
+      }
+    } else if (!videoForm.file) {
+      return;
+    }
     setVideoSubmitting(true);
-    setVideoStage("uploading");
+    setVideoStage(isIg ? "processing" : "uploading");
     setVideoProgress(0);
     try {
-      const ext = videoForm.file.name.split(".").pop() || "mp4";
-      const path = `${user.id}/${Date.now()}.${ext}`;
-      const publicUrl = await uploadWithProgress({
-        bucket: "event-videos",
-        path,
-        file: videoForm.file,
-        contentType: videoForm.file.type || "video/mp4",
-        onProgress: (p) => setVideoProgress(p),
-      });
+      let publicUrl: string;
+      let videoType: string;
+      if (isIg) {
+        publicUrl = videoForm.igUrl.trim().split("?")[0];
+        videoType = "instagram";
+      } else {
+        const ext = videoForm.file!.name.split(".").pop() || "mp4";
+        const path = `${user.id}/${Date.now()}.${ext}`;
+        publicUrl = await uploadWithProgress({
+          bucket: "event-videos",
+          path,
+          file: videoForm.file!,
+          contentType: videoForm.file!.type || "video/mp4",
+          onProgress: (p) => setVideoProgress(p),
+        });
+        videoType = "upload";
+      }
       setVideoStage("processing");
       await supabase.from("videos" as any).insert({
         user_id: user.id, title: videoForm.title, description: videoForm.description,
-        video_url: publicUrl, video_type: "upload",
+        video_url: publicUrl, video_type: videoType,
       });
       queryClient.invalidateQueries({ queryKey: ["videos"] });
       queryClient.invalidateQueries({ queryKey: ["highlights"] });
@@ -213,15 +243,46 @@ const PostEvent = () => {
           <h1 className="font-display text-xl font-bold">Post Video</h1>
         </header>
         <div className="px-4 space-y-4">
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
+            <button
+              onClick={() => setVideoForm((p) => ({ ...p, mode: "upload" }))}
+              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${videoForm.mode === "upload" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+            >Upload Video</button>
+            <button
+              onClick={() => setVideoForm((p) => ({ ...p, mode: "instagram" }))}
+              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${videoForm.mode === "instagram" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+            >Instagram Link</button>
+          </div>
           <div className="flex items-center gap-2 rounded-xl bg-primary/5 p-3">
             <Film className="h-4 w-4 text-primary" />
-            <span className="text-xs text-muted-foreground">Upload a short clip — max 5MB, 30 seconds</span>
+            <span className="text-xs text-muted-foreground">
+              {videoForm.mode === "upload"
+                ? "Upload a short clip — max 5MB, 30 seconds"
+                : "Paste an Instagram post / reel / TV link. It plays right inside Highlights."}
+            </span>
           </div>
           <input type="text" placeholder="Video title *" value={videoForm.title} onChange={(e) => setVideoForm((p) => ({ ...p, title: e.target.value }))}
             className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
           <textarea placeholder="Description (optional)" value={videoForm.description} onChange={(e) => setVideoForm((p) => ({ ...p, description: e.target.value }))} rows={2}
             className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
 
+          {videoForm.mode === "instagram" ? (
+            <div className="space-y-3">
+              <input
+                type="url"
+                inputMode="url"
+                placeholder="https://www.instagram.com/reel/..."
+                value={videoForm.igUrl}
+                onChange={(e) => setVideoForm((p) => ({ ...p, igUrl: e.target.value }))}
+                className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+              />
+              {videoForm.igUrl && (
+                <div className="rounded-xl overflow-hidden">
+                  <IgPreview url={videoForm.igUrl} />
+                </div>
+              )}
+            </div>
+          ) : <>
           <input ref={videoFileRef} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleVideoClipFile} className="hidden" />
           {videoForm.preview ? (
             <div className="relative">
@@ -237,8 +298,10 @@ const PostEvent = () => {
               <span className="text-[10px] text-muted-foreground/70">Max 5MB · 30 seconds</span>
             </button>
           )}
+          </>}
 
-          <button onClick={submitVideo} disabled={!videoForm.title.trim() || !videoForm.file || videoSubmitting}
+          <button onClick={submitVideo}
+            disabled={!videoForm.title.trim() || (videoForm.mode === "upload" ? !videoForm.file : !videoForm.igUrl.trim()) || videoSubmitting}
             className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">
             {videoSubmitting
               ? videoStage === "uploading"

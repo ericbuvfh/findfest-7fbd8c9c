@@ -11,6 +11,8 @@ export interface HighlightItem {
   title: string;
   description?: string | null;
   video_url: string;
+  /** "upload" | "instagram" — only set for `source === "video"`. */
+  video_type?: string;
   user_id: string;
   created_at: string;
   event_id?: string;
@@ -38,7 +40,7 @@ export function useHighlights() {
       const [videosRes, eventsRes] = await Promise.all([
         supabase
           .from("videos" as any)
-          .select("id,title,description,video_url,user_id,created_at")
+          .select("id,title,description,video_url,video_type,user_id,created_at")
           .order("created_at", { ascending: false })
           .range(from, to),
         supabase
@@ -60,6 +62,7 @@ export function useHighlights() {
           title: v.title,
           description: v.description,
           video_url: v.video_url,
+          video_type: v.video_type,
           user_id: v.user_id,
           created_at: v.created_at,
         });
