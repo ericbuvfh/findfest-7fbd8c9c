@@ -15,7 +15,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 220 20% 10%;
 
-   --primary: 22 92% 51%;
+    --primary: 0 53% 36%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 185 60% 30%;
@@ -24,17 +24,17 @@
     --muted: 30 20% 93%;
     --muted-foreground: 220 10% 45%;
 
-    --accent: 24 90% 95%;
-    --accent-foreground: 24 95% 40%;
+    --accent: 0 60% 96%;
+    --accent-foreground: 0 60% 36%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 30 15% 88%;
     --input: 30 15% 88%;
-   --ring: 22 92% 51%;
+    --ring: 0 53% 36%;
 
-    --radius: 1rem;
+    --radius: 0.9rem;
 
     --teal: 185 60% 30%;
     --teal-light: 185 50% 45%;
@@ -42,9 +42,9 @@
     --orange-light: 30 100% 65%;
     --orange-dark: 18 90% 45%;
     --peach: 20 100% 90%;
-    --gradient-warm: linear-gradient(135deg, hsl(24 95% 53%), hsl(30 100% 65%));
+    --gradient-warm: linear-gradient(135deg, hsl(0 53% 36%), hsl(0 60% 50%));
     --gradient-teal: linear-gradient(135deg, hsl(185 70% 20%), hsl(185 50% 45%));
-    --gradient-sunset: linear-gradient(180deg, hsl(24 95% 53%), hsl(340 60% 50%));
+    --gradient-sunset: linear-gradient(180deg, hsl(0 53% 36%), hsl(340 60% 40%));
     --gradient-peach: linear-gradient(135deg, hsl(20 100% 90%), hsl(30 100% 80%));
 
     --font-display: 'Outfit', sans-serif;
@@ -58,19 +58,19 @@
     --card-foreground: 0 0% 95%;
     --popover: 220 20% 12%;
     --popover-foreground: 0 0% 95%;
-    --primary: 24 95% 53%;
+    --primary: 0 60% 44%;
     --primary-foreground: 0 0% 100%;
     --secondary: 185 60% 30%;
     --secondary-foreground: 0 0% 100%;
     --muted: 220 15% 18%;
     --muted-foreground: 220 10% 60%;
-    --accent: 24 40% 20%;
-    --accent-foreground: 24 95% 70%;
+    --accent: 0 40% 22%;
+    --accent-foreground: 0 70% 75%;
     --destructive: 0 62% 30%;
     --destructive-foreground: 0 0% 100%;
     --border: 220 15% 20%;
     --input: 220 15% 20%;
-    --ring: 24 95% 53%;
+    --ring: 0 60% 44%;
   }
 }
 
@@ -79,7 +79,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground text-[13px] leading-snug;
     font-family: var(--font-body);
   }
   h1, h2, h3, h4, h5, h6 {
