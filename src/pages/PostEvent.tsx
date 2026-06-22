@@ -238,15 +238,46 @@ const PostEvent = () => {
           <h1 className="font-display text-xl font-bold">Post Video</h1>
         </header>
         <div className="px-4 space-y-4">
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
+            <button
+              onClick={() => setVideoForm((p) => ({ ...p, mode: "upload" }))}
+              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${videoForm.mode === "upload" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+            >Upload Video</button>
+            <button
+              onClick={() => setVideoForm((p) => ({ ...p, mode: "instagram" }))}
+              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${videoForm.mode === "instagram" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+            >Instagram Link</button>
+          </div>
           <div className="flex items-center gap-2 rounded-xl bg-primary/5 p-3">
             <Film className="h-4 w-4 text-primary" />
-            <span className="text-xs text-muted-foreground">Upload a short clip — max 5MB, 30 seconds</span>
+            <span className="text-xs text-muted-foreground">
+              {videoForm.mode === "upload"
+                ? "Upload a short clip — max 5MB, 30 seconds"
+                : "Paste an Instagram post / reel / TV link. It plays right inside Highlights."}
+            </span>
           </div>
           <input type="text" placeholder="Video title *" value={videoForm.title} onChange={(e) => setVideoForm((p) => ({ ...p, title: e.target.value }))}
             className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
           <textarea placeholder="Description (optional)" value={videoForm.description} onChange={(e) => setVideoForm((p) => ({ ...p, description: e.target.value }))} rows={2}
             className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
 
+          {videoForm.mode === "instagram" ? (
+            <div className="space-y-3">
+              <input
+                type="url"
+                inputMode="url"
+                placeholder="https://www.instagram.com/reel/..."
+                value={videoForm.igUrl}
+                onChange={(e) => setVideoForm((p) => ({ ...p, igUrl: e.target.value }))}
+                className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+              />
+              {videoForm.igUrl && (
+                <div className="rounded-xl overflow-hidden">
+                  <IgPreview url={videoForm.igUrl} />
+                </div>
+              )}
+            </div>
+          ) : <>
           <input ref={videoFileRef} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleVideoClipFile} className="hidden" />
           {videoForm.preview ? (
             <div className="relative">
@@ -262,8 +293,10 @@ const PostEvent = () => {
               <span className="text-[10px] text-muted-foreground/70">Max 5MB · 30 seconds</span>
             </button>
           )}
+          </>}
 
-          <button onClick={submitVideo} disabled={!videoForm.title.trim() || !videoForm.file || videoSubmitting}
+          <button onClick={submitVideo}
+            disabled={!videoForm.title.trim() || (videoForm.mode === "upload" ? !videoForm.file : !videoForm.igUrl.trim()) || videoSubmitting}
             className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">
             {videoSubmitting
               ? videoStage === "uploading"
