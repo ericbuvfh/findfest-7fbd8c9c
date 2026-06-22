@@ -144,24 +144,42 @@ const PostEvent = () => {
   };
 
   const submitVideo = async () => {
-    if (!videoForm.title.trim() || !videoForm.file) return;
+    if (!videoForm.title.trim()) return;
+    const isIg = videoForm.mode === "instagram";
+    if (isIg) {
+      const { isInstagramUrl } = await import("@/components/InstagramEmbed");
+      if (!isInstagramUrl(videoForm.igUrl)) {
+        alert("Please paste a valid Instagram post / reel / TV link");
+        return;
+      }
+    } else if (!videoForm.file) {
+      return;
+    }
     setVideoSubmitting(true);
-    setVideoStage("uploading");
+    setVideoStage(isIg ? "processing" : "uploading");
     setVideoProgress(0);
     try {
-      const ext = videoForm.file.name.split(".").pop() || "mp4";
-      const path = `${user.id}/${Date.now()}.${ext}`;
-      const publicUrl = await uploadWithProgress({
-        bucket: "event-videos",
-        path,
-        file: videoForm.file,
-        contentType: videoForm.file.type || "video/mp4",
-        onProgress: (p) => setVideoProgress(p),
-      });
+      let publicUrl: string;
+      let videoType: string;
+      if (isIg) {
+        publicUrl = videoForm.igUrl.trim().split("?")[0];
+        videoType = "instagram";
+      } else {
+        const ext = videoForm.file!.name.split(".").pop() || "mp4";
+        const path = `${user.id}/${Date.now()}.${ext}`;
+        publicUrl = await uploadWithProgress({
+          bucket: "event-videos",
+          path,
+          file: videoForm.file!,
+          contentType: videoForm.file!.type || "video/mp4",
+          onProgress: (p) => setVideoProgress(p),
+        });
+        videoType = "upload";
+      }
       setVideoStage("processing");
       await supabase.from("videos" as any).insert({
         user_id: user.id, title: videoForm.title, description: videoForm.description,
-        video_url: publicUrl, video_type: "upload",
+        video_url: publicUrl, video_type: videoType,
       });
       queryClient.invalidateQueries({ queryKey: ["videos"] });
       queryClient.invalidateQueries({ queryKey: ["highlights"] });
