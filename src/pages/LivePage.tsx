@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { useHighlights, type HighlightItem } from "@/hooks/useHighlights";
 import SmartVideo from "@/components/SmartVideo";
+import InstagramEmbed from "@/components/InstagramEmbed";
 
 /** Live-updating like count for a target event. */
 function LiveLikeCount({ eventId }: { eventId: string }) {
@@ -261,15 +262,22 @@ const LivePage = () => {
             >
               {/* 9:16 vertical frame, centered. Only the active clip plays. */}
               <div className="absolute inset-0 flex items-center justify-center">
-                <SmartVideo
-                  ref={(el) => { videoRefs.current[video.id] = el; }}
-                  src={video.video_url}
-                  wrapperClassName="h-full w-full max-w-[calc(100dvh*9/16)] aspect-[9/16]"
-                  loop
-                  playsInline
-                  muted={isMuted}
-                  preload="metadata"
-                />
+                {video.video_type === "instagram" ? (
+                  <InstagramEmbed
+                    url={video.video_url}
+                    className="h-full w-full max-w-[calc(100dvh*9/16)]"
+                  />
+                ) : (
+                  <SmartVideo
+                    ref={(el) => { videoRefs.current[video.id] = el; }}
+                    src={video.video_url}
+                    wrapperClassName="h-full w-full max-w-[calc(100dvh*9/16)] aspect-[9/16]"
+                    loop
+                    playsInline
+                    muted={isMuted}
+                    preload="metadata"
+                  />
+                )}
               </div>
 
               {/* Mute/Paused indicator */}
