@@ -538,7 +538,7 @@ const PostEvent = () => {
                   let imageUrl = "";
                   if (form.photo) {
                     setEventStage("compressing");
-                    const compressed = await compressImage(form.photo, { maxDim: 1280, quality: 0.82 });
+                    const compressed = await compressImage(form.photo, { maxDim: 1080, quality: 0.82, aspect: "4:5" });
                     const ext = compressed.name.split(".").pop() || "webp";
                     const path = `${user.id}/${Date.now()}.${ext}`;
                     setEventStage("uploading");
@@ -574,7 +574,7 @@ const PostEvent = () => {
                     const urls: { url: string }[] = [];
                     setEventStage("compressing");
                     for (let i = 0; i < form.slideshowImages.length; i++) {
-                      const f = await compressImage(form.slideshowImages[i], { maxDim: 1280, quality: 0.8 });
+                      const f = await compressImage(form.slideshowImages[i], { maxDim: 1080, quality: 0.8, aspect: "4:5" });
                       const ext = f.name.split(".").pop() || "webp";
                       const p = `${user.id}/slide-${Date.now()}-${i}.${ext}`;
                       setEventStage("uploading");
