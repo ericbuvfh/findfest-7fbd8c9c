@@ -19,6 +19,11 @@ type Step = "intro" | "terms" | "media" | "details" | "mandatory" | "extras" | "
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
 
+import InstagramEmbedComp from "@/components/InstagramEmbed";
+const IgPreview = ({ url }: { url: string }) => (
+  <InstagramEmbedComp url={url} className="min-h-[280px]" />
+);
+
 const PostEvent = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
