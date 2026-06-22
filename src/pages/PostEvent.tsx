@@ -25,7 +25,14 @@ const PostEvent = () => {
   const queryClient = useQueryClient();
 
   const [postType, setPostType] = useState<PostType>("choose");
-  const [videoForm, setVideoForm] = useState({ title: "", description: "", file: null as File | null, preview: "" });
+  const [videoForm, setVideoForm] = useState({
+    title: "",
+    description: "",
+    file: null as File | null,
+    preview: "",
+    mode: "upload" as "upload" | "instagram",
+    igUrl: "",
+  });
   const [videoSubmitting, setVideoSubmitting] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
   const [videoStage, setVideoStage] = useState<"" | "uploading" | "processing">("");
