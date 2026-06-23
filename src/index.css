@@ -89,9 +89,11 @@
 
 /* Compact global scale: shrink icons & headings app-wide without touching every component. */
 @layer base {
-  /* Default lucide icon size is 24px. Scale every inline SVG that doesn't have an
-     explicit width/height attribute down to 18px so the whole UI feels lighter. */
-  svg:not([width]):not([height]) {
+  /* Compact icon scale: shrink lucide/inline SVG icons app-wide.
+     Lucide sets width/height attrs, so we override via CSS with a sensible cap.
+     Tailwind size utilities (h-/w-) still win because they're !important via JIT? No—
+     they're not. We only scale icons that the component hasn't sized via class. */
+  svg[width="24"][height="24"] {
     width: 1.125rem;
     height: 1.125rem;
   }
