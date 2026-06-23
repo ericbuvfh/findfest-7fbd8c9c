@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useHighlights, type HighlightItem } from "@/hooks/useHighlights";
 import SmartVideo from "@/components/SmartVideo";
 import InstagramEmbed from "@/components/InstagramEmbed";
+import YouTubeEmbed, { isYouTubeUrl } from "@/components/YouTubeEmbed";
 
 /** Live-updating like count for a target event. */
 function LiveLikeCount({ eventId }: { eventId: string }) {
@@ -266,6 +267,13 @@ const LivePage = () => {
                   <InstagramEmbed
                     url={video.video_url}
                     className="h-full w-full max-w-[calc(100dvh*9/16)]"
+                  />
+                ) : isYouTubeUrl(video.video_url) ? (
+                  <YouTubeEmbed
+                    url={video.video_url}
+                    autoplay={isActive}
+                    muted={isMuted}
+                    className="h-full w-full max-w-[calc(100dvh*9/16)] aspect-[9/16]"
                   />
                 ) : (
                   <SmartVideo

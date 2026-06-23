@@ -20,8 +20,12 @@ const MAX_TITLE = 80;
 const MAX_DESC = 250;
 
 import InstagramEmbedComp from "@/components/InstagramEmbed";
+import YouTubeEmbed from "@/components/YouTubeEmbed";
 const IgPreview = ({ url }: { url: string }) => (
   <InstagramEmbedComp url={url} className="min-h-[280px]" />
+);
+const YtPreview = ({ url }: { url: string }) => (
+  <YouTubeEmbed url={url} autoplay={false} muted className="w-full aspect-video rounded-xl" />
 );
 
 const PostEvent = () => {
@@ -35,8 +39,9 @@ const PostEvent = () => {
     description: "",
     file: null as File | null,
     preview: "",
-    mode: "upload" as "upload" | "instagram",
+    mode: "upload" as "upload" | "instagram" | "youtube",
     igUrl: "",
+    ytUrl: "",
   });
   const [videoSubmitting, setVideoSubmitting] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
@@ -151,17 +156,24 @@ const PostEvent = () => {
   const submitVideo = async () => {
     if (!videoForm.title.trim()) return;
     const isIg = videoForm.mode === "instagram";
+    const isYt = videoForm.mode === "youtube";
     if (isIg) {
       const { isInstagramUrl } = await import("@/components/InstagramEmbed");
       if (!isInstagramUrl(videoForm.igUrl)) {
         alert("Please paste a valid Instagram post / reel / TV link");
         return;
       }
+    } else if (isYt) {
+      const { isYouTubeUrl } = await import("@/components/YouTubeEmbed");
+      if (!isYouTubeUrl(videoForm.ytUrl)) {
+        alert("Please paste a valid YouTube link");
+        return;
+      }
     } else if (!videoForm.file) {
       return;
     }
     setVideoSubmitting(true);
-    setVideoStage(isIg ? "processing" : "uploading");
+    setVideoStage(isIg || isYt ? "processing" : "uploading");
     setVideoProgress(0);
     try {
       let publicUrl: string;
@@ -169,6 +181,9 @@ const PostEvent = () => {
       if (isIg) {
         publicUrl = videoForm.igUrl.trim().split("?")[0];
         videoType = "instagram";
+      } else if (isYt) {
+        publicUrl = videoForm.ytUrl.trim();
+        videoType = "youtube";
       } else {
         const ext = videoForm.file!.name.split(".").pop() || "mp4";
         const path = `${user.id}/${Date.now()}.${ext}`;
@@ -243,22 +258,28 @@ const PostEvent = () => {
           <h1 className="font-display text-xl font-bold">Post Video</h1>
         </header>
         <div className="px-4 space-y-4">
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-muted p-1">
+          <div className="grid grid-cols-3 gap-2 rounded-xl bg-muted p-1">
             <button
               onClick={() => setVideoForm((p) => ({ ...p, mode: "upload" }))}
               className={`rounded-lg py-2 text-xs font-semibold transition-colors ${videoForm.mode === "upload" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
-            >Upload Video</button>
+            >Upload</button>
             <button
               onClick={() => setVideoForm((p) => ({ ...p, mode: "instagram" }))}
               className={`rounded-lg py-2 text-xs font-semibold transition-colors ${videoForm.mode === "instagram" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
-            >Instagram Link</button>
+            >Instagram</button>
+            <button
+              onClick={() => setVideoForm((p) => ({ ...p, mode: "youtube" }))}
+              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${videoForm.mode === "youtube" ? "bg-card text-primary shadow-sm" : "text-muted-foreground"}`}
+            >YouTube</button>
           </div>
           <div className="flex items-center gap-2 rounded-xl bg-primary/5 p-3">
             <Film className="h-4 w-4 text-primary" />
             <span className="text-xs text-muted-foreground">
               {videoForm.mode === "upload"
                 ? "Upload a short clip — max 5MB, 30 seconds"
-                : "Paste an Instagram post / reel / TV link. It plays right inside Highlights."}
+                : videoForm.mode === "instagram"
+                ? "Paste an Instagram post / reel / TV link. It plays right inside Highlights."
+                : "Paste a YouTube link (video, short, or live). It plays right inside Highlights."}
             </span>
           </div>
           <input type="text" placeholder="Video title *" value={videoForm.title} onChange={(e) => setVideoForm((p) => ({ ...p, title: e.target.value }))}
@@ -282,6 +303,20 @@ const PostEvent = () => {
                 </div>
               )}
             </div>
+          ) : videoForm.mode === "youtube" ? (
+            <div className="space-y-3">
+              <input
+                type="url"
+                inputMode="url"
+                placeholder="https://www.youtube.com/watch?v=..."
+                value={videoForm.ytUrl}
+                onChange={(e) => setVideoForm((p) => ({ ...p, ytUrl: e.target.value }))}
+                className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30"
+              />
+              {videoForm.ytUrl && (
+                <YtPreview url={videoForm.ytUrl} />
+              )}
+            </div>
           ) : <>
           <input ref={videoFileRef} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleVideoClipFile} className="hidden" />
           {videoForm.preview ? (
@@ -301,7 +336,7 @@ const PostEvent = () => {
           </>}
 
           <button onClick={submitVideo}
-            disabled={!videoForm.title.trim() || (videoForm.mode === "upload" ? !videoForm.file : !videoForm.igUrl.trim()) || videoSubmitting}
+            disabled={!videoForm.title.trim() || (videoForm.mode === "upload" ? !videoForm.file : videoForm.mode === "instagram" ? !videoForm.igUrl.trim() : !videoForm.ytUrl.trim()) || videoSubmitting}
             className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">
             {videoSubmitting
               ? videoStage === "uploading"
