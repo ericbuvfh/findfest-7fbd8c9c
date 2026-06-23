@@ -168,6 +168,10 @@
 
 /* Smooth scrolling */
 html {
+  /* Global compact scale: shrinking the root font shrinks every rem-based
+     Tailwind utility (text sizes, h-/w- icon sizes, padding, gap, etc.)
+     in one shot — exactly the "smaller everything" the brief asks for. */
+  font-size: 14px;
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
