@@ -152,17 +152,24 @@ const PostEvent = () => {
   const submitVideo = async () => {
     if (!videoForm.title.trim()) return;
     const isIg = videoForm.mode === "instagram";
+    const isYt = videoForm.mode === "youtube";
     if (isIg) {
       const { isInstagramUrl } = await import("@/components/InstagramEmbed");
       if (!isInstagramUrl(videoForm.igUrl)) {
         alert("Please paste a valid Instagram post / reel / TV link");
         return;
       }
+    } else if (isYt) {
+      const { isYouTubeUrl } = await import("@/components/YouTubeEmbed");
+      if (!isYouTubeUrl(videoForm.ytUrl)) {
+        alert("Please paste a valid YouTube link");
+        return;
+      }
     } else if (!videoForm.file) {
       return;
     }
     setVideoSubmitting(true);
-    setVideoStage(isIg ? "processing" : "uploading");
+    setVideoStage(isIg || isYt ? "processing" : "uploading");
     setVideoProgress(0);
     try {
       let publicUrl: string;
@@ -170,6 +177,9 @@ const PostEvent = () => {
       if (isIg) {
         publicUrl = videoForm.igUrl.trim().split("?")[0];
         videoType = "instagram";
+      } else if (isYt) {
+        publicUrl = videoForm.ytUrl.trim();
+        videoType = "youtube";
       } else {
         const ext = videoForm.file!.name.split(".").pop() || "mp4";
         const path = `${user.id}/${Date.now()}.${ext}`;
