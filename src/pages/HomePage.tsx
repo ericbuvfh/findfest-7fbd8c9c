@@ -226,7 +226,7 @@ const HomePage = () => {
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Newspaper className="h-3.5 w-3.5 text-primary" />
-              <h2 className="font-display text-base font-bold text-foreground">
+              <h2 className="font-display text-sm font-bold text-foreground">
                 {newsStories.length > 0 ? "Trending Now" : "Event Stories"}
               </h2>
             </div>
@@ -263,7 +263,7 @@ const HomePage = () => {
           <section className="mb-4">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <h2 className="font-display text-base font-bold text-foreground">Happening Now</h2>
+                <h2 className="font-display text-sm font-bold text-foreground">Happening Now</h2>
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-destructive" />
@@ -294,7 +294,7 @@ const HomePage = () => {
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-primary" />
-                <h2 className="font-display text-base font-bold text-foreground">Featured Events</h2>
+                <h2 className="font-display text-sm font-bold text-foreground">Featured Events</h2>
               </div>
               <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
             </div>
@@ -329,7 +329,7 @@ const HomePage = () => {
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <FlameIcon className="h-4 w-4 text-destructive" />
-              <h2 className="font-display text-base font-bold text-foreground">Trending</h2>
+              <h2 className="font-display text-sm font-bold text-foreground">Trending</h2>
             </div>
             <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
           </div>
@@ -360,7 +360,7 @@ const HomePage = () => {
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Star className="h-4 w-4 text-primary" />
-              <h2 className="font-display text-base font-bold text-foreground">Made For You</h2>
+              <h2 className="font-display text-sm font-bold text-foreground">Made For You</h2>
             </div>
             <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
           </div>
@@ -378,7 +378,7 @@ const HomePage = () => {
           <section className="mb-4">
             <div className="mb-3 flex items-center gap-1.5">
               <Trophy className="h-4 w-4 text-secondary" />
-              <h2 className="font-display text-base font-bold text-foreground">Sports Events</h2>
+              <h2 className="font-display text-sm font-bold text-foreground">Sports Events</h2>
             </div>
             <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
               {sportsEvents.slice(0, 6).map((e) => {
@@ -398,7 +398,7 @@ const HomePage = () => {
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-muted-foreground" />
-              <h2 className="font-display text-base font-bold text-foreground">Upcoming</h2>
+              <h2 className="font-display text-sm font-bold text-foreground">Upcoming</h2>
             </div>
             <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
           </div>
