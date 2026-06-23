@@ -20,8 +20,12 @@ const MAX_TITLE = 80;
 const MAX_DESC = 250;
 
 import InstagramEmbedComp from "@/components/InstagramEmbed";
+import YouTubeEmbed from "@/components/YouTubeEmbed";
 const IgPreview = ({ url }: { url: string }) => (
   <InstagramEmbedComp url={url} className="min-h-[280px]" />
+);
+const YtPreview = ({ url }: { url: string }) => (
+  <YouTubeEmbed url={url} autoplay={false} muted className="w-full aspect-video rounded-xl" />
 );
 
 const PostEvent = () => {
