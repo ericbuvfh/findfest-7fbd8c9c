@@ -35,8 +35,9 @@ const PostEvent = () => {
     description: "",
     file: null as File | null,
     preview: "",
-    mode: "upload" as "upload" | "instagram",
+    mode: "upload" as "upload" | "instagram" | "youtube",
     igUrl: "",
+    ytUrl: "",
   });
   const [videoSubmitting, setVideoSubmitting] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
