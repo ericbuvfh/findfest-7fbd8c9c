@@ -89,13 +89,14 @@
 
 /* Compact global scale: shrink icons & headings app-wide without touching every component. */
 @layer base {
-  /* Compact icon scale: shrink lucide/inline SVG icons app-wide.
-     Lucide sets width/height attrs, so we override via CSS with a sensible cap.
-     Tailwind size utilities (h-/w-) still win because they're !important via JIT? No—
-     they're not. We only scale icons that the component hasn't sized via class. */
-  svg[width="24"][height="24"] {
-    width: 1.125rem;
-    height: 1.125rem;
+  /* Lucide icons render with attribute width/height="24". When a component
+     hasn't applied Tailwind sizing classes, fall back to a more compact size.
+     Tailwind .h-4/.w-4 classes are specificity (0,1,0) and an attribute
+     selector is (0,1,1); to avoid stealing from intentionally-sized icons,
+     we scope this to icons inside buttons that use a `compact-icons` opt-in. */
+  .compact-icons svg[width="24"][height="24"] {
+    width: 1rem;
+    height: 1rem;
   }
   /* Tighter heading sizes */
   h1 { font-size: 1.5rem; line-height: 1.2; }
