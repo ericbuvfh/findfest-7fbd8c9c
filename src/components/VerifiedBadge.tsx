@@ -1,17 +1,4 @@
-const VerifiedBadge = ({ className = "h-4 w-4", show = true }: { className?: string; show?: boolean }) => {
-  if (!show) return null;
-  return (
-  <svg viewBox="0 0 22 22" className={className} aria-label="Verified">
-    <path
-      d="M20.396 11c.018-.646-.126-1.275-.396-1.848.278-.574.525-1.177.637-1.81a4.1 4.1 0 0 0-.636-2.903 4.1 4.1 0 0 0-2.395-1.68 4.1 4.1 0 0 0-1.84-.637c-.574.112-1.177.358-1.81.636A4.3 4.3 0 0 0 11.003 2a4.3 4.3 0 0 0-1.848.396c-.574-.278-1.177-.525-1.81-.637a4.1 4.1 0 0 0-2.903.636 4.1 4.1 0 0 0-1.68 2.395c-.228.6-.392 1.222-.637 1.84a4.3 4.3 0 0 0 .396 1.848 4.3 4.3 0 0 0-.396 1.848c.245.618.41 1.24.637 1.84a4.1 4.1 0 0 0 1.68 2.395 4.1 4.1 0 0 0 2.903.636c.633-.112 1.236-.358 1.81-.636.573.278 1.177.525 1.848.636a4.1 4.1 0 0 0 2.903-.636 4.1 4.1 0 0 0 1.68-2.395c.245-.6.41-1.222.636-1.84a4.3 4.3 0 0 0 .396-1.848Z"
-      fill="#1D9BF0"
-    />
-    <path
-      d="M9.64 15.006 6.32 11.68l1.415-1.414 1.907 1.908 4.59-4.59 1.416 1.414-6.007 6.008Z"
-      fill="#fff"
-    />
-  </svg>
-  );
-};
+// Verification removed per product decision — kept as a no-op so existing imports stay valid.
+const VerifiedBadge = (_: { className?: string; show?: boolean }) => null;
 
 export default VerifiedBadge;

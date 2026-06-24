@@ -33,9 +33,9 @@ export const useApprovedScrapedEvents = () => {
       const { data, error } = await supabase
         .from("scraped_events")
         .select("*")
-        .eq("status", "approved")
+        .neq("status", "rejected")
         .order("created_at", { ascending: false })
-        .limit(50);
+        .limit(200);
       if (error) throw error;
       return (data || []) as ScrapedEvent[];
     },

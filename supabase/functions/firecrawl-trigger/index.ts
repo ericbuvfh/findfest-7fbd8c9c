@@ -34,7 +34,7 @@ serve(async (req) => {
       body: JSON.stringify({
         query,
         limit,
-        scrapeOptions: { formats: ["markdown"], onlyMainContent: true },
+        scrapeOptions: { formats: ["markdown", "links"], onlyMainContent: true },
       }),
     });
     const fcData = await fcRes.json();
@@ -52,11 +52,32 @@ serve(async (req) => {
       query, status: "completed", total_found: results.length,
     }).select().single();
 
-    // Insert raw results into scraped_events (pending)
+    // Insert results — split between Instagram reels and general scraped events
+    const REEL_RE = /https?:\/\/(?:www\.)?instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/gi;
     let inserted = 0;
+    let reelsInserted = 0;
     for (const r of results) {
       const source_url = r?.url || r?.metadata?.sourceURL;
       if (!source_url) continue;
+
+      // Collect any IG reel links from the result (url itself + scraped links)
+      const haystack = [source_url, ...(r?.links || []), r?.markdown || "", r?.description || ""].join("\n");
+      const reelMatches = new Set<string>();
+      let m;
+      while ((m = REEL_RE.exec(haystack)) !== null) {
+        reelMatches.add(`https://www.instagram.com/reel/${m[1]}/`);
+      }
+      for (const reel_url of reelMatches) {
+        const { error: reelErr } = await supabase.from("instagram_reels").upsert({
+          reel_url,
+          thumbnail_url: r?.metadata?.ogImage || null,
+          caption: (r?.title || r?.metadata?.title || "").slice(0, 500),
+          source_url,
+          scraped_query: query,
+        }, { onConflict: "reel_url" });
+        if (!reelErr) reelsInserted++;
+      }
+
       const { data: existing } = await supabase.from("scraped_events").select("id").eq("source_url", source_url).maybeSingle();
       if (existing) continue;
       const { error } = await supabase.from("scraped_events").insert({
@@ -67,12 +88,12 @@ serve(async (req) => {
         image_url: r?.metadata?.ogImage || "",
         ticket_link: source_url,
         source_url,
-        status: "pending",
+        status: "approved",
       });
       if (!error) inserted++;
     }
 
-    return new Response(JSON.stringify({ ok: true, found: results.length, inserted, job_id: job?.id, webhookUrl }), {
+    return new Response(JSON.stringify({ ok: true, found: results.length, inserted, reelsInserted, job_id: job?.id, webhookUrl }), {
       status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e: any) {
