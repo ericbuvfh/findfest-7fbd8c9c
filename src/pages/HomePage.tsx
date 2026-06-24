@@ -8,6 +8,7 @@ import FeedEventCard from "@/components/FeedEventCard";
 import StoryCircle from "@/components/StoryCircle";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
 import { useExternalEvents, useSportsEvents, useNewsArticles, ExternalEvent } from "@/hooks/useExternalData";
+import { useApprovedScrapedEvents, ScrapedEvent } from "@/hooks/useScrapedEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -31,6 +32,22 @@ const externalToCard = (e: ExternalEvent): Event => ({
   goingCount: e.going_count,
   organizer: e.organizer_name,
   isLive: e.is_live,
+});
+
+const scrapedToCard = (e: ScrapedEvent): Event => ({
+  id: `scraped-${e.id}`,
+  title: e.title,
+  image: e.image_url || "/placeholder.svg",
+  date: e.date || "",
+  time: "",
+  location: e.location || "",
+  description: e.description || "",
+  category: "Scraped",
+  price: "Free",
+  rsvpCount: 0,
+  goingCount: 0,
+  organizer: "Web",
+  isLive: false,
 });
 
 const dbToCard = (e: DbEvent): Event & {
@@ -73,6 +90,7 @@ const HomePage = () => {
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
   const { data: externalEvents, isLoading: extLoading } = useExternalEvents();
   const { data: sportsEvents, isLoading: sportsLoading } = useSportsEvents();
+  const { data: scrapedEvents } = useApprovedScrapedEvents();
   const { data: newsArticles } = useNewsArticles();
 
   // Real-time toast when a new event is posted by anyone
@@ -98,8 +116,9 @@ const HomePage = () => {
     const db = (dbEvents || []).map(dbToCard);
     const ext = (externalEvents || []).map(externalToCard);
     const sports = (sportsEvents || []).map(externalToCard);
-    return [...db, ...ext, ...sports];
-  }, [dbEvents, externalEvents, sportsEvents]);
+    const scraped = (scrapedEvents || []).map(scrapedToCard);
+    return [...db, ...scraped, ...ext, ...sports];
+  }, [dbEvents, externalEvents, sportsEvents, scrapedEvents]);
 
   // Apply category filter locally
   const filteredEvents = useMemo(() => {
