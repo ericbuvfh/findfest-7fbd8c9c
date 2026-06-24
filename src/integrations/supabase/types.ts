@@ -185,6 +185,39 @@ export type Database = {
         }
         Relationships: []
       }
+      instagram_reels: {
+        Row: {
+          author: string | null
+          caption: string | null
+          created_at: string
+          id: string
+          reel_url: string
+          scraped_query: string | null
+          source_url: string | null
+          thumbnail_url: string | null
+        }
+        Insert: {
+          author?: string | null
+          caption?: string | null
+          created_at?: string
+          id?: string
+          reel_url: string
+          scraped_query?: string | null
+          source_url?: string | null
+          thumbnail_url?: string | null
+        }
+        Update: {
+          author?: string | null
+          caption?: string | null
+          created_at?: string
+          id?: string
+          reel_url?: string
+          scraped_query?: string | null
+          source_url?: string | null
+          thumbnail_url?: string | null
+        }
+        Relationships: []
+      }
       likes: {
         Row: {
           created_at: string
