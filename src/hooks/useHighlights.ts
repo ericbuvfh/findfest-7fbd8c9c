@@ -19,6 +19,7 @@ export interface HighlightItem {
 }
 
 const PAGE_SIZE = 10;
+const HIGHLIGHTS_LIMIT = 50;
 
 /**
  * Unified Event Highlights feed:
@@ -32,12 +33,10 @@ export function useHighlights() {
     queryKey: ["highlights"],
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
-      // Pull a window per source then merge. We over-fetch a bit so the merged
-      // page is still ordered correctly across sources.
       const from = pageParam * PAGE_SIZE;
-      const to = from + PAGE_SIZE * 3 - 1;
+      const to = from + HIGHLIGHTS_LIMIT - 1;
 
-      const [videosRes, eventsRes] = await Promise.all([
+      const [videosRes, eventsRes, reelsRes] = await Promise.all([
         supabase
           .from("videos" as any)
           .select("id,title,description,video_url,video_type,user_id,created_at")
@@ -47,6 +46,11 @@ export function useHighlights() {
           .from("events")
           .select("id,title,description,video_file,slideshow_data,user_id,created_at")
           .or("video_file.not.is.null,slideshow_data.not.is.null")
+          .order("created_at", { ascending: false })
+          .range(from, to),
+        supabase
+          .from("instagram_reels" as any)
+          .select("id,reel_url,caption,thumbnail_url,author,created_at")
           .order("created_at", { ascending: false })
           .range(from, to),
       ]);
@@ -99,15 +103,31 @@ export function useHighlights() {
         }
       });
 
+      ((reelsRes.data || []) as any[]).forEach((r) => {
+        items.push({
+          id: `reel-${r.id}`,
+          source: "video",
+          target_id: r.id,
+          target_kind: "video",
+          title: r.author ? `@${r.author}` : "Instagram Reel",
+          description: r.caption,
+          video_url: r.reel_url,
+          video_type: "instagram",
+          user_id: r.id,
+          created_at: r.created_at,
+        });
+      });
+
       items.sort(
         (a, b) =>
           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
 
-      const pageItems = items.slice(0, PAGE_SIZE);
+      const pageItems = items.slice(0, HIGHLIGHTS_LIMIT);
       const hasMore =
-        (videosRes.data?.length ?? 0) >= PAGE_SIZE ||
-        (eventsRes.data?.length ?? 0) >= PAGE_SIZE;
+        (videosRes.data?.length ?? 0) >= HIGHLIGHTS_LIMIT ||
+        (eventsRes.data?.length ?? 0) >= HIGHLIGHTS_LIMIT ||
+        (reelsRes.data?.length ?? 0) >= HIGHLIGHTS_LIMIT;
 
       return { items: pageItems, hasMore };
     },
