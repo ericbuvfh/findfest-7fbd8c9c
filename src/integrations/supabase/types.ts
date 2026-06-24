@@ -371,6 +371,78 @@ export type Database = {
           },
         ]
       }
+      scrape_jobs: {
+        Row: {
+          created_at: string
+          error: string | null
+          firecrawl_job_id: string | null
+          id: string
+          query: string
+          status: string
+          total_found: number | null
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          firecrawl_job_id?: string | null
+          id?: string
+          query: string
+          status?: string
+          total_found?: number | null
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          firecrawl_job_id?: string | null
+          id?: string
+          query?: string
+          status?: string
+          total_found?: number | null
+        }
+        Relationships: []
+      }
+      scraped_events: {
+        Row: {
+          created_at: string
+          date: string | null
+          description: string | null
+          id: string
+          image_url: string | null
+          location: string | null
+          source_url: string | null
+          status: string
+          ticket_link: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          date?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          location?: string | null
+          source_url?: string | null
+          status?: string
+          ticket_link?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          date?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          location?: string | null
+          source_url?: string | null
+          status?: string
+          ticket_link?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       security_questions: {
         Row: {
           answer_hash: string
