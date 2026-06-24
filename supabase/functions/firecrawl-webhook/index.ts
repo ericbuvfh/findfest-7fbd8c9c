@@ -41,9 +41,30 @@ serve(async (req) => {
     }
 
     let inserted = 0;
+    let reelsInserted = 0;
+    const REEL_RE = /https?:\/\/(?:www\.)?instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/gi;
     for (const e of events) {
       const source_url = pick(e, ["url", "source_url", "metadata.sourceURL", "metadata.url"]);
       if (!source_url) continue;
+
+      // Extract IG reel links and persist them
+      const links = Array.isArray(e?.links) ? e.links : [];
+      const haystack = [source_url, ...links, e?.markdown || "", e?.description || ""].join("\n");
+      const reels = new Set<string>();
+      let m;
+      while ((m = REEL_RE.exec(haystack)) !== null) {
+        reels.add(`https://www.instagram.com/reel/${m[1]}/`);
+      }
+      for (const reel_url of reels) {
+        const { error: reelErr } = await supabase.from("instagram_reels").upsert({
+          reel_url,
+          thumbnail_url: pick(e, ["metadata.ogImage", "ogImage", "image"]) || null,
+          caption: pick(e, ["title", "metadata.title"]).slice(0, 500),
+          source_url,
+        }, { onConflict: "reel_url" });
+        if (!reelErr) reelsInserted++;
+      }
+
       const { data: existing } = await supabase
         .from("scraped_events")
         .select("id")
@@ -61,13 +82,13 @@ serve(async (req) => {
         image_url: pick(e, ["image_url", "image", "ogImage", "metadata.ogImage"]),
         ticket_link: pick(e, ["ticket_link", "tickets", "url"]),
         source_url,
-        status: "pending",
+        status: "approved",
       });
       if (!error) inserted++;
       else console.error("Insert error:", error.message);
     }
 
-    return new Response(JSON.stringify({ message: `Inserted ${inserted} events` }), {
+    return new Response(JSON.stringify({ message: `Inserted ${inserted} events, ${reelsInserted} reels` }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
