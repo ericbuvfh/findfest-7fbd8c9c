@@ -20,6 +20,7 @@ import AboutPage from "@/pages/AboutPage";
 import FesterAIPage from "@/pages/FesterAIPage";
 import VIPLoungePage from "@/pages/VIPLoungePage";
 import TicketPage from "@/pages/TicketPage";
+import AdminScrapedEvents from "@/pages/AdminScrapedEvents";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,6 +49,7 @@ const App = () => (
               <Route path="/about" element={<AboutPage />} />
               <Route path="/fester-ai" element={<FesterAIPage />} />
               <Route path="/vip" element={<VIPLoungePage />} />
+              <Route path="/admin/scraped" element={<AdminScrapedEvents />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             <BottomNav />
