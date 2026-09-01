@@ -192,34 +192,8 @@ const EventDetails = () => {
           <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{event.category}</span>
         </div>
 
-        {/* Event media (uploaded video / slideshow) */}
-        {(event.videoFile || (event.slideshowData?.frames?.length ?? 0) > 0) && (
-          <div className="mt-5 overflow-hidden rounded-2xl shadow-md">
-            <EventMedia
-              videoFile={event.videoFile}
-              slideshowData={event.slideshowData}
-              imageUrl={event.image}
-              title={event.title}
-              autoplayInView
-            />
-          </div>
-        )}
 
-        {/* Promotional video — external redirect only, never embedded */}
-        {event.promoVideoUrl && (
-          <a
-            href={event.promoVideoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 flex items-center gap-3 rounded-xl bg-card p-3 ring-1 ring-border/40 transition-transform active:scale-[0.99]"
-          >
-            <PlayCircle className="h-6 w-6 text-primary" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-foreground">Watch promo video</p>
-              <p className="truncate text-[11px] text-muted-foreground">Opens in new tab</p>
-            </div>
-          </a>
-        )}
+
 
         {/* About */}
         <div className="mt-5">

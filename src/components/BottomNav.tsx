@@ -1,11 +1,11 @@
-import { Home, Flame, Plus, Clapperboard, User } from "lucide-react";
+import { Home, Compass, Plus, Search, User } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/" },
-  { icon: Flame, label: "Explore", path: "/explore" },
-  { icon: Plus, label: "Post", path: "/post" },
-  { icon: Clapperboard, label: "Highlights", path: "/live" },
+  { icon: Compass, label: "Discovery", path: "/discovery" },
+  { icon: Plus, label: "Add", path: "/post" },
+  { icon: Search, label: "Explore", path: "/explore" },
   { icon: User, label: "Profile", path: "/profile" },
 ];
 
@@ -13,7 +13,7 @@ const BottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const hiddenPaths = ["/auth", "/live"];
+  const hiddenPaths = ["/auth"];
   if (hiddenPaths.some((p) => location.pathname.startsWith(p))) return null;
 
   const handleNav = (path: string) => {
@@ -28,7 +28,7 @@ const BottomNav = () => {
       <div className="mx-auto flex max-w-md lg:max-w-6xl items-center justify-around pb-[env(safe-area-inset-bottom)] pt-0.5">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
-          const isPost = item.label === "Post";
+          const isPost = item.label === "Add";
           return (
             <button
               key={item.path}
