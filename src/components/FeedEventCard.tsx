@@ -176,15 +176,13 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         )}
       </div>
 
-      {/* Media: video > slideshow > image, all 16:9 */}
+      {/* Poster image */}
       <div onClick={goToEvent} className="relative cursor-pointer">
         <EventMedia
-          videoFile={event.videoFile}
-          slideshowData={event.slideshowData}
           imageUrl={event.image}
           title={event.title}
-          autoplayInView
         />
+
 
         {/* Price badge bottom-right */}
         <span className={`absolute bottom-3 right-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
