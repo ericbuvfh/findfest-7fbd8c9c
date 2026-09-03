@@ -34,7 +34,8 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <div className="mx-auto w-full max-w-md lg:max-w-6xl">
+          <div className="mx-auto w-full max-w-md lg:max-w-none lg:pl-60">
+            <div className="lg:mx-auto lg:max-w-[680px]">
             <Routes>
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/" element={<HomePage />} />
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="/admin/scraped" element={<AdminScrapedEvents />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </div>
             <BottomNav />
           </div>
         </BrowserRouter>
