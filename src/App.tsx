@@ -58,6 +58,7 @@ const App = () => (
               <Route path="/admin/scraped" element={<AdminScrapedEvents />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </div>
             <BottomNav />
           </div>
         </BrowserRouter>
