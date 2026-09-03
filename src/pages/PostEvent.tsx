@@ -81,7 +81,7 @@ const PostEvent = () => {
   const [form, setForm] = useState({
     title: "", description: "", date: "", endDate: "", time: "",
     pricing: "free" as "free" | "paid", price: "", category: "",
-    name: "", phone: "", email: "", photo: null as File | null,
+    photo: null as File | null,
     photoPreview: "", location: "", venueDescription: "",
     ticketLink: "", whatsappLink: "", latitude: "", longitude: "",
   });
@@ -129,7 +129,6 @@ const PostEvent = () => {
         category: category || prev.category,
         pricing,
         price: pricing === "paid" ? clean(f.price) || prev.price : "",
-        phone: clean(f.phone) || prev.phone,
         ticketLink: clean(f.ticketLink) || prev.ticketLink,
       }));
       setScanResult("ok");
@@ -159,7 +158,7 @@ const PostEvent = () => {
 
   const hasMedia = !!form.photo;
   const detailsValid = !!form.title.trim() && !!form.description.trim();
-  const mandatoryValid = !!form.date && !!form.time && !!form.category && !!form.location.trim() && !!form.name.trim() && !!form.phone.trim() && !!form.email.trim() && (form.pricing === "free" || !!form.price.trim());
+  const mandatoryValid = !!form.date && !!form.time && !!form.category && !!form.location.trim()  && (form.pricing === "free" || !!form.price.trim());
   const isFormValid = hasMedia && detailsValid && mandatoryValid;
   const slideIn = { initial: { opacity: 0, x: 30 }, animate: { opacity: 1, x: 0 }, exit: { opacity: 0, x: -30 }, transition: { duration: 0.25 } };
 
@@ -168,7 +167,7 @@ const PostEvent = () => {
       <header className="flex items-center gap-3 px-4 py-4">
         <button onClick={() => {
           if (step === "terms") setStep("intro");
-          else if (step === "media") setStep(termsAccepted ? "intro" : "terms");
+          else if (step === "media") setStep("intro");
           else if (step === "details") setStep("media");
           else if (step === "mandatory") setStep("details");
           else if (step === "extras") setStep("mandatory");
@@ -325,14 +324,6 @@ const PostEvent = () => {
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">Location *</label>
                 <input type="text" placeholder="e.g. Uhuru Gardens, Nairobi" value={form.location} onChange={(e) => update("location", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
               </div>
-              <div className="rounded-xl border border-border p-4">
-                <p className="mb-3 text-xs font-semibold text-foreground">Your Contact Info *</p>
-                <div className="space-y-3">
-                  <div><label className="mb-1 block text-xs text-muted-foreground">Full Name *</label><input type="text" placeholder="Your name" value={form.name} onChange={(e) => update("name", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
-                  <div><label className="mb-1 block text-xs text-muted-foreground">Phone *</label><input type="tel" placeholder="+254 712 345 678" value={form.phone} onChange={(e) => update("phone", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
-                  <div><label className="mb-1 block text-xs text-muted-foreground">Email *</label><input type="email" placeholder="you@email.com" value={form.email} onChange={(e) => update("email", e.target.value)} className="w-full rounded-xl border border-input bg-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" /></div>
-                </div>
-              </div>
               <button disabled={!mandatoryValid} onClick={() => setStep("extras")} className="w-full rounded-xl bg-primary py-3.5 font-display text-sm font-bold text-primary-foreground shadow-lg disabled:opacity-40">Next</button>
             </motion.div>
           )}
@@ -432,7 +423,6 @@ const PostEvent = () => {
                     location: form.location, category: form.category,
                     price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
                     venue_description: form.venueDescription || null,
-                    organizer_email: form.email || null,
                     ticket_link: form.ticketLink || null,
                     whatsapp_link: form.whatsappLink || null,
                     latitude: form.latitude ? parseFloat(form.latitude) : null,
