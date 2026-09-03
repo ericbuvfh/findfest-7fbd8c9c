@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { MapPin, Calendar, Share2, Bookmark, Sparkles, CheckCircle2, Ticket } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import EventMedia from "@/components/EventMedia";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
