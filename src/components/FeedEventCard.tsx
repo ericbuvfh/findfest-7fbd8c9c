@@ -1,13 +1,11 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Share2, Bookmark, Heart, Sparkles, MessageCircle, Repeat2, CheckCircle2, Ticket } from "lucide-react";
+import { MapPin, Calendar, Share2, Bookmark, Sparkles, CheckCircle2, Ticket } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import EventMedia from "@/components/EventMedia";
 import { useState, useMemo, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
-import { useMyLikes, useToggleLike } from "@/hooks/useLikes";
-import { useToggleRepost, useMyReposts } from "@/hooks/useSocial";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import type { Event } from "@/data/events";
@@ -49,28 +47,8 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const { toast } = useToast();
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
-  const { data: myLikes } = useMyLikes();
-  const toggleLike = useToggleLike();
-  const { data: myReposts } = useMyReposts();
-  const toggleRepost = useToggleRepost();
   const [attendState, setAttendState] = useState<"" | "interested" | "going">("");
-  const [counts, setCounts] = useState<{ comments: number; reposts: number }>({ comments: 0, reposts: 0 });
-
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const [c, r] = await Promise.all([
-        supabase.from("comments" as any).select("id", { count: "exact", head: true }).eq("target_id", event.id).eq("target_kind", "event"),
-        supabase.from("reposts" as any).select("id", { count: "exact", head: true }).eq("target_id", event.id).eq("target_kind", "event"),
-      ]);
-      if (active) setCounts({ comments: c.count ?? 0, reposts: r.count ?? 0 });
-    })();
-    return () => { active = false; };
-  }, [event.id]);
-
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
-  const isLiked = !!myLikes?.has(event.id);
-  const isReposted = !!myReposts?.has(event.id);
   const countdown = useMemo(() => getCountdown(event.date), [event.date]);
   const isFree = !event.price || event.price === "Free" || event.price === "free";
 
@@ -81,18 +59,6 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
     if (!user) { navigate("/auth"); return; }
     toggleFav.mutate({ eventId: event.id, type: "saved" });
   };
-
-  const handleLike = () => {
-    if (!user) { navigate("/auth"); return; }
-    toggleLike.mutate(event.id);
-  };
-
-  const handleRepost = () => {
-    if (!user) { navigate("/auth"); return; }
-    toggleRepost.mutate({ targetId: event.id, targetKind: "event" });
-  };
-
-  const handleComment = () => navigate(`/event/${event.id}#comments`);
 
   const handleInterested = async () => {
     if (!user) { navigate("/auth"); return; }
