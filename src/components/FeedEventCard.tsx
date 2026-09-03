@@ -182,40 +182,40 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
       </div>
 
       {/* Small action buttons at the end */}
-      <div className="flex items-center gap-2 px-4 py-2.5">
+      <div className={`flex items-center gap-1.5 ${homeCompact ? "px-3 py-1.5" : "px-4 py-2.5"}`}>
         <button
           onClick={handleInterested}
           disabled={attendState === "interested"}
-          className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition-all active:scale-95 ${
+          className={`flex items-center gap-1 rounded-full ${homeCompact ? "px-2 py-0.5 text-[9px]" : "px-2.5 py-1 text-[10px]"} font-bold transition-all active:scale-95 ${
             attendState === "interested" ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
           }`}
         >
-          <Sparkles className="h-3 w-3" />
+          <Sparkles className={homeCompact ? "h-2.5 w-2.5" : "h-3 w-3"} />
           {attendState === "interested" ? "Interested" : "Attend"}
         </button>
         <button
           onClick={handleRsvp}
           disabled={attendState === "going"}
-          className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition-all active:scale-95 ${
+          className={`flex items-center gap-1 rounded-full ${homeCompact ? "px-2 py-0.5 text-[9px]" : "px-2.5 py-1 text-[10px]"} font-bold transition-all active:scale-95 ${
             attendState === "going" ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"
           }`}
         >
-          <CheckCircle2 className="h-3 w-3" />
+          <CheckCircle2 className={homeCompact ? "h-2.5 w-2.5" : "h-3 w-3"} />
           {attendState === "going" ? "RSVP'd" : "RSVP"}
         </button>
         <button
           onClick={handleBook}
-          className="flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[10px] font-bold text-destructive-foreground transition-all active:scale-95"
+          className={`flex items-center gap-1 rounded-full bg-destructive ${homeCompact ? "px-2 py-0.5 text-[9px]" : "px-2.5 py-1 text-[10px]"} font-bold text-destructive-foreground transition-all active:scale-95`}
         >
-          <Ticket className="h-3 w-3" />
+          <Ticket className={homeCompact ? "h-2.5 w-2.5" : "h-3 w-3"} />
           Book
         </button>
-        <div className="ml-auto flex items-center gap-1.5">
-          <button onClick={handleShare} aria-label="Share" className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted active:scale-95">
-            <Share2 className="h-4 w-4" />
+        <div className="ml-auto flex items-center gap-1">
+          <button onClick={handleShare} aria-label="Share" className="rounded-full ${homeCompact ? "p-1" : "p-1.5"} text-muted-foreground transition-colors hover:bg-muted active:scale-95">
+            <Share2 className={homeCompact ? "h-3.5 w-3.5" : "h-4 w-4"} />
           </button>
-          <button onClick={handleSave} aria-label="Save" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">
-            <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
+          <button onClick={handleSave} aria-label="Save" className="rounded-full ${homeCompact ? "p-1" : "p-1.5"} transition-colors hover:bg-muted active:scale-95">
+            <Bookmark className={`${homeCompact ? "h-3.5 w-3.5" : "h-4 w-4"} ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
           </button>
         </div>
       </div>
