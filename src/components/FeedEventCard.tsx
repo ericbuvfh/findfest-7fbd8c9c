@@ -153,8 +153,8 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const goToEvent = () => navigate(`/event/${event.id}`);
 
   return (
-    <div className="bg-card border-b border-border/40">
-      {/* Organizer header */}
+    <div className="bg-card border-b border-border/40 lg:rounded-xl lg:border lg:border-border/50 lg:shadow-sm">
+      {/* Organizer header (Facebook style) */}
       <div className="flex items-center gap-3 px-4 py-3">
         <Avatar className="h-10 w-10 ring-2 ring-primary/20">
           {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
@@ -167,128 +167,92 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             <p className="text-sm font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
             <VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} />
           </div>
-          <p className="text-[11px] text-muted-foreground">{event.category}</p>
+          <p className="text-[11px] text-muted-foreground">
+            {event.category}
+            {countdown ? ` · ${countdown}` : ""}
+          </p>
         </div>
-        {countdown && (
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary">
-            {countdown}
-          </span>
-        )}
-      </div>
-
-      {/* Poster image */}
-      <div onClick={goToEvent} className="relative cursor-pointer">
-        <EventMedia
-          imageUrl={event.image}
-          title={event.title}
-        />
-
-
-        {/* Price badge bottom-right */}
-        <span className={`absolute bottom-3 right-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-white"}`}>
-          {isFree ? "FREE" : event.price}
-        </span>
-
         {event.isLive && (
-          <span className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-destructive-foreground shadow-lg">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
+          <span className="flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-destructive-foreground">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" />
             Live
           </span>
         )}
       </div>
 
-      {/* Action bar - social style with real like */}
-      <div className="flex items-center justify-between px-4 pt-3 pb-1">
-        <div className="flex items-center gap-4">
-          <button onClick={handleLike} aria-label="Like" className="flex items-center gap-1 transition-transform active:scale-90">
-            <Heart className={`h-6 w-6 ${isLiked ? "fill-destructive text-destructive" : "text-foreground"}`} />
-            <span className="text-xs font-semibold text-foreground">{event.likesCount ?? 0}</span>
-          </button>
-          <button onClick={handleComment} aria-label="Comment" className="flex items-center gap-1 transition-transform active:scale-90">
-            <MessageCircle className="h-6 w-6 text-foreground" />
-            <span className="text-xs font-semibold text-foreground">{counts.comments}</span>
-          </button>
-          <button onClick={handleRepost} aria-label="Repost" className="flex items-center gap-1 transition-transform active:scale-90">
-            <Repeat2 className={`h-6 w-6 ${isReposted ? "text-accent" : "text-foreground"}`} />
-            <span className="text-xs font-semibold text-foreground">{counts.reposts}</span>
-          </button>
-          <button onClick={handleShare} aria-label="Share" className="transition-transform active:scale-90">
-            <Share2 className="h-6 w-6 text-foreground" />
-          </button>
-        </div>
-        <button onClick={handleSave} aria-label="Save" className="transition-transform active:scale-90">
-          <Bookmark className={`h-6 w-6 ${isSaved ? "fill-primary text-primary" : "text-foreground"}`} />
-        </button>
-      </div>
-
-      {/* Going stats */}
-      <div className="px-4 pt-1">
-        <p className="text-sm font-semibold text-card-foreground">
-          {event.goingCount} going
-        </p>
-      </div>
-
-      {/* Content */}
-      <div className="px-4 pb-3 pt-1 space-y-2">
-        <h3 onClick={goToEvent} className="text-sm font-extrabold uppercase tracking-wide text-card-foreground cursor-pointer">
+      {/* Post text ABOVE the image — Facebook style */}
+      <div className="px-4 pb-2.5 space-y-1.5">
+        <h3 onClick={goToEvent} className="cursor-pointer text-sm font-extrabold uppercase leading-snug tracking-wide text-card-foreground">
           {event.title}
         </h3>
-
         {desc && (
-          <p className="text-[13px] text-muted-foreground leading-relaxed">
+          <p className="text-[13px] leading-relaxed text-muted-foreground">
             {desc}
             {(event.description || "").length > 250 && (
               <button onClick={goToEvent} className="ml-1 font-semibold text-primary">
-                tap image to read more
+                see more
               </button>
             )}
           </p>
         )}
-
-        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{event.date} · {event.time}</span>
-          {!compactInfo && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1"><Calendar className="h-3 w-3" />{event.date}{event.time ? ` · ${event.time}` : ""}</span>
+          {!compactInfo && event.location && (
             <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{event.location}</span>
           )}
+          <span className="font-semibold text-foreground">{event.goingCount} going</span>
         </div>
+      </div>
 
-        {/* Three CTAs: Purpose to Attend · RSVP · Book */}
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          <button
-            onClick={handleInterested}
-            disabled={attendState === "interested"}
-            className={`flex items-center justify-center gap-1 rounded-xl py-2.5 text-[11px] font-bold shadow-sm transition-all active:scale-[0.98] ${
-              attendState === "interested"
-                ? "bg-accent text-accent-foreground"
-                : "bg-primary text-primary-foreground hover:shadow-md"
-            }`}
-          >
-            <Sparkles className="h-3.5 w-3.5" />
-            {attendState === "interested" ? "Interested" : "Attend"}
+      {/* Poster image */}
+      <div onClick={goToEvent} className="relative cursor-pointer">
+        <EventMedia imageUrl={event.image} title={event.title} />
+        <span className={`absolute bottom-3 right-3 rounded-lg px-3 py-1.5 text-xs font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-destructive-foreground"}`}>
+          {isFree ? "FREE" : event.price}
+        </span>
+      </div>
+
+      {/* Small action buttons at the end */}
+      <div className="flex items-center gap-2 px-4 py-2.5">
+        <button
+          onClick={handleInterested}
+          disabled={attendState === "interested"}
+          className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition-all active:scale-95 ${
+            attendState === "interested" ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
+          }`}
+        >
+          <Sparkles className="h-3 w-3" />
+          {attendState === "interested" ? "Interested" : "Attend"}
+        </button>
+        <button
+          onClick={handleRsvp}
+          disabled={attendState === "going"}
+          className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold transition-all active:scale-95 ${
+            attendState === "going" ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"
+          }`}
+        >
+          <CheckCircle2 className="h-3 w-3" />
+          {attendState === "going" ? "RSVP'd" : "RSVP"}
+        </button>
+        <button
+          onClick={handleBook}
+          className="flex items-center gap-1 rounded-full bg-destructive px-2.5 py-1 text-[10px] font-bold text-destructive-foreground transition-all active:scale-95"
+        >
+          <Ticket className="h-3 w-3" />
+          Book
+        </button>
+        <div className="ml-auto flex items-center gap-1.5">
+          <button onClick={handleShare} aria-label="Share" className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted active:scale-95">
+            <Share2 className="h-4 w-4" />
           </button>
-          <button
-            onClick={handleRsvp}
-            disabled={attendState === "going"}
-            className={`flex items-center justify-center gap-1 rounded-xl py-2.5 text-[11px] font-bold shadow-sm transition-all active:scale-[0.98] ${
-              attendState === "going"
-                ? "bg-accent text-accent-foreground"
-                : "bg-secondary text-secondary-foreground hover:shadow-md"
-            }`}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            {attendState === "going" ? "RSVP'd" : "RSVP"}
-          </button>
-          <button
-            onClick={handleBook}
-            className="flex items-center justify-center gap-1 rounded-xl bg-destructive py-2.5 text-[11px] font-bold text-destructive-foreground shadow-sm transition-all active:scale-[0.98] hover:shadow-md"
-          >
-            <Ticket className="h-3.5 w-3.5" />
-            Book
+          <button onClick={handleSave} aria-label="Save" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">
+            <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
           </button>
         </div>
       </div>
     </div>
   );
 };
+
 
 export default FeedEventCard;
