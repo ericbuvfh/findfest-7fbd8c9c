@@ -211,10 +211,10 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
           Book
         </button>
         <div className="ml-auto flex items-center gap-1">
-          <button onClick={handleShare} aria-label="Share" className="rounded-full ${homeCompact ? "p-1" : "p-1.5"} text-muted-foreground transition-colors hover:bg-muted active:scale-95">
+          <button onClick={handleShare} aria-label="Share" className={`rounded-full ${homeCompact ? "p-1" : "p-1.5"} text-muted-foreground transition-colors hover:bg-muted active:scale-95`}>
             <Share2 className={homeCompact ? "h-3.5 w-3.5" : "h-4 w-4"} />
           </button>
-          <button onClick={handleSave} aria-label="Save" className="rounded-full ${homeCompact ? "p-1" : "p-1.5"} transition-colors hover:bg-muted active:scale-95">
+          <button onClick={handleSave} aria-label="Save" className={`rounded-full ${homeCompact ? "p-1" : "p-1.5"} transition-colors hover:bg-muted active:scale-95`}>
             <Bookmark className={`${homeCompact ? "h-3.5 w-3.5" : "h-4 w-4"} ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
           </button>
         </div>
