@@ -34,7 +34,8 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <div className="mx-auto w-full max-w-md lg:max-w-6xl">
+          <div className="mx-auto w-full max-w-md lg:max-w-none lg:pl-60">
+            <div className="lg:mx-auto lg:max-w-[680px]">
             <Routes>
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/" element={<HomePage />} />
