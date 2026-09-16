@@ -156,6 +156,9 @@ const HomePage = () => {
     return [...filteredEvents].sort((a, b) => b.goingCount - a.goingCount).slice(0, 6);
   }, [filteredEvents, userCategories]);
 
+  // The main feed: every event as a post card, upcoming first.
+  const feedPosts = useMemo(() => [...upcomingEvents, ...liveEvents], [upcomingEvents, liveEvents]);
+
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
   const loaderRef = useRef<HTMLDivElement>(null);
 
@@ -166,9 +169,7 @@ const HomePage = () => {
     );
     if (loaderRef.current) observer.observe(loaderRef.current);
     return () => observer.disconnect();
-  }, []);
-
-  const visibleUpcoming = upcomingEvents.slice(0, visibleCount);
+  }, [feedPosts.length]);
 
   const [liveIndex, setLiveIndex] = useState(0);
   const pairCount = 4;
