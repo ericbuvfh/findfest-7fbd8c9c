@@ -1,12 +1,13 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Share2, Bookmark, Sparkles, CheckCircle2, Ticket } from "lucide-react";
+import { MapPin, Calendar, Bookmark, Heart, MessageCircle, Repeat2, AtSign, Send } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import EventMedia from "@/components/EventMedia";
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
-import { supabase } from "@/integrations/supabase/client";
+import { useMyLikes, useToggleLike } from "@/hooks/useLikes";
+import { useComments, useAddComment, useMyReposts, useToggleRepost } from "@/hooks/useSocial";
 import { useToast } from "@/hooks/use-toast";
 import type { Event } from "@/data/events";
 
@@ -20,9 +21,11 @@ interface FeedEventCardProps {
     ownerId?: string;
     ticketLink?: string | null;
   };
-  /** When true (home feed), hide long description + duplicate location row. */
+  /** When true (home feed), use the tighter layout. */
   compactInfo?: boolean;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const getCountdown = (dateStr: string): string | null => {
   try {
@@ -30,8 +33,7 @@ const getCountdown = (dateStr: string): string | null => {
     if (dateStr.toLowerCase() === "tomorrow") return "1d";
     const target = new Date(dateStr);
     if (isNaN(target.getTime())) return null;
-    const now = new Date();
-    const diff = target.getTime() - now.getTime();
+    const diff = target.getTime() - Date.now();
     if (diff < 0) return null;
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
     if (days === 0) return "Today";
@@ -47,83 +49,86 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const { toast } = useToast();
   const { data: favorites = [] } = useFavorites();
   const toggleFav = useToggleFavorite();
-  const [attendState, setAttendState] = useState<"" | "interested" | "going">("");
+
+  const isRealEvent = UUID_RE.test(event.id);
+
+  const { data: myLikes } = useMyLikes();
+  const toggleLike = useToggleLike();
+  const { data: myReposts } = useMyReposts();
+  const toggleRepost = useToggleRepost();
+
+  const [showComments, setShowComments] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [expanded, setExpanded] = useState(false);
+
+  const { data: comments = [] } = useComments(showComments && isRealEvent ? event.id : undefined, "event");
+  const addComment = useAddComment();
+
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
+  const isLiked = !!myLikes?.has(event.id);
+  const isReposted = !!myReposts?.has(event.id);
   const countdown = useMemo(() => getCountdown(event.date), [event.date]);
   const isFree = !event.price || event.price === "Free" || event.price === "free";
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
-  const desc = (event.description || "").slice(0, 250);
+  const fullDesc = event.description || "";
+  const isLong = fullDesc.length > 250;
+  const shownDesc = expanded || !isLong ? fullDesc : fullDesc.slice(0, 250).trimEnd() + "…";
+
+  const requireAuth = () => {
+    if (!user) { navigate("/auth"); return false; }
+    return true;
+  };
+  const requireReal = () => {
+    if (!isRealEvent) {
+      toast({ title: "Not available", description: "This event comes from an outside source." });
+      return false;
+    }
+    return true;
+  };
+
+  const handleLike = () => {
+    if (!requireAuth() || !requireReal()) return;
+    toggleLike.mutate(event.id);
+  };
+
+  const handleRepost = () => {
+    if (!requireAuth() || !requireReal()) return;
+    toggleRepost.mutate({ targetId: event.id, targetKind: "event" });
+  };
 
   const handleSave = () => {
-    if (!user) { navigate("/auth"); return; }
+    if (!requireAuth()) return;
     toggleFav.mutate({ eventId: event.id, type: "saved" });
   };
 
-  const handleInterested = async () => {
-    if (!user) { navigate("/auth"); return; }
-    if (attendState) return;
-    setAttendState("interested");
-    try {
-      await supabase.from("rsvps").upsert(
-        { event_id: event.id, user_id: user.id, status: "interested" },
-        { onConflict: "event_id,user_id" as never }
-      );
-      toast({ title: "Marked as interested", description: "We'll keep you posted." });
-    } catch {
-      setAttendState("");
-      toast({ title: "Could not save", description: "Please try again.", variant: "destructive" });
-    }
-  };
-
-  const handleRsvp = async () => {
-    if (!user) { navigate("/auth"); return; }
-    setAttendState("going");
-    try {
-      await supabase.from("rsvps").upsert(
-        { event_id: event.id, user_id: user.id, status: "going" },
-        { onConflict: "event_id,user_id" as never }
-      );
-      if (event.ownerId && event.ownerId !== user.id) {
-        await supabase.rpc("notify_event_owner" as any, {
-          _event_id: event.id,
-          _type: "rsvp",
-          _title: "New RSVP for your event!",
-          _message: `Someone just RSVP'd to "${event.title}"`,
-        });
-      }
-      toast({ title: "RSVP confirmed!", description: "The organizer has been notified." });
-    } catch {
-      setAttendState("");
-      toast({ title: "Could not RSVP", description: "Please try again.", variant: "destructive" });
-    }
-  };
-
-  const handleBook = () => {
-    if (event.ticketLink) {
-      window.open(event.ticketLink, "_blank", "noopener,noreferrer");
-    } else {
-      navigate(`/event/${event.id}`);
-    }
-  };
-
-  const handleShare = async () => {
-    const url = `${window.location.origin}/event/${event.id}`;
+  const handleTag = async () => {
+    const url = `${window.location.origin}/?event=${event.id}`;
     if (navigator.share) {
-      try { await navigator.share({ title: event.title, text: `Check out ${event.title} on FindFest!`, url }); } catch {}
-    } else {
-      await navigator.clipboard.writeText(url);
+      try { await navigator.share({ title: event.title, text: `Tagging you in ${event.title} on FindFest!`, url }); return; } catch {}
     }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: "Link copied", description: "Paste it to tag your friends." });
+    } catch {}
   };
 
-  const goToEvent = () => navigate(`/event/${event.id}`);
+  const submitComment = () => {
+    if (!requireAuth() || !requireReal()) return;
+    const content = draft.trim();
+    if (!content) return;
+    addComment.mutate(
+      { targetId: event.id, targetKind: "event", content },
+      { onSuccess: () => setDraft("") }
+    );
+  };
 
-  // Home feed uses a compact layout (shorter image + tighter spacing) so two
-  // posts fit within a single scroll viewport.
   const homeCompact = compactInfo;
+  const likeCount = (event.likesCount ?? 0) + (isLiked && !myLikes?.has(event.id) ? 1 : 0);
+
   return (
     <div className="bg-card border-b border-border/40 lg:rounded-xl lg:border lg:border-border/50 lg:shadow-sm">
-      {/* Organizer header (Facebook style) */}
+      {/* Organizer header */}
       <div className={`flex items-center gap-2.5 ${homeCompact ? "px-3 py-2" : "px-4 py-3"}`}>
         <Avatar className={`ring-2 ring-primary/20 ${homeCompact ? "h-8 w-8" : "h-10 w-10"}`}>
           {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
@@ -149,79 +154,110 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         )}
       </div>
 
-      {/* Post text ABOVE the image — Facebook style */}
+      {/* Post text above the image */}
       <div className={`${homeCompact ? "px-3 pb-1.5" : "px-4 pb-2.5"} space-y-1`}>
-        <h3 onClick={goToEvent} className="cursor-pointer text-xs font-extrabold uppercase leading-tight tracking-wide text-card-foreground line-clamp-2">
+        <h3 className="text-xs font-extrabold uppercase leading-tight tracking-wide text-card-foreground">
           {event.title}
         </h3>
-        {desc && (
-          <p className="text-[11px] leading-snug text-muted-foreground line-clamp-2">
-            {desc}
-            {(event.description || "").length > 250 && (
-              <button onClick={goToEvent} className="ml-1 font-semibold text-primary">
-                see more
+        {shownDesc && (
+          <p className="whitespace-pre-line text-[11px] leading-snug text-muted-foreground">
+            {shownDesc}
+            {isLong && (
+              <button
+                onClick={() => setExpanded((v) => !v)}
+                className="ml-1 font-semibold text-primary"
+              >
+                {expanded ? "see less" : "see more"}
               </button>
             )}
           </p>
         )}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
           <span className="flex items-center gap-1"><Calendar className="h-2.5 w-2.5" />{event.date}{event.time ? ` · ${event.time}` : ""}</span>
-          {!compactInfo && event.location && (
+          {event.location && (
             <span className="flex items-center gap-1"><MapPin className="h-2.5 w-2.5" />{event.location}</span>
           )}
           <span className="font-semibold text-foreground">{event.goingCount} going</span>
         </div>
       </div>
 
-      {/* Poster image */}
-      <div onClick={goToEvent} className="relative cursor-pointer">
+      {/* Poster image — stays in the feed, no navigation */}
+      <div className="relative">
         <EventMedia imageUrl={event.image} title={event.title} aspectClass={homeCompact ? "aspect-[4/3]" : "aspect-[4/5]"} />
         <span className={`absolute ${homeCompact ? "bottom-2 right-2 px-2 py-0.5 text-[10px]" : "bottom-3 right-3 px-3 py-1.5 text-xs"} rounded-lg font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-destructive-foreground"}`}>
           {isFree ? "FREE" : event.price}
         </span>
       </div>
 
-      {/* Small action buttons at the end */}
-      <div className={`flex items-center gap-1.5 ${homeCompact ? "px-3 py-1.5" : "px-4 py-2.5"}`}>
+      {/* Social actions */}
+      <div className={`flex items-center gap-1 ${homeCompact ? "px-2 py-1.5" : "px-3 py-2.5"}`}>
         <button
-          onClick={handleInterested}
-          disabled={attendState === "interested"}
-          className={`flex items-center gap-1 rounded-full ${homeCompact ? "px-2 py-0.5 text-[9px]" : "px-2.5 py-1 text-[10px]"} font-bold transition-all active:scale-95 ${
-            attendState === "interested" ? "bg-accent text-accent-foreground" : "bg-primary text-primary-foreground"
-          }`}
+          onClick={handleLike}
+          aria-label="Like"
+          className="flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted active:scale-95"
         >
-          <Sparkles className={homeCompact ? "h-2.5 w-2.5" : "h-3 w-3"} />
-          {attendState === "interested" ? "Interested" : "Attend"}
+          <Heart className={`h-4 w-4 ${isLiked ? "fill-destructive text-destructive" : ""}`} />
+          {likeCount > 0 && <span>{likeCount}</span>}
         </button>
         <button
-          onClick={handleRsvp}
-          disabled={attendState === "going"}
-          className={`flex items-center gap-1 rounded-full ${homeCompact ? "px-2 py-0.5 text-[9px]" : "px-2.5 py-1 text-[10px]"} font-bold transition-all active:scale-95 ${
-            attendState === "going" ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"
-          }`}
+          onClick={() => setShowComments((v) => !v)}
+          aria-label="Comment"
+          className="flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted active:scale-95"
         >
-          <CheckCircle2 className={homeCompact ? "h-2.5 w-2.5" : "h-3 w-3"} />
-          {attendState === "going" ? "RSVP'd" : "RSVP"}
+          <MessageCircle className="h-4 w-4" />
+          {comments.length > 0 && <span>{comments.length}</span>}
         </button>
         <button
-          onClick={handleBook}
-          className={`flex items-center gap-1 rounded-full bg-destructive ${homeCompact ? "px-2 py-0.5 text-[9px]" : "px-2.5 py-1 text-[10px]"} font-bold text-destructive-foreground transition-all active:scale-95`}
+          onClick={handleRepost}
+          aria-label="Repost"
+          className={`flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold transition-colors hover:bg-muted active:scale-95 ${isReposted ? "text-accent-foreground" : "text-muted-foreground"}`}
         >
-          <Ticket className={homeCompact ? "h-2.5 w-2.5" : "h-3 w-3"} />
-          Book
+          <Repeat2 className={`h-4 w-4 ${isReposted ? "text-primary" : ""}`} />
         </button>
-        <div className="ml-auto flex items-center gap-1">
-          <button onClick={handleShare} aria-label="Share" className={`rounded-full ${homeCompact ? "p-1" : "p-1.5"} text-muted-foreground transition-colors hover:bg-muted active:scale-95`}>
-            <Share2 className={homeCompact ? "h-3.5 w-3.5" : "h-4 w-4"} />
-          </button>
-          <button onClick={handleSave} aria-label="Save" className={`rounded-full ${homeCompact ? "p-1" : "p-1.5"} transition-colors hover:bg-muted active:scale-95`}>
-            <Bookmark className={`${homeCompact ? "h-3.5 w-3.5" : "h-4 w-4"} ${isSaved ? "fill-primary text-primary" : "text-muted-foreground"}`} />
-          </button>
-        </div>
+        <button
+          onClick={handleSave}
+          aria-label="Save"
+          className="rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-muted active:scale-95"
+        >
+          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
+        </button>
+        <button
+          onClick={handleTag}
+          aria-label="Tag"
+          className="rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-muted active:scale-95"
+        >
+          <AtSign className="h-4 w-4" />
+        </button>
       </div>
+
+      {/* Inline comments */}
+      {showComments && (
+        <div className={`${homeCompact ? "px-3 pb-2.5" : "px-4 pb-3"} space-y-2 border-t border-border/40 pt-2`}>
+          <div className="flex items-center gap-2">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") submitComment(); }}
+              placeholder="Write a comment…"
+              className="flex-1 rounded-full bg-muted px-3 py-1.5 text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
+            />
+            <button onClick={submitComment} aria-label="Send comment" className="rounded-full bg-primary p-1.5 text-primary-foreground active:scale-95">
+              <Send className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {comments.length === 0 && (
+            <p className="text-[10px] text-muted-foreground">No comments yet — be the first.</p>
+          )}
+          {comments.slice(0, 10).map((c: any) => (
+            <p key={c.id} className="text-[11px] leading-snug text-foreground">
+              <span className="font-semibold">Guest</span>{" "}
+              <span className="text-muted-foreground">{c.content}</span>
+            </p>
+          ))}
+        </div>
+      )}
     </div>
   );
 };
-
 
 export default FeedEventCard;
