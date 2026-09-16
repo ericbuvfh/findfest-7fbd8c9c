@@ -307,134 +307,103 @@ const HomePage = () => {
           </section>
         )}
 
-        {/* 2. Featured Events */}
-        {featuredEvents.length > 0 && (
-          <section className="mb-4">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <h2 className="font-display text-sm font-bold text-foreground">Featured Events</h2>
-              </div>
-              <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
-            </div>
-            <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
-              {featuredEvents.map((event, i) => (
-                <div key={event.id} className="w-64 flex-shrink-0" onClick={() => navigate(`/event/${event.id}`)}>
-                  <div className="group relative cursor-pointer overflow-hidden rounded-2xl shadow-md">
-                    <img src={event.image} alt={event.title} className="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    {/* Strong bottom gradient for legibility */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
-                    {/* Big visible rank number top-left */}
-                    <span className="absolute left-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-lg ring-2 ring-white/40">
-                      {i + 1}
-                    </span>
-                    <div className="absolute left-2 top-2 ml-11 flex items-center gap-1 rounded-full bg-black/40 px-2 py-1 backdrop-blur-sm">
-                      <Sparkles className="h-3 w-3 text-primary" />
-                      <span className="text-[9px] font-semibold uppercase tracking-wider text-white">Featured</span>
-                    </div>
-                    <div className="absolute bottom-0 left-0 right-0 p-3">
-                      <h3 className="font-display text-base font-extrabold text-white leading-snug drop-shadow-md line-clamp-2">{event.title}</h3>
-                      <p className="mt-1 text-[11px] font-medium text-white/85 drop-shadow">{event.date}</p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* 3. Trending */}
-        <section className="mb-4">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <FlameIcon className="h-4 w-4 text-destructive" />
-              <h2 className="font-display text-sm font-bold text-foreground">Trending</h2>
-            </div>
-            <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
-          </div>
-          <div className="space-y-3">
-            {trendingEvents.slice(0, 4).map((event, i) => (
-              <motion.div
-                key={event.id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.05 }}
-                onClick={() => navigate(`/event/${event.id}`)}
-                className="flex cursor-pointer items-center gap-3 rounded-xl bg-card p-2.5 shadow-sm ring-1 ring-border/30 transition-transform hover:scale-[1.01] active:scale-[0.99]"
-              >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-destructive/10 text-xs font-bold text-destructive">{i + 1}</span>
-                <img src={event.image} alt={event.title} className="h-11 w-11 rounded-lg object-cover" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-card-foreground">{event.title}</p>
-                  <p className="text-[11px] text-muted-foreground">{event.goingCount} going · {event.category}</p>
-                </div>
-                <FlameIcon className="h-3.5 w-3.5 text-destructive/50" />
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* 4. Made For You */}
-        <section className="mb-4">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Star className="h-4 w-4 text-primary" />
-              <h2 className="font-display text-sm font-bold text-foreground">Made For You</h2>
-            </div>
-            <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
-          </div>
-          <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
-            {madeForYou.map((event) => (
-              <div key={event.id} className="w-44 flex-shrink-0">
-                <EventCard event={event} compact />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Sports Section */}
-        {sportsEvents && sportsEvents.length > 0 && (
-          <section className="mb-4">
-            <div className="mb-3 flex items-center gap-1.5">
-              <Trophy className="h-4 w-4 text-secondary" />
-              <h2 className="font-display text-sm font-bold text-foreground">Sports Events</h2>
-            </div>
-            <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
-              {sportsEvents.slice(0, 6).map((e) => {
-                const card = externalToCard(e);
-                return (
-                  <div key={card.id} className="w-44 flex-shrink-0">
-                    <EventCard event={card} compact />
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* 5. Upcoming Events */}
+        {/* Main scrolling feed — post cards with sections woven in */}
         <section>
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Clock className="h-4 w-4 text-muted-foreground" />
-              <h2 className="font-display text-sm font-bold text-foreground">Upcoming</h2>
-            </div>
-            <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
-          </div>
-
-          {!isLoading && upcomingEvents.length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">No upcoming events yet. Be the first to post one!</p>
+          {!isLoading && feedPosts.length === 0 && (
+            <p className="py-8 text-center text-sm text-muted-foreground">No events yet. Be the first to post one!</p>
           )}
 
           <div className="space-y-4">
-            {visibleUpcoming.map((event, i) => (
-              <motion.div key={event.id} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
-                <FeedEventCard event={event} compactInfo />
-              </motion.div>
+            {feedPosts.slice(0, visibleCount).map((event, i) => (
+              <div key={event.id}>
+                <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
+                  <FeedEventCard event={event} compactInfo />
+                </motion.div>
+
+                {/* After 10 posts → Made For You */}
+                {i === 9 && madeForYou.length > 0 && (
+                  <section className="my-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Star className="h-4 w-4 text-primary" />
+                        <h2 className="font-display text-sm font-bold text-foreground">Made For You</h2>
+                      </div>
+                      <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+                    </div>
+                    <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+                      {madeForYou.map((e) => (
+                        <div key={e.id} className="w-44 flex-shrink-0">
+                          <EventCard event={e} compact />
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* 7 posts later → Trending as small rectangular cards across */}
+                {i === 16 && trendingEvents.length > 0 && (
+                  <section className="my-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <FlameIcon className="h-4 w-4 text-destructive" />
+                        <h2 className="font-display text-sm font-bold text-foreground">Trending</h2>
+                      </div>
+                      <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+                    </div>
+                    <div className="flex gap-2.5 overflow-x-auto hide-scrollbar pb-1">
+                      {trendingEvents.map((e, n) => (
+                        <button
+                          key={e.id}
+                          onClick={() => navigate(`/event/${e.id}`)}
+                          className="relative h-24 w-40 flex-shrink-0 overflow-hidden rounded-xl text-left shadow-sm ring-1 ring-border/30 active:scale-[0.98]"
+                        >
+                          <img src={e.image} alt={e.title} loading="lazy" className="h-full w-full object-cover" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
+                          <span className="absolute left-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground">{n + 1}</span>
+                          <div className="absolute bottom-1.5 left-2 right-2">
+                            <p className="line-clamp-2 text-[10px] font-bold uppercase leading-tight text-white">{e.title}</p>
+                            <p className="text-[9px] text-white/80">{e.goingCount} going</p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                {/* 5 posts later → Featured */}
+                {i === 21 && featuredEvents.length > 0 && (
+                  <section className="my-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Sparkles className="h-4 w-4 text-primary" />
+                        <h2 className="font-display text-sm font-bold text-foreground">Featured Events</h2>
+                      </div>
+                      <button onClick={() => navigate("/explore")} className="text-[11px] font-medium text-primary">See all</button>
+                    </div>
+                    <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-1">
+                      {featuredEvents.map((e, n) => (
+                        <div key={e.id} className="w-64 flex-shrink-0" onClick={() => navigate(`/event/${e.id}`)}>
+                          <div className="group relative cursor-pointer overflow-hidden rounded-2xl shadow-md">
+                            <img src={e.image} alt={e.title} className="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+                            <span className="absolute left-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary text-base font-extrabold text-primary-foreground shadow-lg ring-2 ring-white/40">
+                              {n + 1}
+                            </span>
+                            <div className="absolute bottom-0 left-0 right-0 p-3">
+                              <h3 className="font-display text-base font-extrabold leading-snug text-white drop-shadow-md line-clamp-2">{e.title}</h3>
+                              <p className="mt-1 text-[11px] font-medium text-white/85 drop-shadow">{e.date}</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </div>
             ))}
           </div>
 
-          {upcomingEvents.length > 0 && (
+          {feedPosts.length > visibleCount && (
             <div ref={loaderRef} className="flex justify-center py-8">
               <div className="flex items-center gap-1.5">
                 {[0, 1, 2].map((i) => (
