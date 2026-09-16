@@ -86,7 +86,8 @@ const DiscoveryPage = () => {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 px-4">
+      {/* TikTok-style square tiles */}
+      <div className="grid grid-cols-2 gap-1 px-1 lg:grid-cols-4">
         {filtered.map((item, i) => (
           <motion.button
             key={item.id}
@@ -94,18 +95,17 @@ const DiscoveryPage = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(i * 0.02, 0.3) }}
             onClick={() => navigate(`/event/${item.id}`)}
-            className="overflow-hidden rounded-2xl bg-card text-left shadow-sm ring-1 ring-border/30 active:scale-[0.98]"
+            className="relative aspect-square overflow-hidden bg-muted text-left active:scale-[0.98]"
           >
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
-              <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover" />
-              <span className="absolute bottom-2 right-2 rounded-lg bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
-                {item.price}
-              </span>
-            </div>
-            <div className="p-2.5">
-              <p className="line-clamp-2 text-[12px] font-bold uppercase leading-snug text-card-foreground">{item.title}</p>
-              <p className="mt-1 truncate text-[10px] text-muted-foreground">{item.date}</p>
-              <p className="truncate text-[10px] text-muted-foreground">{item.location}</p>
+            <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+            <span className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">
+              {item.price}
+            </span>
+            <div className="absolute bottom-1.5 left-2 right-2">
+              <p className="line-clamp-2 text-[11px] font-bold uppercase leading-tight text-white">{item.title}</p>
+              <p className="truncate text-[9px] text-white/80">{item.date}</p>
+              <p className="truncate text-[9px] text-white/70">{item.location}</p>
             </div>
           </motion.button>
         ))}
