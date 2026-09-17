@@ -1,5 +1,6 @@
 import { Home, Compass, Plus, Search, User } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import logoAsset from "@/assets/findfest-compass.png.asset.json";
 
 const navItems = [
   { icon: Home, label: "Home", path: "/" },
@@ -70,7 +71,8 @@ const BottomNav = () => {
 
       {/* Desktop sidebar (Facebook style) */}
       <aside className="fixed left-0 top-0 z-50 hidden h-screen w-60 flex-col gap-1 border-r border-border/60 bg-card/95 px-3 py-6 backdrop-blur-xl lg:flex">
-        <div className="mb-4 px-2">
+        <div className="mb-4 flex items-center gap-2 px-2">
+          <img src={logoAsset.url} alt="" className="h-8 w-8 rounded-lg" />
           <span className="font-display text-xl font-extrabold tracking-tight text-foreground">
             Find<span className="text-primary">Fest</span>
           </span>

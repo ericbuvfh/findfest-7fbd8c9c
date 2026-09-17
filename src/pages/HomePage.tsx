@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { stories, categories } from "@/data/events";
 import { events as mockEvents, type Event } from "@/data/events";
-import logo from "@/assets/findfest-logo.png";
+import logoAsset from "@/assets/findfest-compass.png.asset.json";
 
 const EVENTS_PER_PAGE = 8;
 
@@ -193,7 +193,7 @@ const HomePage = () => {
             <Menu className="h-5 w-5 text-foreground" />
           </button>
           <div className="flex items-center gap-2">
-            <img src={logo} alt="FindFest" className="h-7 w-7" />
+            <img src={logoAsset.url} alt="FindFest" className="h-7 w-7 rounded-md" />
             <span className="font-display text-lg font-extrabold tracking-tight text-foreground">
               Find<span className="text-gradient-warm">Fest</span>
             </span>
