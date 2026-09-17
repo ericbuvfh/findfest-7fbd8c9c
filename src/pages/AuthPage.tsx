@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
-import logo from "@/assets/findfest-logo.png";
+import logoAsset from "@/assets/findfest-compass.png.asset.json";
 import SignInForm from "@/components/auth/SignInForm";
 import SignUpForm from "@/components/auth/SignUpForm";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
@@ -34,7 +34,7 @@ const AuthPage = () => {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8 flex flex-col items-center"
         >
-          <img src={logo} alt="FindFest" className="h-16 w-16 mb-3" />
+          <img src={logoAsset.url} alt="FindFest" className="mb-3 h-16 w-16 rounded-2xl" />
           <h1 className="font-display text-2xl font-extrabold text-foreground tracking-tight">FindFest</h1>
           <p className="text-xs text-muted-foreground mt-1">Discover Events. Connect. Celebrate.</p>
         </motion.div>
