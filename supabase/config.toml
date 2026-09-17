@@ -25,6 +25,9 @@ verify_jwt = false
 [functions.fester-ai]
 verify_jwt = false
 
+[functions.edit-event-caption]
+verify_jwt = false
+
 [functions.firecrawl-webhook]
 verify_jwt = false
 
