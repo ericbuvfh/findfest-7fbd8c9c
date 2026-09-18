@@ -127,10 +127,10 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const likeCount = (event.likesCount ?? 0) + (isLiked && !myLikes?.has(event.id) ? 1 : 0);
 
   return (
-    <div className="bg-card border-b border-border/40 lg:rounded-xl lg:border lg:border-border/50 lg:shadow-sm">
+    <article className="border-b border-border bg-card py-1">
       {/* Organizer header */}
       <div className={`flex items-center gap-2.5 ${homeCompact ? "px-3 py-2" : "px-4 py-3"}`}>
-        <Avatar className={`ring-2 ring-primary/20 ${homeCompact ? "h-8 w-8" : "h-10 w-10"}`}>
+        <Avatar className={`border-2 border-card shadow-sm ${homeCompact ? "h-9 w-9" : "h-10 w-10"}`}>
           {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
           <AvatarFallback className="bg-primary/10 text-[11px] font-bold text-primary">
             {organizerInitial}
@@ -138,7 +138,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         </Avatar>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1">
-            <p className="text-xs font-semibold text-card-foreground truncate">{event.organizer || "Organizer"}</p>
+            <p className="truncate text-xs font-bold text-card-foreground">{event.organizer || "Organizer"}</p>
             <VerifiedBadge className="h-3.5 w-3.5 flex-shrink-0" show={!!event.organizerVerified} />
           </div>
           <p className="text-[10px] text-muted-foreground">
@@ -160,7 +160,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
           {event.title}
         </h3>
         {shownDesc && (
-          <p className="whitespace-pre-line text-[11px] leading-snug text-muted-foreground">
+          <p className="whitespace-pre-line text-[11px] leading-relaxed text-muted-foreground">
             {shownDesc}
             {isLong && (
               <button
@@ -183,14 +183,14 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
       {/* Poster image — stays in the feed, no navigation */}
       <div className="relative">
-        <EventMedia imageUrl={event.image} title={event.title} aspectClass={homeCompact ? "aspect-[4/3]" : "aspect-[4/5]"} />
+        <EventMedia imageUrl={event.image} title={event.title} aspectClass={homeCompact ? "aspect-video" : "aspect-[4/5]"} className="sm:rounded-xl" />
         <span className={`absolute ${homeCompact ? "bottom-2 right-2 px-2 py-0.5 text-[10px]" : "bottom-3 right-3 px-3 py-1.5 text-xs"} rounded-lg font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-destructive-foreground"}`}>
           {isFree ? "FREE" : event.price}
         </span>
       </div>
 
       {/* Social actions */}
-      <div className={`flex items-center gap-1 ${homeCompact ? "px-2 py-1.5" : "px-3 py-2.5"}`}>
+      <div className={`flex items-center justify-between ${homeCompact ? "px-3 py-2" : "px-3 py-2.5"}`}>
         <button
           onClick={handleLike}
           aria-label="Like"
@@ -256,7 +256,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
           ))}
         </div>
       )}
-    </div>
+    </article>
   );
 };
 
