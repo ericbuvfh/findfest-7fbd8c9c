@@ -6,8 +6,8 @@ interface StoryCircleProps {
 
 const StoryCircle = ({ image, name, onClick }: StoryCircleProps) => (
   <button onClick={onClick} className="flex flex-col items-center gap-1.5 group">
-    <div className="rounded-full p-[2.5px] bg-gradient-to-br from-primary via-orange-light to-secondary transition-transform group-active:scale-95">
-      <div className="h-16 w-16 overflow-hidden rounded-full border-2 border-background">
+    <div className="rounded-full border-2 border-primary p-0.5 transition-transform group-active:scale-95">
+      <div className="h-14 w-14 overflow-hidden rounded-full border-2 border-card">
         <img src={image} alt={name} className="h-full w-full rounded-full object-cover" />
       </div>
     </div>

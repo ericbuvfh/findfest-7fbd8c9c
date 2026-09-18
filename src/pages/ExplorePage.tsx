@@ -11,7 +11,6 @@ import {
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import FeedEventCard from "@/components/FeedEventCard";
 import { categories, type Event } from "@/data/events";
 import { useEvents } from "@/hooks/useEvents";
 import { useAuth } from "@/contexts/AuthContext";
@@ -172,18 +171,18 @@ const ExplorePage = () => {
   const isSearching = !!query;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <div className="px-4 pt-4">
+    <div className="min-h-screen bg-card pb-28">
+      <div className="pt-3">
         {/* Header */}
-        <div className="mb-4 flex items-center gap-3">
-          <button onClick={() => navigate("/")}>
+        <div className="mb-3 flex items-center gap-3 px-4">
+          <button onClick={() => navigate("/")} aria-label="Back">
             <ArrowLeft className="h-5 w-5 text-foreground" />
           </button>
-          <h1 className="font-display text-xl font-bold flex-1">Explore</h1>
+          <h1 className="flex-1 font-display text-2xl">Explore</h1>
         </div>
 
         {/* Search Bar */}
-        <div className="mb-3 flex items-center gap-2 rounded-xl bg-card px-4 py-3 shadow-sm ring-1 ring-transparent transition-all focus-within:ring-primary/30">
+        <div className="mx-4 mb-3 flex items-center gap-2 rounded-full bg-muted px-4 py-2.5 ring-1 ring-border transition-all focus-within:ring-primary/40">
           <Search className="h-5 w-5 text-muted-foreground" />
           <input
             ref={inputRef}
@@ -213,7 +212,7 @@ const ExplorePage = () => {
         </div>
 
         {/* Categories horizontal scroll */}
-        <div className="mb-3 flex gap-2 overflow-x-auto hide-scrollbar">
+        <div className="mb-3 flex gap-2 overflow-x-auto px-4 hide-scrollbar">
           <button
             onClick={() => setActiveCategory(null)}
             className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${
@@ -238,7 +237,7 @@ const ExplorePage = () => {
         {/* Filters toggle */}
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className="mb-3 flex items-center gap-1.5 rounded-lg bg-card px-3 py-2 text-xs font-medium text-muted-foreground shadow-sm transition-colors hover:text-foreground"
+          className="mx-4 mb-3 flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           Filters
@@ -252,7 +251,7 @@ const ExplorePage = () => {
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="mb-4 overflow-hidden rounded-xl bg-card p-4 shadow-sm"
+              className="mx-4 mb-4 overflow-hidden rounded-lg border border-border bg-card p-4"
             >
               <p className="mb-2 text-[10px] uppercase tracking-wider text-muted-foreground">Price</p>
               <div className="flex flex-wrap gap-2">
@@ -274,7 +273,7 @@ const ExplorePage = () => {
 
         {/* Recent Searches */}
         {isFocused && !query && (
-          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mb-6">
+          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-4 mb-6">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-muted-foreground" />
@@ -301,7 +300,7 @@ const ExplorePage = () => {
 
         {/* Top Searches */}
         {!isSearching && !isFocused && !activeCategory && (
-          <section className="mb-6">
+          <section className="mx-4 mb-6">
             <div className="mb-3 flex items-center gap-1.5">
               <TrendingUp className="h-3.5 w-3.5 text-primary" />
               <span className="text-xs font-semibold text-foreground">Top Searches</span>
@@ -330,17 +329,25 @@ const ExplorePage = () => {
           </section>
         )}
 
-        {/* Event feed */}
-        <div className="space-y-4">
+        {/* TikTok-style media grid */}
+        <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3">
           {visible.map((event, i) => (
-            <motion.div
+            <motion.button
               key={`${event.id}-${i}`}
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min((i % ITEMS_PER_PAGE) * 0.04, 0.3), duration: 0.25 }}
+              onClick={() => navigate(`/event/${event.id}`)}
+              className="group relative aspect-[3/4] overflow-hidden bg-muted text-left"
             >
-              <FeedEventCard event={event} />
-            </motion.div>
+              <img src={event.image} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/10 to-transparent" />
+              <span className="absolute right-2 top-2 rounded-full bg-card/90 px-2 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">{event.price}</span>
+              <div className="absolute inset-x-0 bottom-0 p-2.5 text-primary-foreground">
+                <p className="line-clamp-2 text-[11px] font-bold uppercase leading-tight">{event.title}</p>
+                <p className="mt-1 truncate text-[9px] opacity-80">{event.date} · {event.location}</p>
+              </div>
+            </motion.button>
           ))}
         </div>
 

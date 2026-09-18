@@ -185,27 +185,27 @@ const HomePage = () => {
   const newsStories = newsArticles || [];
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-card pb-28">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/80 backdrop-blur-xl">
-        <div className="flex items-center justify-between px-4 py-3">
-          <button onClick={() => navigate("/settings")} className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
-            <Menu className="h-5 w-5 text-foreground" />
+      <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-xl">
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <button onClick={() => navigate("/settings")} aria-label="Menu" className="rounded-full p-2 text-primary transition-colors hover:bg-accent active:scale-95">
+            <Menu className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2">
             <img src={logoAsset.url} alt="FindFest" className="h-7 w-7 rounded-md" />
-            <span className="font-display text-lg font-extrabold tracking-tight text-foreground">
-              Find<span className="text-gradient-warm">Fest</span>
+            <span className="font-display text-2xl text-foreground">
+              Find<span className="text-primary">Fest</span>
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => navigate("/explore")} className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
+            <button onClick={() => navigate("/explore")} aria-label="Search" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">
               <Search className="h-5 w-5 text-foreground" />
             </button>
-            <button onClick={() => navigate("/fester-ai")} className="rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95">
+            <button onClick={() => navigate("/fester-ai")} aria-label="AI assistant" className="rounded-full bg-accent p-1.5 text-primary transition-colors active:scale-95">
               <Sparkles className="h-5 w-5 text-primary" />
             </button>
-            <button className="relative rounded-lg p-1.5 transition-colors hover:bg-muted active:scale-95" onClick={() => navigate("/notifications")}>
+            <button aria-label="Notifications" className="relative rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95" onClick={() => navigate("/notifications")}>
               <Bell className="h-5 w-5 text-foreground" />
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
             </button>
@@ -221,12 +221,12 @@ const HomePage = () => {
         </div>
       </header>
 
-      <div className="px-4 pt-2">
+      <div className="pt-2">
         {/* Categories - filter locally */}
-        <div className="mb-3 flex gap-2 overflow-x-auto hide-scrollbar">
+        <div className="mb-3 flex gap-2 overflow-x-auto px-4 hide-scrollbar">
           <button
             onClick={() => setActiveCategory(null)}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${!activeCategory ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
+            className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] font-medium transition-colors ${!activeCategory ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
           >
             All
           </button>
@@ -234,7 +234,7 @@ const HomePage = () => {
             <button
               key={cat}
               onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${activeCategory === cat ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
+              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] font-medium transition-colors ${activeCategory === cat ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
             >
               {cat}
             </button>
@@ -242,11 +242,11 @@ const HomePage = () => {
         </div>
 
         {/* Stories - horizontal scroll with Add Yours */}
-        <section className="mb-4">
+        <section className="mb-3 border-b border-border px-4 pb-3">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Newspaper className="h-3.5 w-3.5 text-primary" />
-              <h2 className="font-display text-sm font-bold text-foreground">
+              <h2 className="font-display text-lg text-foreground">
                 {newsStories.length > 0 ? "Trending Now" : "Event Stories"}
               </h2>
             </div>
@@ -259,8 +259,8 @@ const HomePage = () => {
               : stories.map((s) => <StoryCircle key={s.id} image={s.image} name={s.name} />)
             }
             {/* Add Yours button at end */}
-            <button onClick={() => navigate("/post")} className="flex flex-col items-center gap-1.5 group">
-              <div className="flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-dashed border-muted-foreground/30 bg-muted transition-colors group-hover:border-primary">
+            <button onClick={() => navigate("/post")} className="group flex flex-col items-center gap-1.5">
+              <div className="flex h-[60px] w-[60px] items-center justify-center rounded-full border-2 border-dashed border-primary/40 bg-accent transition-colors group-hover:border-primary">
                 <Plus className="h-6 w-6 text-muted-foreground group-hover:text-primary" />
               </div>
               <span className="w-16 text-center text-[10px] font-medium text-muted-foreground">Add Yours</span>
@@ -314,7 +314,7 @@ const HomePage = () => {
             <p className="py-8 text-center text-sm text-muted-foreground">No events yet. Be the first to post one!</p>
           )}
 
-          <div className="space-y-4">
+          <div>
             {feedPosts.slice(0, visibleCount).map((event, i) => (
               <div key={event.id}>
                 <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
@@ -323,7 +323,7 @@ const HomePage = () => {
 
                 {/* After 10 posts → Made For You */}
                 {i === 9 && madeForYou.length > 0 && (
-                  <section className="my-5">
+                  <section className="my-5 border-y border-border bg-background px-4 py-4">
                     <div className="mb-2 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <Star className="h-4 w-4 text-primary" />
@@ -343,7 +343,7 @@ const HomePage = () => {
 
                 {/* 7 posts later → Trending as small rectangular cards across */}
                 {i === 16 && trendingEvents.length > 0 && (
-                  <section className="my-5">
+                  <section className="my-5 border-y border-border bg-background px-4 py-4">
                     <div className="mb-2 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <FlameIcon className="h-4 w-4 text-destructive" />
@@ -373,7 +373,7 @@ const HomePage = () => {
 
                 {/* 5 posts later → Featured */}
                 {i === 21 && featuredEvents.length > 0 && (
-                  <section className="my-5">
+                  <section className="my-5 border-y border-border bg-background px-4 py-4">
                     <div className="mb-2 flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <Sparkles className="h-4 w-4 text-primary" />

@@ -34,15 +34,15 @@ const EventCard = ({ event, compact }: EventCardProps) => {
     return (
       <div
         onClick={() => navigate(`/event/${event.id}`)}
-        className="group cursor-pointer overflow-hidden rounded-2xl bg-card shadow-md transition-all duration-300 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
+        className="group cursor-pointer overflow-hidden rounded-lg border border-border bg-card transition-all duration-300 hover:border-primary/30 active:scale-[0.98]"
       >
         <div className="relative">
           <img src={event.image} alt={event.title} className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-transparent to-transparent" />
           
           {/* Countdown top-right */}
           {countdown && (
-            <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+            <span className="absolute right-2 top-2 rounded-full bg-card/90 px-2 py-0.5 text-[10px] font-bold text-foreground backdrop-blur-sm">
               {countdown}
             </span>
           )}

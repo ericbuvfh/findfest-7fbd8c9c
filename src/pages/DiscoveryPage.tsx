@@ -59,11 +59,11 @@ const DiscoveryPage = () => {
   const filtered = activeCategory ? items.filter((i) => i.category === activeCategory) : items;
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-40 border-b border-border/50 bg-background/85 px-4 py-3 backdrop-blur-xl">
+    <div className="min-h-screen bg-card pb-28">
+      <header className="sticky top-0 z-40 border-b border-border bg-card/90 px-4 py-3 backdrop-blur-xl">
         <div className="flex items-center gap-2">
           <Compass className="h-5 w-5 text-primary" />
-          <h1 className="font-display text-lg font-bold text-foreground">Discovery</h1>
+          <h1 className="font-display text-2xl text-foreground">Discovery</h1>
         </div>
         <p className="mt-0.5 text-[11px] text-muted-foreground">Browse everything happening around you</p>
       </header>
@@ -87,7 +87,7 @@ const DiscoveryPage = () => {
       </div>
 
       {/* TikTok-style square tiles */}
-      <div className="grid grid-cols-2 gap-1 px-1 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3">
         {filtered.map((item, i) => (
           <motion.button
             key={item.id}
@@ -95,17 +95,17 @@ const DiscoveryPage = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: Math.min(i * 0.02, 0.3) }}
             onClick={() => navigate(`/event/${item.id}`)}
-            className="relative aspect-square overflow-hidden bg-muted text-left active:scale-[0.98]"
+            className="group relative aspect-[3/4] overflow-hidden bg-muted text-left active:scale-[0.98]"
           >
-            <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
-            <span className="absolute right-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-bold text-white backdrop-blur-sm">
+            <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+            <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/10 to-transparent" />
+            <span className="absolute right-1.5 top-1.5 rounded-full bg-card/90 px-2 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">
               {item.price}
             </span>
             <div className="absolute bottom-1.5 left-2 right-2">
-              <p className="line-clamp-2 text-[11px] font-bold uppercase leading-tight text-white">{item.title}</p>
-              <p className="truncate text-[9px] text-white/80">{item.date}</p>
-              <p className="truncate text-[9px] text-white/70">{item.location}</p>
+              <p className="line-clamp-2 text-[11px] font-bold uppercase leading-tight text-primary-foreground">{item.title}</p>
+              <p className="truncate text-[9px] text-primary-foreground/80">{item.date}</p>
+              <p className="truncate text-[9px] text-primary-foreground/70">{item.location}</p>
             </div>
           </motion.button>
         ))}
