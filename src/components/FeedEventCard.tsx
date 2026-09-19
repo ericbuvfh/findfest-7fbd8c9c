@@ -138,10 +138,10 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         </Avatar>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1">
-            <p className="truncate text-xs font-bold text-card-foreground">{event.organizer || "Organizer"}</p>
+            <p className="truncate text-sm font-bold text-card-foreground">{event.organizer || "Organizer"}</p>
             <VerifiedBadge className="h-3.5 w-3.5 flex-shrink-0" show={!!event.organizerVerified} />
           </div>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {event.category}
             {countdown ? ` · ${countdown}` : ""}
           </p>
@@ -156,11 +156,11 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
       {/* Post text above the image */}
       <div className={`${homeCompact ? "px-3 pb-1.5" : "px-4 pb-2.5"} space-y-1`}>
-        <h3 className="text-xs font-extrabold uppercase leading-tight tracking-wide text-card-foreground">
+        <h3 className="font-body text-base font-extrabold uppercase leading-snug text-card-foreground">
           {event.title}
         </h3>
         {shownDesc && (
-          <p className="whitespace-pre-line text-[11px] leading-relaxed text-muted-foreground">
+          <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80">
             {shownDesc}
             {isLong && (
               <button
@@ -172,10 +172,12 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             )}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
-          <span className="flex items-center gap-1"><Calendar className="h-2.5 w-2.5" />{event.date}{event.time ? ` · ${event.time}` : ""}</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          {(event.date || event.time) && (
+            <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{event.date}{event.date && event.time ? " · " : ""}{event.time}</span>
+          )}
           {event.location && (
-            <span className="flex items-center gap-1"><MapPin className="h-2.5 w-2.5" />{event.location}</span>
+            <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{event.location}</span>
           )}
           <span className="font-semibold text-foreground">{event.goingCount} going</span>
         </div>
@@ -183,7 +185,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
       {/* Poster image — stays in the feed, no navigation */}
       <div className="relative">
-        <EventMedia imageUrl={event.image} title={event.title} aspectClass={homeCompact ? "aspect-video" : "aspect-[4/5]"} className="sm:rounded-xl" />
+        <EventMedia imageUrl={event.image} title={event.title} aspectClass="aspect-[4/5]" className="sm:rounded-xl" />
         <span className={`absolute ${homeCompact ? "bottom-2 right-2 px-2 py-0.5 text-[10px]" : "bottom-3 right-3 px-3 py-1.5 text-xs"} rounded-lg font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-destructive-foreground"}`}>
           {isFree ? "FREE" : event.price}
         </span>
@@ -194,39 +196,39 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         <button
           onClick={handleLike}
           aria-label="Like"
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted active:scale-95"
+          className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted active:scale-95"
         >
-          <Heart className={`h-4 w-4 ${isLiked ? "fill-destructive text-destructive" : ""}`} />
+          <Heart className={`h-5 w-5 ${isLiked ? "fill-destructive text-destructive" : ""}`} />
           {likeCount > 0 && <span>{likeCount}</span>}
         </button>
         <button
           onClick={() => setShowComments((v) => !v)}
           aria-label="Comment"
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted active:scale-95"
+          className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted active:scale-95"
         >
-          <MessageCircle className="h-4 w-4" />
+          <MessageCircle className="h-5 w-5" />
           {comments.length > 0 && <span>{comments.length}</span>}
         </button>
         <button
           onClick={handleRepost}
           aria-label="Repost"
-          className={`flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold transition-colors hover:bg-muted active:scale-95 ${isReposted ? "text-accent-foreground" : "text-muted-foreground"}`}
+          className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold transition-colors hover:bg-muted active:scale-95 ${isReposted ? "text-accent-foreground" : "text-muted-foreground"}`}
         >
-          <Repeat2 className={`h-4 w-4 ${isReposted ? "text-primary" : ""}`} />
+          <Repeat2 className={`h-5 w-5 ${isReposted ? "text-primary" : ""}`} />
         </button>
         <button
           onClick={handleSave}
           aria-label="Save"
           className="rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-muted active:scale-95"
         >
-          <Bookmark className={`h-4 w-4 ${isSaved ? "fill-primary text-primary" : ""}`} />
+          <Bookmark className={`h-5 w-5 ${isSaved ? "fill-primary text-primary" : ""}`} />
         </button>
         <button
           onClick={handleTag}
           aria-label="Tag"
           className="rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-muted active:scale-95"
         >
-          <AtSign className="h-4 w-4" />
+          <AtSign className="h-5 w-5" />
         </button>
       </div>
 

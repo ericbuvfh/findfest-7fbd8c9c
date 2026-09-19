@@ -184,8 +184,8 @@ const PostEvent = () => {
   };
 
   const valid = Boolean(
-    form.photo && form.title.trim() && form.description.trim() && form.date &&
-    form.time && form.category && form.location.trim() &&
+    form.photo && form.title.trim() && form.description.trim() &&
+    form.category && form.location.trim() &&
     (form.pricing === "free" || form.price.trim()) && termsAccepted,
   );
 
@@ -194,7 +194,7 @@ const PostEvent = () => {
     setSubmitting(true);
     try {
       setStage("Preparing photo");
-      const compressed = await compressImage(form.photo, { maxDim: 1080, quality: 0.82, aspect: "4:5" });
+      const compressed = await compressImage(form.photo, { maxDim: 1350, quality: 0.82 });
       const extension = compressed.name.split(".").pop() || "webp";
       setStage("Uploading");
       setProgress(0);
@@ -211,9 +211,9 @@ const PostEvent = () => {
         title: form.title.toUpperCase(),
         description: form.description,
         image_url: imageUrl,
-        date: form.date,
+        date: form.date || null,
         end_date: form.endDate || null,
-        time: form.time,
+        time: form.time || null,
         location: form.location,
         category: form.category,
         price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
@@ -304,7 +304,7 @@ const PostEvent = () => {
           <div className="flex items-start gap-3">
             {form.photoPreview ? (
               <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                <img src={form.photoPreview} alt="Event poster preview" className="h-full w-full object-cover" />
+                <img src={form.photoPreview} alt="Event poster preview" className="h-full w-full object-contain" />
                 <Button
                   type="button"
                   variant="secondary"
@@ -349,8 +349,14 @@ const PostEvent = () => {
           <div className="rounded-md border border-border bg-card p-3">
             <p className="mb-3 text-xs font-semibold text-foreground">Event details</p>
             <div className="grid grid-cols-2 gap-2">
-              <input type="date" min={today} value={form.date} onChange={(event) => update("date", event.target.value)} aria-label="Start date" className="h-10 rounded-md border border-input bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring" />
-              <input type="time" value={form.time} onChange={(event) => update("time", event.target.value)} aria-label="Start time" className="h-10 rounded-md border border-input bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring" />
+              <label className="space-y-1 text-xs text-muted-foreground">
+                <span>Date (optional)</span>
+                <input type="date" min={today} value={form.date} onChange={(event) => update("date", event.target.value)} aria-label="Optional start date" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
+              </label>
+              <label className="space-y-1 text-xs text-muted-foreground">
+                <span>Time (optional)</span>
+                <input type="time" value={form.time} onChange={(event) => update("time", event.target.value)} aria-label="Optional start time" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
+              </label>
               <select value={form.category} onChange={(event) => update("category", event.target.value)} aria-label="Category" className="h-10 rounded-md border border-input bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring">
                 <option value="">Category</option>
                 {categories.map((category) => <option key={category}>{category}</option>)}
