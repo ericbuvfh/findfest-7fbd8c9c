@@ -35,10 +35,10 @@ const BottomNav = () => {
                 key={item.path}
                 onClick={() => handleNav(item.path)}
                 aria-label={item.label}
-                className={`relative flex h-12 w-14 flex-col items-center justify-center gap-0.5 rounded-full transition-all active:scale-90 ${isActive ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted"}`}
+                className={`relative flex h-12 w-16 flex-col items-center justify-center gap-0.5 rounded-full transition-all active:scale-90 ${isActive ? "bg-accent text-primary" : "text-muted-foreground hover:bg-muted"}`}
               >
                 <item.icon className={`h-5 w-5 ${isPost ? "stroke-[2.5]" : ""}`} fill={isActive && !isPost ? "currentColor" : "none"} />
-                <span className="text-[9px] font-medium">{isPost ? "Add" : item.label}</span>
+                <span className={`font-body text-[11px] leading-none tracking-[-0.01em] ${isActive ? "font-semibold" : "font-medium"}`}>{isPost ? "Add" : item.label}</span>
               </button>
             );
           })}

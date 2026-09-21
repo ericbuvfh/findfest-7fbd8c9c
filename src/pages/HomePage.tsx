@@ -1,18 +1,17 @@
-import { Menu, Bell, Search, Sparkles, Newspaper, Trophy, Flame as FlameIcon, Star, Clock, Plus } from "lucide-react";
+import { Menu, Bell, Search, Sparkles, Flame as FlameIcon, Star } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useEffect, useState, useRef, useMemo } from "react";
 import EventCard from "@/components/EventCard";
 import FeedEventCard from "@/components/FeedEventCard";
-import StoryCircle from "@/components/StoryCircle";
+import StoriesBar from "@/components/StoriesBar";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
-import { useExternalEvents, useSportsEvents, useNewsArticles, ExternalEvent } from "@/hooks/useExternalData";
+import { useExternalEvents, useSportsEvents, ExternalEvent } from "@/hooks/useExternalData";
 import { useApprovedScrapedEvents, ScrapedEvent } from "@/hooks/useScrapedEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { stories, categories } from "@/data/events";
 import { events as mockEvents, type Event } from "@/data/events";
 import logoAsset from "@/assets/findfest-compass.png.asset.json";
 
@@ -171,18 +170,6 @@ const HomePage = () => {
     return () => observer.disconnect();
   }, [feedPosts.length]);
 
-  const [liveIndex, setLiveIndex] = useState(0);
-  const pairCount = 4;
-  const totalPairs = Math.ceil(liveEvents.length / pairCount);
-
-  useEffect(() => {
-    if (totalPairs <= 1) return;
-    const timer = setInterval(() => setLiveIndex((p) => (p + 1) % totalPairs), 4000);
-    return () => clearInterval(timer);
-  }, [totalPairs]);
-
-  const currentLive = liveEvents.slice(liveIndex * pairCount, liveIndex * pairCount + pairCount);
-  const newsStories = newsArticles || [];
 
   return (
     <div className="min-h-screen bg-card pb-28">
