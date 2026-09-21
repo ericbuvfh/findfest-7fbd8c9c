@@ -222,51 +222,9 @@ const HomePage = () => {
       </header>
 
       <div className="pt-2">
-        {/* Categories - filter locally */}
-        <div className="mb-3 flex gap-2 overflow-x-auto px-4 hide-scrollbar">
-          <button
-            onClick={() => setActiveCategory(null)}
-            className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] font-medium transition-colors ${!activeCategory ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
-          >
-            All
-          </button>
-          {categories.slice(0, 10).map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
-              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[11px] font-medium transition-colors ${activeCategory === cat ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        {/* Stories — user photos that disappear after 24 hours */}
+        <StoriesBar />
 
-        {/* Stories - horizontal scroll with Add Yours */}
-        <section className="mb-3 border-b border-border px-4 pb-3">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <Newspaper className="h-3.5 w-3.5 text-primary" />
-              <h2 className="font-display text-lg text-foreground">
-                {newsStories.length > 0 ? "Trending Now" : "Event Stories"}
-              </h2>
-            </div>
-          </div>
-          <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-1">
-            {newsStories.length > 0
-              ? newsStories.map((article) => (
-                  <StoryCircle key={article.id} image={article.image || stories[0].image} name={article.source} onClick={() => window.open(article.url, "_blank")} />
-                ))
-              : stories.map((s) => <StoryCircle key={s.id} image={s.image} name={s.name} />)
-            }
-            {/* Add Yours button at end */}
-            <button onClick={() => navigate("/post")} className="group flex flex-col items-center gap-1.5">
-              <div className="flex h-[60px] w-[60px] items-center justify-center rounded-full border-2 border-dashed border-primary/40 bg-accent transition-colors group-hover:border-primary">
-                <Plus className="h-6 w-6 text-muted-foreground group-hover:text-primary" />
-              </div>
-              <span className="w-16 text-center text-[10px] font-medium text-muted-foreground">Add Yours</span>
-            </button>
-          </div>
-        </section>
 
         {isLoading && (
           <div className="flex justify-center py-12">
@@ -278,35 +236,6 @@ const HomePage = () => {
           </div>
         )}
 
-        {/* 1. Happening Now */}
-        {liveEvents.length > 0 && (
-          <section className="mb-4">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <h2 className="font-display text-sm font-bold text-foreground">Happening Now</h2>
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-destructive" />
-                </span>
-              </div>
-              <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-[10px] font-semibold text-destructive">{liveEvents.length} live</span>
-            </div>
-            <div className="relative min-h-[260px]">
-              <AnimatePresence mode="wait">
-                <motion.div key={liveIndex} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} transition={{ duration: 0.35 }} className="grid grid-cols-2 gap-3">
-                  {currentLive.map((event) => <EventCard key={event.id} event={event} compact />)}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-            {totalPairs > 1 && (
-              <div className="mt-3 flex justify-center gap-1.5">
-                {Array.from({ length: totalPairs }).map((_, i) => (
-                  <button key={i} onClick={() => setLiveIndex(i)} className={`h-1.5 rounded-full transition-all duration-300 ${i === liveIndex ? "w-6 bg-primary" : "w-1.5 bg-muted-foreground/25"}`} />
-                ))}
-              </div>
-            )}
-          </section>
-        )}
 
         {/* Main scrolling feed — post cards with sections woven in */}
         <section>
