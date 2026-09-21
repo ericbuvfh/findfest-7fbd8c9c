@@ -90,7 +90,6 @@ const HomePage = () => {
   const { data: externalEvents, isLoading: extLoading } = useExternalEvents();
   const { data: sportsEvents, isLoading: sportsLoading } = useSportsEvents();
   const { data: scrapedEvents } = useApprovedScrapedEvents();
-  const { data: newsArticles } = useNewsArticles();
 
   // Real-time toast when a new event is posted by anyone
   useEffect(() => {
