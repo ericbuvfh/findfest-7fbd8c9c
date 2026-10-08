@@ -1,3 +1,4 @@
+import VerifiedBadge from "@/components/VerifiedBadge";
 import { Camera, Edit2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
@@ -47,7 +48,7 @@ const ProfileHeader = ({ displayName, username, bio, avatarUrl, initials, profil
           </button>
         </div>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg font-bold text-foreground">{displayName}</h2>
+          <h2 className="flex items-center gap-1 font-display text-lg font-bold text-foreground">{displayName}<VerifiedBadge className="h-5 w-5" show={!!(profile as any)?.is_verified} /></h2>
           <p className="text-sm text-primary">{username}</p>
           <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{bio}</p>
         </div>

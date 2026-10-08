@@ -1,7 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { MapPin, Calendar, Bookmark, Heart, MessageCircle, Repeat2, AtSign, Send } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
-import EventMedia from "@/components/EventMedia";
+import PostSound, { type PostSoundData } from "@/components/PostSound";
+import { toEmbed } from "@/lib/deezer";
 import { useState, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,6 +21,8 @@ interface FeedEventCardProps {
     likesCount?: number;
     ownerId?: string;
     ticketLink?: string | null;
+    videoUrl?: string | null;
+    sound?: PostSoundData | null;
   };
   /** When true (home feed), use the tighter layout. */
   compactInfo?: boolean;
@@ -124,72 +127,83 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   };
 
   const homeCompact = compactInfo;
+  const embed = toEmbed(event.videoUrl);
   const likeCount = (event.likesCount ?? 0) + (isLiked && !myLikes?.has(event.id) ? 1 : 0);
 
   return (
     <article className="border-b border-border bg-card py-1">
       {/* Organizer header */}
-      <div className={`flex items-center gap-2.5 ${homeCompact ? "px-3 py-2" : "px-4 py-3"}`}>
-        <Avatar className={`border-2 border-card shadow-sm ${homeCompact ? "h-9 w-9" : "h-10 w-10"}`}>
-          {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
-          <AvatarFallback className="bg-primary/10 text-[11px] font-bold text-primary">
-            {organizerInitial}
-          </AvatarFallback>
-        </Avatar>
-        <div className="flex-1 min-w-0">
+      <div className="flex items-center gap-3 px-3 pt-3 pb-2">
+        <div className="rounded-full bg-gradient-to-tr from-primary to-accent p-[2px]">
+          <Avatar className="h-10 w-10 border-2 border-card">
+            {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
+            <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{organizerInitial}</AvatarFallback>
+          </Avatar>
+        </div>
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1">
-            <p className="truncate text-sm font-bold text-card-foreground">{event.organizer || "Organizer"}</p>
-            <VerifiedBadge className="h-3.5 w-3.5 flex-shrink-0" show={!!event.organizerVerified} />
+            <p className="truncate text-[15px] font-bold text-card-foreground">{event.organizer || "Organizer"}</p>
+            <VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {event.category}
-            {countdown ? ` · ${countdown}` : ""}
+          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
+            <span className="rounded-full bg-primary/10 px-2 py-px font-semibold text-primary">{event.category}</span>
+            {countdown && <span>· {countdown}</span>}
+            {event.location && <span className="truncate">· {event.location}</span>}
           </p>
         </div>
-        {event.isLive && (
-          <span className="flex items-center gap-1 rounded-full bg-destructive px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-destructive-foreground">
-            <span className="h-1 w-1 animate-pulse rounded-full bg-destructive-foreground" />
-            Live
+        {event.isLive ? (
+          <span className="flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold uppercase text-destructive-foreground">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" />Live
+          </span>
+        ) : (
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${isFree ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"}`}>
+            {isFree ? "FREE" : event.price}
           </span>
         )}
       </div>
 
-      {/* Post text above the image */}
-      <div className={`${homeCompact ? "px-3 pb-1.5" : "px-4 pb-2.5"} space-y-1`}>
-        <h3 className="font-body text-base font-extrabold uppercase leading-snug text-card-foreground">
-          {event.title}
-        </h3>
+      {/* Caption */}
+      <div className="space-y-1.5 px-3 pb-2.5">
+        <h3 className="font-body text-[17px] font-extrabold uppercase leading-snug tracking-tight text-card-foreground">{event.title}</h3>
         {shownDesc && (
-          <p className="whitespace-pre-line text-sm leading-relaxed text-foreground/80">
+          <p className="whitespace-pre-line break-words font-body text-[15px] leading-[1.55] text-card-foreground">
             {shownDesc}
             {isLong && (
-              <button
-                onClick={() => setExpanded((v) => !v)}
-                className="ml-1 font-semibold text-primary"
-              >
+              <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-primary">
                 {expanded ? "see less" : "see more"}
               </button>
             )}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          {(event.date || event.time) && (
-            <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{event.date}{event.date && event.time ? " · " : ""}{event.time}</span>
-          )}
-          {event.location && (
-            <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{event.location}</span>
-          )}
-          <span className="font-semibold text-foreground">{event.goingCount} going</span>
-        </div>
+        {(event.date || event.time || event.goingCount > 0) && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
+            {(event.date || event.time) && (
+              <span className="flex items-center gap-1"><Calendar className="h-4 w-4" />{event.date}{event.date && event.time ? " · " : ""}{event.time}</span>
+            )}
+            {event.goingCount > 0 && <span className="font-semibold text-foreground">{event.goingCount} going</span>}
+          </div>
+        )}
       </div>
 
-      {/* Poster image — stays in the feed, no navigation */}
-      <div className="relative">
-        <EventMedia imageUrl={event.image} title={event.title} aspectClass="aspect-[4/5]" className="sm:rounded-xl" />
-        <span className={`absolute ${homeCompact ? "bottom-2 right-2 px-2 py-0.5 text-[10px]" : "bottom-3 right-3 px-3 py-1.5 text-xs"} rounded-lg font-bold shadow-lg backdrop-blur-sm ${isFree ? "bg-accent text-accent-foreground" : "bg-destructive text-destructive-foreground"}`}>
-          {isFree ? "FREE" : event.price}
-        </span>
-      </div>
+      {/* Media — shorter frame, whole photo/video always visible */}
+      {embed ? (
+        <div className="relative mx-auto h-[60vh] max-h-[440px] w-full overflow-hidden bg-foreground">
+          {embed.kind === "video"
+            ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-contain" />
+            : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
+        </div>
+      ) : (
+        <div className="relative h-[min(56vh,420px)] w-full overflow-hidden bg-muted">
+          {event.image && (
+            <>
+              <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
+              <img src={event.image} alt={event.title} loading="lazy" className="relative h-full w-full object-contain" />
+            </>
+          )}
+          {event.sound && <PostSound sound={event.sound} />}
+        </div>
+      )}
+      {embed && event.sound && <div className="relative h-10"><PostSound sound={event.sound} /></div>}
 
       {/* Social actions */}
       <div className={`flex items-center justify-between ${homeCompact ? "px-3 py-2" : "px-3 py-2.5"}`}>

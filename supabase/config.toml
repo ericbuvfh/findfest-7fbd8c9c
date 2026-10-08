@@ -33,3 +33,6 @@ verify_jwt = false
 
 [functions.firecrawl-trigger]
 verify_jwt = false
+
+[functions.deezer-search]
+verify_jwt = false

@@ -1,13 +1,15 @@
 import {
   ArrowLeft, User, Users, Share2, Settings, Lock, HelpCircle,
   Info, Sparkles, UserPlus, Moon, Globe, Database, Trash2,
-  Crown, LogOut, ChevronRight, LogIn, Sun,
+  Crown, LogOut, ChevronRight, LogIn, Sun, BadgeCheck,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 
 const SettingsPage = () => {
   const navigate = useNavigate();
@@ -15,6 +17,23 @@ const SettingsPage = () => {
   const { toast } = useToast();
   const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains("dark"));
   const [dataSaver, setDataSaver] = useState(() => localStorage.getItem("findfest_datasaver") === "true");
+
+  const qc = useQueryClient();
+  const [verified, setVerified] = useState<boolean>(!!(profile as any)?.is_verified);
+  useEffect(() => { setVerified(!!(profile as any)?.is_verified); }, [profile]);
+  const toggleVerified = async () => {
+    if (!user) { navigate("/auth"); return; }
+    const next = !verified;
+    setVerified(next);
+    const { error } = await supabase.from("profiles").update({ is_verified: next } as never).eq("id", user.id);
+    if (error) {
+      setVerified(!next);
+      toast({ title: "Couldn't update badge", description: error.message, variant: "destructive" });
+      return;
+    }
+    qc.invalidateQueries({ queryKey: ["events"] });
+    toast({ title: next ? "Verified badge on" : "Verified badge off" });
+  };
 
   const displayName = profile?.full_name || user?.email?.split("@")[0] || "Guest";
   const username = profile?.username ? `@${profile.username}` : user?.email || "Not signed in";
@@ -88,6 +107,7 @@ const SettingsPage = () => {
         { icon: User, label: "Account Center", desc: "View and manage your account", action: () => user ? navigate("/edit-profile") : navigate("/auth") },
         { icon: Users, label: "Switch Account", desc: "Switch to another account", action: () => { signOut(); navigate("/auth"); } },
         { icon: UserPlus, label: "Add Account", desc: "Sign in to another account", action: () => navigate("/auth") },
+        { icon: BadgeCheck, label: "Verified Badge", desc: "Show the blue check on your posts and profile", toggle: true, toggleState: verified, action: toggleVerified },
         { icon: Share2, label: "Invite Friends", desc: "Share FindFest with friends", action: handleInvite },
       ],
     },

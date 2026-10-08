@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, Image as ImageIcon, Loader2, Paperclip, RotateCcw,
+  ArrowLeft, Image as ImageIcon, Loader2, RotateCcw,
   Sparkles, Wand2, X as XIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -11,6 +11,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { compressImage } from "@/lib/compress";
 import { uploadWithProgress } from "@/lib/uploadWithProgress";
 import { Button } from "@/components/ui/button";
+import SoundPicker from "@/components/SoundPicker";
+import type { DeezerTrack } from "@/lib/deezer";
+import { toEmbed } from "@/lib/deezer";
+import { Music2, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const MAX_TITLE = 80;
@@ -95,7 +99,11 @@ const PostEvent = () => {
     photo: null as File | null,
     photoPreview: "",
     privacy: "public" as "public" | "followers",
+    videoUrl: "",
   });
+  const [sound, setSound] = useState<DeezerTrack | null>(null);
+  const [soundOpen, setSoundOpen] = useState(false);
+  const [showVideo, setShowVideo] = useState(false);
 
   const update = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -218,6 +226,8 @@ const PostEvent = () => {
         category: form.category,
         price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
         ticket_link: form.ticketLink || null,
+        video_url: toEmbed(form.videoUrl) ? form.videoUrl.trim() : null,
+        slideshow_data: sound ? { sound: { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover } } : null,
       } as never);
       if (error) throw error;
       if (!termsAccepted) return;
@@ -292,14 +302,36 @@ const PostEvent = () => {
                 <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Add photo" onClick={() => fileRef.current?.click()}>
                   <ImageIcon />
                 </Button>
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Attach image" onClick={() => fileRef.current?.click()}>
-                  <Paperclip />
+                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Add sound" onClick={() => setSoundOpen(true)}>
+                  <Music2 />
+                </Button>
+                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Add video link" onClick={() => setShowVideo((v) => !v)}>
+                  <Video />
                 </Button>
               </div>
               <span className="text-[10px] text-muted-foreground">{form.description.length}/{MAX_DESC}</span>
             </div>
           </div>
 
+          <SoundPicker open={soundOpen} onClose={() => setSoundOpen(false)} onPick={setSound} />
+          {sound && (
+            <div className="flex items-center gap-3 rounded-md border border-border bg-card p-2">
+              <img src={sound.cover} alt="" className="h-10 w-10 rounded object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-foreground">{sound.title}</p>
+                <p className="truncate text-xs text-muted-foreground">{sound.artist} · 30s preview</p>
+              </div>
+              <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Remove sound" onClick={() => setSound(null)}><XIcon /></Button>
+            </div>
+          )}
+          {(showVideo || form.videoUrl) && (
+            <div className="space-y-1">
+              <input value={form.videoUrl} onChange={(e) => update("videoUrl", e.target.value)}
+                placeholder="Paste a video link (YouTube, TikTok, Instagram, Streamable, Vimeo or .mp4)"
+                className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
+              {form.videoUrl && !toEmbed(form.videoUrl) && <p className="text-[11px] text-destructive">This link can't be played — try another.</p>}
+            </div>
+          )}
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
           <div className="flex items-start gap-3">
             {form.photoPreview ? (

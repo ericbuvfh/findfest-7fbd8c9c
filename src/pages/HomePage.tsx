@@ -57,6 +57,8 @@ const dbToCard = (e: DbEvent): Event & {
   likesCount?: number;
   ownerId?: string;
   ticketLink?: string | null;
+  videoUrl?: string | null;
+  sound?: any;
 } => ({
   id: e.id,
   title: e.title,
@@ -78,6 +80,8 @@ const dbToCard = (e: DbEvent): Event & {
   likesCount: e.likes_count ?? 0,
   ownerId: e.user_id,
   ticketLink: e.ticket_link || null,
+  videoUrl: e.video_url || null,
+  sound: (e.slideshow_data as any)?.sound || null,
 });
 
 const HomePage = () => {
