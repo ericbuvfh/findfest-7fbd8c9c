@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, Image as ImageIcon, Loader2, Paperclip, RotateCcw,
+  ArrowLeft, Image as ImageIcon, Loader2, RotateCcw,
   Sparkles, Wand2, X as XIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
