@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Bookmark, Heart, MessageCircle, Repeat2, AtSign, Send } from "lucide-react";
+import { MapPin, Calendar, Bookmark, Heart, MessageCircle, Repeat2, AtSign, Send, ThumbsUp, Share2 } from "lucide-react";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import PostSound, { type PostSoundData } from "@/components/PostSound";
 import { toEmbed } from "@/lib/deezer";

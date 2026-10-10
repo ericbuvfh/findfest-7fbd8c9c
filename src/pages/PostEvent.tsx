@@ -13,7 +13,7 @@ import { uploadWithProgress } from "@/lib/uploadWithProgress";
 import { Button } from "@/components/ui/button";
 import SoundPicker from "@/components/SoundPicker";
 import type { DeezerTrack } from "@/lib/deezer";
-import { toEmbed } from "@/lib/deezer";
+import { toEmbed, videoThumb } from "@/lib/deezer";
 import { Music2, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
