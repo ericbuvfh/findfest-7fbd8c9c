@@ -234,7 +234,6 @@ const PostEvent = () => {
         slideshow_data: sound ? { sound: { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover } } : null,
       } as never);
       if (error) throw error;
-      if (!termsAccepted) return;
       localStorage.setItem(TERMS_KEY, "1");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["events"] }),
