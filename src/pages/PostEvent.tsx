@@ -191,28 +191,32 @@ const PostEvent = () => {
     }
   };
 
+  const hasVideo = Boolean(toEmbed(form.videoUrl));
   const valid = Boolean(
-    form.photo && form.title.trim() && form.description.trim() &&
+    (form.photo || hasVideo) && form.title.trim() && form.description.trim() &&
     form.category && form.location.trim() &&
     (form.pricing === "free" || form.price.trim()) && termsAccepted,
   );
 
   const publish = async () => {
-    if (!user || !form.photo || !valid || submitting) return;
+    if (!user || !valid || submitting) return;
     setSubmitting(true);
     try {
-      setStage("Preparing photo");
-      const compressed = await compressImage(form.photo, { maxDim: 1350, quality: 0.82 });
-      const extension = compressed.name.split(".").pop() || "webp";
-      setStage("Uploading");
-      setProgress(0);
-      const imageUrl = await uploadWithProgress({
-        bucket: "event-images",
-        path: `${user.id}/${Date.now()}.${extension}`,
-        file: compressed,
-        contentType: compressed.type || "image/webp",
-        onProgress: setProgress,
-      });
+      let imageUrl: string | null = videoThumb(form.videoUrl);
+      if (form.photo) {
+        setStage("Preparing photo");
+        const compressed = await compressImage(form.photo, { maxDim: 1350, quality: 0.82 });
+        const extension = compressed.name.split(".").pop() || "webp";
+        setStage("Uploading");
+        setProgress(0);
+        imageUrl = await uploadWithProgress({
+          bucket: "event-images",
+          path: `${user.id}/${Date.now()}.${extension}`,
+          file: compressed,
+          contentType: compressed.type || "image/webp",
+          onProgress: setProgress,
+        });
+      }
       setStage("Publishing");
       const { error } = await supabase.from("events").insert({
         user_id: user.id,
