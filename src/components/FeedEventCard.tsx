@@ -205,45 +205,30 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
       )}
       {embed && event.sound && <div className="relative h-10"><PostSound sound={event.sound} /></div>}
 
-      {/* Social actions */}
-      <div className={`flex items-center justify-between ${homeCompact ? "px-3 py-2" : "px-3 py-2.5"}`}>
-        <button
-          onClick={handleLike}
-          aria-label="Like"
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted active:scale-95"
-        >
-          <Heart className={`h-5 w-5 ${isLiked ? "fill-destructive text-destructive" : ""}`} />
-          {likeCount > 0 && <span>{likeCount}</span>}
-        </button>
-        <button
-          onClick={() => setShowComments((v) => !v)}
-          aria-label="Comment"
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted active:scale-95"
-        >
-          <MessageCircle className="h-5 w-5" />
-          {comments.length > 0 && <span>{comments.length}</span>}
-        </button>
-        <button
-          onClick={handleRepost}
-          aria-label="Repost"
-          className={`flex items-center gap-1 rounded-full px-2 py-1 text-xs font-semibold transition-colors hover:bg-muted active:scale-95 ${isReposted ? "text-accent-foreground" : "text-muted-foreground"}`}
-        >
-          <Repeat2 className={`h-5 w-5 ${isReposted ? "text-primary" : ""}`} />
-        </button>
-        <button
-          onClick={handleSave}
-          aria-label="Save"
-          className="rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-muted active:scale-95"
-        >
-          <Bookmark className={`h-5 w-5 ${isSaved ? "fill-primary text-primary" : ""}`} />
-        </button>
-        <button
-          onClick={handleTag}
-          aria-label="Tag"
-          className="rounded-full px-2 py-1 text-muted-foreground transition-colors hover:bg-muted active:scale-95"
-        >
-          <AtSign className="h-5 w-5" />
-        </button>
+      {/* Facebook-style counts */}
+      {(likeCount > 0 || comments.length > 0) && (
+        <div className="flex items-center justify-between px-3 pt-2 text-[13px] text-muted-foreground">
+          <span className="flex items-center gap-1">
+            {likeCount > 0 && (<><span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-primary"><ThumbsUp className="h-2.5 w-2.5 fill-primary-foreground text-primary-foreground" /></span>{likeCount}</>)}
+          </span>
+          {comments.length > 0 && <button onClick={() => setShowComments((v) => !v)}>{comments.length} comment{comments.length === 1 ? "" : "s"}</button>}
+        </div>
+      )}
+
+      {/* Facebook-style action bar */}
+      <div className="mx-3 mt-1 grid grid-cols-4 border-t border-border py-1">
+        {[
+          { label: "Like", icon: ThumbsUp, onClick: handleLike, active: isLiked },
+          { label: "Comment", icon: MessageCircle, onClick: () => setShowComments((v) => !v), active: false },
+          { label: "Share", icon: Share2, onClick: () => { handleRepost(); handleTag(); }, active: isReposted },
+          { label: "Save", icon: Bookmark, onClick: handleSave, active: isSaved },
+        ].map(({ label, icon: Icon, onClick, active }) => (
+          <button key={label} onClick={onClick} aria-label={label}
+            className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-[13px] font-semibold transition-colors hover:bg-muted active:scale-95 ${active ? "text-primary" : "text-muted-foreground"}`}>
+            <Icon className={`h-[18px] w-[18px] ${active ? "fill-primary/20" : ""}`} />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
 
       {/* Inline comments */}
