@@ -1,123 +1,133 @@
-import { Compass, Sparkles } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+import { Heart, MessageCircle, Share2, Volume2, VolumeX, Clapperboard, Play } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { useEvents } from "@/hooks/useEvents";
-import { useApprovedScrapedEvents } from "@/hooks/useScrapedEvents";
-import { useExternalEvents } from "@/hooks/useExternalData";
-import { categories } from "@/data/events";
+import { toEmbed } from "@/lib/deezer";
 
-interface DiscoveryItem {
+interface Clip {
   id: string;
+  src: string;
+  kind: "video" | "iframe";
   title: string;
-  image: string;
-  date: string;
-  location: string;
-  category: string;
-  price: string;
+  author: string;
+  eventId?: string;
 }
 
-const DiscoveryPage = () => {
+/** Free festival/party clips (Mixkit, free licence) so the feed is never empty. */
+const STOCK: Clip[] = [4116, 4123, 4640, 4642, 1191, 32761, 47040, 4094].map((n, i) => ({
+  id: `stock-${n}`,
+  src: `https://assets.mixkit.co/videos/${n}/${n}-720.mp4`,
+  kind: "video",
+  title: ["Festival night", "Crowd goes wild", "Party lights", "On the dancefloor", "Live on stage", "Weekend vibes", "Summer sessions", "Concert energy"][i],
+  author: "FestVid",
+}));
+
+const VideoSlide = ({ clip, muted, onToggleMute }: { clip: Clip; muted: boolean; onToggleMute: () => void }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [active, setActive] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [liked, setLiked] = useState(false);
   const navigate = useNavigate();
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
-  const { data: dbEvents } = useEvents();
-  const { data: scraped } = useApprovedScrapedEvents();
-  const { data: external } = useExternalEvents();
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setActive(e.intersectionRatio > 0.6), { threshold: [0, 0.6, 1] });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
-  const items = useMemo<DiscoveryItem[]>(() => {
-    const db = (dbEvents || []).map((e) => ({
-      id: e.id,
-      title: e.title,
-      image: e.image_url || "/placeholder.svg",
-      date: e.date,
-      location: e.location,
-      category: e.category,
-      price: e.price || "Free",
-    }));
-    const scr = (scraped || []).map((e) => ({
-      id: `scraped-${e.id}`,
-      title: e.title,
-      image: e.image_url || "/placeholder.svg",
-      date: e.date || "",
-      location: e.location || "",
-      category: "Scraped",
-      price: "Free",
-    }));
-    const ext = (external || []).map((e) => ({
-      id: e.id,
-      title: e.title,
-      image: e.image_url || "/placeholder.svg",
-      date: e.date,
-      location: e.location,
-      category: e.category,
-      price: e.price,
-    }));
-    return [...db, ...scr, ...ext];
-  }, [dbEvents, scraped, external]);
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (active && !paused) v.play().catch(() => {});
+    else v.pause();
+    if (!active) setPaused(false);
+  }, [active, paused]);
 
-  const filtered = activeCategory ? items.filter((i) => i.category === activeCategory) : items;
+  const share = async () => {
+    const url = clip.eventId ? `${location.origin}/event/${clip.eventId}` : location.href;
+    if (navigator.share) { try { await navigator.share({ title: clip.title, url }); return; } catch { /* cancelled */ } }
+    navigator.clipboard?.writeText(url);
+  };
 
   return (
-    <div className="min-h-screen bg-card pb-28">
-      <header className="sticky top-0 z-40 border-b border-border bg-card/90 px-4 py-3 backdrop-blur-xl">
-        <div className="flex items-center gap-2">
-          <Compass className="h-5 w-5 text-primary" />
-          <h1 className="font-display text-2xl text-foreground">Discovery</h1>
-        </div>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">Browse everything happening around you</p>
-      </header>
+    <section ref={ref} className="relative h-[100dvh] w-full snap-start snap-always overflow-hidden bg-foreground">
+      {clip.kind === "video" ? (
+        <video ref={video} src={clip.src} muted={muted} loop playsInline preload="metadata"
+          onClick={() => setPaused((p) => !p)} className="h-full w-full object-cover" />
+      ) : active ? (
+        <iframe src={clip.src} title={clip.title} allow="autoplay; encrypted-media" allowFullScreen className="h-full w-full border-0" />
+      ) : <div className="h-full w-full" />}
 
-      <div className="flex gap-2 overflow-x-auto px-4 py-3 hide-scrollbar">
-        <button
-          onClick={() => setActiveCategory(null)}
-          className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-medium ${!activeCategory ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
-        >
-          All
-        </button>
-        {categories.map((c) => (
-          <button
-            key={c}
-            onClick={() => setActiveCategory(activeCategory === c ? null : c)}
-            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[11px] font-medium ${activeCategory === c ? "bg-primary text-primary-foreground" : "border border-border bg-card text-muted-foreground"}`}
-          >
-            {c}
+      {paused && <Play className="pointer-events-none absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 fill-background/80 text-background/80" />}
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-foreground/80 to-transparent" />
+
+      <div className="absolute bottom-24 left-4 right-20 text-background">
+        <p className="text-sm font-bold">@{clip.author}</p>
+        <p className="mt-1 line-clamp-2 text-[15px] leading-snug">{clip.title}</p>
+        {clip.eventId && (
+          <button onClick={() => navigate(`/event/${clip.eventId}`)} className="mt-2 rounded-md bg-background/20 px-3 py-1.5 text-xs font-semibold backdrop-blur">
+            View event
           </button>
-        ))}
+        )}
       </div>
 
-      {/* TikTok-style square tiles */}
-      <div className="grid grid-cols-2 gap-0.5 sm:grid-cols-3">
-        {filtered.map((item, i) => (
-          <motion.button
-            key={item.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: Math.min(i * 0.02, 0.3) }}
-            onClick={() => navigate(`/event/${item.id}`)}
-            className="group relative aspect-[3/4] overflow-hidden bg-muted text-left active:scale-[0.98]"
-          >
-            <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-            <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/10 to-transparent" />
-            <span className="absolute right-1.5 top-1.5 rounded-full bg-card/90 px-2 py-0.5 text-[9px] font-semibold text-foreground backdrop-blur-sm">
-              {item.price}
-            </span>
-            <div className="absolute bottom-1.5 left-2 right-2">
-              <p className="line-clamp-2 text-[11px] font-bold uppercase leading-tight text-primary-foreground">{item.title}</p>
-              <p className="truncate text-[9px] text-primary-foreground/80">{item.date}</p>
-              <p className="truncate text-[9px] text-primary-foreground/70">{item.location}</p>
-            </div>
-          </motion.button>
-        ))}
+      <div className="absolute bottom-28 right-3 flex flex-col items-center gap-5 text-background">
+        <button onClick={() => setLiked((l) => !l)} aria-label="Like" className="flex flex-col items-center gap-1 text-xs font-semibold">
+          <Heart className={`h-8 w-8 ${liked ? "fill-destructive text-destructive" : ""}`} />Like
+        </button>
+        <button onClick={() => clip.eventId && navigate(`/event/${clip.eventId}`)} aria-label="Comment" className="flex flex-col items-center gap-1 text-xs font-semibold">
+          <MessageCircle className="h-8 w-8" />Comment
+        </button>
+        <button onClick={share} aria-label="Share" className="flex flex-col items-center gap-1 text-xs font-semibold">
+          <Share2 className="h-8 w-8" />Share
+        </button>
+        {clip.kind === "video" && (
+          <button onClick={onToggleMute} aria-label={muted ? "Unmute" : "Mute"} className="rounded-full bg-background/20 p-2 backdrop-blur">
+            {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          </button>
+        )}
       </div>
+    </section>
+  );
+};
 
-      {filtered.length === 0 && (
-        <div className="flex flex-col items-center gap-2 py-20">
-          <Sparkles className="h-8 w-8 text-muted-foreground/40" />
-          <p className="text-sm text-muted-foreground">Nothing here yet</p>
-        </div>
-      )}
-    </div>
+const DiscoveryPage = () => {
+  const [muted, setMuted] = useState(true);
+  const { data: events } = useEvents();
+  const { data: uploads } = useQuery({
+    queryKey: ["festvid-videos"],
+    queryFn: async () => {
+      const { data } = await supabase.from("videos").select("id, video_url, title, video_type")
+        .neq("video_type", "story").order("created_at", { ascending: false }).limit(50);
+      return data ?? [];
+    },
+  });
+
+  const clips = useMemo<Clip[]>(() => {
+    const fromEvents = (events || []).flatMap((e) => {
+      const em = toEmbed(e.video_url);
+      return em ? [{ id: `ev-${e.id}`, src: em.src, kind: em.kind, title: e.title, author: "organizer", eventId: e.id }] : [];
+    });
+    const fromUploads = (uploads || []).flatMap((v) => {
+      const em = toEmbed(v.video_url) ?? (v.video_url ? { kind: "video" as const, src: v.video_url } : null);
+      return em ? [{ id: `vid-${v.id}`, src: em.src, kind: em.kind, title: v.title || "Event clip", author: "findfest" }] : [];
+    });
+    return [...fromEvents, ...fromUploads, ...STOCK];
+  }, [events, uploads]);
+
+  return (
+    <main className="relative h-[100dvh] snap-y snap-mandatory overflow-y-scroll bg-foreground hide-scrollbar">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-center gap-2 py-3 text-background">
+        <Clapperboard className="h-5 w-5" /><h1 className="text-base font-bold">FestVid</h1>
+      </header>
+      {clips.map((c) => <VideoSlide key={c.id} clip={c} muted={muted} onToggleMute={() => setMuted((m) => !m)} />)}
+    </main>
   );
 };
 
