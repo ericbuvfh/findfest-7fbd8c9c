@@ -236,12 +236,12 @@ const PostEvent = () => {
         queryClient.invalidateQueries({ queryKey: ["events"] }),
         queryClient.invalidateQueries({ queryKey: ["my-events"] }),
       ]);
-      toast({ title: "Event published" });
+      toast({ title: "Posted" });
       navigate("/");
     } catch (error) {
       console.error(error);
       toast({
-        title: "Could not publish event",
+        title: "Could not post",
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
@@ -294,7 +294,7 @@ const PostEvent = () => {
               onChange={(event) => update("description", event.target.value)}
               maxLength={MAX_DESC}
               rows={5}
-              placeholder="Write about your event..."
+              placeholder="What's on your mind?"
               className="w-full resize-none bg-transparent px-3 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground"
             />
             <div className="flex h-10 items-center justify-between border-t border-border/70 px-2">
@@ -377,7 +377,7 @@ const PostEvent = () => {
                   if (accepted) localStorage.setItem(TERMS_KEY, "1");
                 }}
               />
-              <span>I confirm this is a real event and accept the posting terms. Posting is free.</span>
+              <span>I accept the posting terms. Posting is free.</span>
             </label>
           )}
 
