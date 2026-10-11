@@ -5,6 +5,7 @@ import { Heart, MessageCircle, Share2, Volume2, VolumeX, Clapperboard, Play } fr
 import { supabase } from "@/integrations/supabase/client";
 import { useEvents } from "@/hooks/useEvents";
 import { toEmbed } from "@/lib/deezer";
+import { loadFeed, ytEmbed, recordSignal } from "@/lib/piped";
 
 interface Clip {
   id: string;
@@ -13,6 +14,8 @@ interface Clip {
   title: string;
   author: string;
   eventId?: string;
+  topic?: string;
+  ytId?: string;
 }
 
 /** Free festival/party clips (Mixkit, free licence) so the feed is never empty. */
@@ -48,6 +51,12 @@ const VideoSlide = ({ clip, muted, onToggleMute }: { clip: Clip; muted: boolean;
     if (!active) setPaused(false);
   }, [active, paused]);
 
+  useEffect(() => {
+    if (!active || !clip.topic) return;
+    const start = Date.now();
+    return () => recordSignal({ id: clip.ytId || clip.id, topic: clip.topic, author: clip.author }, Date.now() - start > 8000 ? 1 : -0.5);
+  }, [active, clip]);
+
   const share = async () => {
     const url = clip.eventId ? `${location.origin}/event/${clip.eventId}` : location.href;
     if (navigator.share) { try { await navigator.share({ title: clip.title, url }); return; } catch { /* cancelled */ } }
@@ -78,7 +87,7 @@ const VideoSlide = ({ clip, muted, onToggleMute }: { clip: Clip; muted: boolean;
       </div>
 
       <div className="absolute bottom-28 right-3 flex flex-col items-center gap-5 text-background">
-        <button onClick={() => setLiked((l) => !l)} aria-label="Like" className="flex flex-col items-center gap-1 text-xs font-semibold">
+        <button onClick={() => { setLiked((l) => !l); if (!liked) recordSignal({ id: clip.ytId || clip.id, topic: clip.topic, author: clip.author }, 3); }} aria-label="Like" className="flex flex-col items-center gap-1 text-xs font-semibold">
           <Heart className={`h-8 w-8 ${liked ? "fill-destructive text-destructive" : ""}`} />Like
         </button>
         <button onClick={() => clip.eventId && navigate(`/event/${clip.eventId}`)} aria-label="Comment" className="flex flex-col items-center gap-1 text-xs font-semibold">
