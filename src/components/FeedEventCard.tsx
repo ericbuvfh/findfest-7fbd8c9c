@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { MapPin, Calendar, Bookmark, Heart, MessageCircle, Repeat2, AtSign, Send, ThumbsUp, Share2 } from "lucide-react";
+import CommentsSheet from "@/components/CommentsSheet";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import PostSound, { type PostSoundData } from "@/components/PostSound";
 import { toEmbed } from "@/lib/deezer";
@@ -130,133 +131,75 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const embed = toEmbed(event.videoUrl);
   const likeCount = (event.likesCount ?? 0) + (isLiked && !myLikes?.has(event.id) ? 1 : 0);
 
+  const isUserPost = !event.title || event.category === "Community";
   return (
-    <article className="border-b border-border bg-card py-1">
-      {/* Organizer header */}
-      <div className="flex items-center gap-3 px-3 pt-3 pb-2">
+    <article className="border-b border-border bg-card pb-3">
+      {/* Header */}
+      <div className="flex items-center gap-3 px-3 py-2.5">
         <div className="rounded-full bg-gradient-to-tr from-primary to-accent p-[2px]">
-          <Avatar className="h-10 w-10 border-2 border-card">
+          <Avatar className="h-9 w-9 border-2 border-card">
             {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
             <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{organizerInitial}</AvatarFallback>
           </Avatar>
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1">
-            <p className="truncate text-[15px] font-bold text-card-foreground">{event.organizer || "Organizer"}</p>
-            <VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} />
-          </div>
-          <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-            <span className="rounded-full bg-primary/10 px-2 py-px font-semibold text-primary">{event.category}</span>
-            {countdown && <span>· {countdown}</span>}
-            {event.location && <span className="truncate">· {event.location}</span>}
-          </p>
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <p className="truncate text-sm font-semibold text-card-foreground">{event.organizer || "user"}</p>
+          <VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} />
         </div>
-        {event.isLive ? (
-          <span className="flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold uppercase text-destructive-foreground">
-            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-destructive-foreground" />Live
-          </span>
-        ) : (
-          <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${isFree ? "bg-accent text-accent-foreground" : "bg-secondary text-secondary-foreground"}`}>
-            {isFree ? "FREE" : event.price}
-          </span>
-        )}
       </div>
 
-      {/* Caption */}
-      <div className="space-y-1.5 px-3 pb-2.5">
-        <h3 className="font-body text-[17px] font-extrabold uppercase leading-snug tracking-tight text-card-foreground">{event.title}</h3>
-        {shownDesc && (
-          <p className="whitespace-pre-line break-words font-body text-[15px] leading-[1.55] text-card-foreground">
-            {shownDesc}
-            {isLong && (
-              <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-primary">
-                {expanded ? "see less" : "see more"}
-              </button>
-            )}
-          </p>
-        )}
-        {(event.date || event.time || event.goingCount > 0) && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-            {(event.date || event.time) && (
-              <span className="flex items-center gap-1"><Calendar className="h-4 w-4" />{event.date}{event.date && event.time ? " · " : ""}{event.time}</span>
-            )}
-            {event.goingCount > 0 && <span className="font-semibold text-foreground">{event.goingCount} going</span>}
-          </div>
-        )}
-      </div>
-
-      {/* Media — shorter frame, whole photo/video always visible */}
+      {/* Media */}
       {embed ? (
         <div className="relative mx-auto h-[60vh] max-h-[440px] w-full overflow-hidden bg-foreground">
           {embed.kind === "video"
             ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-contain" />
             : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
         </div>
-      ) : (
+      ) : event.image ? (
         <div className="relative h-[min(56vh,420px)] w-full overflow-hidden bg-muted">
-          {event.image && (
-            <>
-              <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
-              <img src={event.image} alt={event.title} loading="lazy" className="relative h-full w-full object-contain" />
-            </>
-          )}
+          <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
+          <img src={event.image} alt={event.title} loading="lazy" className="relative h-full w-full object-contain" />
           {event.sound && <PostSound sound={event.sound} />}
         </div>
-      )}
-      {embed && event.sound && <div className="relative h-10"><PostSound sound={event.sound} /></div>}
+      ) : null}
+      {(embed || !event.image) && event.sound && <div className="relative h-12"><PostSound sound={event.sound} /></div>}
 
-      {/* Facebook-style counts */}
-      {(likeCount > 0 || comments.length > 0) && (
-        <div className="flex items-center justify-between px-3 pt-2 text-[13px] text-muted-foreground">
-          <span className="flex items-center gap-1">
-            {likeCount > 0 && (<><span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-primary"><ThumbsUp className="h-2.5 w-2.5 fill-primary-foreground text-primary-foreground" /></span>{likeCount}</>)}
-          </span>
-          {comments.length > 0 && <button onClick={() => setShowComments((v) => !v)}>{comments.length} comment{comments.length === 1 ? "" : "s"}</button>}
-        </div>
-      )}
-
-      {/* Facebook-style action bar */}
-      <div className="mx-3 mt-1 grid grid-cols-4 border-t border-border py-1">
-        {[
-          { label: "Like", icon: ThumbsUp, onClick: handleLike, active: isLiked },
-          { label: "Comment", icon: MessageCircle, onClick: () => setShowComments((v) => !v), active: false },
-          { label: "Share", icon: Share2, onClick: () => { handleRepost(); handleTag(); }, active: isReposted },
-          { label: "Save", icon: Bookmark, onClick: handleSave, active: isSaved },
-        ].map(({ label, icon: Icon, onClick, active }) => (
-          <button key={label} onClick={onClick} aria-label={label}
-            className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-[13px] font-semibold transition-colors hover:bg-muted active:scale-95 ${active ? "text-primary" : "text-muted-foreground"}`}>
-            <Icon className={`h-[18px] w-[18px] ${active ? "fill-primary/20" : ""}`} />
-            <span>{label}</span>
-          </button>
-        ))}
+      {/* Instagram action row */}
+      <div className="flex items-center gap-4 px-3 pt-2.5">
+        <button onClick={handleLike} aria-label="Like" className="active:scale-90">
+          <Heart className={`h-6 w-6 ${isLiked ? "fill-destructive text-destructive" : "text-card-foreground"}`} />
+        </button>
+        <button onClick={() => setShowComments(true)} aria-label="Comment" className="active:scale-90">
+          <MessageCircle className="h-6 w-6 text-card-foreground" />
+        </button>
+        <button onClick={() => { handleRepost(); handleTag(); }} aria-label="Share" className="active:scale-90">
+          <Send className={`h-6 w-6 ${isReposted ? "text-primary" : "text-card-foreground"}`} />
+        </button>
+        <button onClick={handleSave} aria-label="Save" className="ml-auto active:scale-90">
+          <Bookmark className={`h-6 w-6 ${isSaved ? "fill-card-foreground text-card-foreground" : "text-card-foreground"}`} />
+        </button>
       </div>
 
-      {/* Inline comments */}
-      {showComments && (
-        <div className={`${homeCompact ? "px-3 pb-2.5" : "px-4 pb-3"} space-y-2 border-t border-border/40 pt-2`}>
-          <div className="flex items-center gap-2">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") submitComment(); }}
-              placeholder="Write a comment…"
-              className="flex-1 rounded-full bg-muted px-3 py-1.5 text-[11px] text-foreground outline-none placeholder:text-muted-foreground"
-            />
-            <button onClick={submitComment} aria-label="Send comment" className="rounded-full bg-primary p-1.5 text-primary-foreground active:scale-95">
-              <Send className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          {comments.length === 0 && (
-            <p className="text-[10px] text-muted-foreground">No comments yet — be the first.</p>
-          )}
-          {comments.slice(0, 10).map((c: any) => (
-            <p key={c.id} className="text-[11px] leading-snug text-foreground">
-              <span className="font-semibold">Guest</span>{" "}
-              <span className="text-muted-foreground">{c.content}</span>
-            </p>
-          ))}
-        </div>
-      )}
+      <div className="space-y-1 px-3 pt-2">
+        {likeCount > 0 && <p className="text-sm font-semibold text-card-foreground">{likeCount.toLocaleString()} likes</p>}
+        {!isUserPost && <p className="text-sm font-bold text-card-foreground">{event.title}</p>}
+        {shownDesc && (
+          <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-card-foreground">
+            <span className="mr-1 font-semibold">{event.organizer || "user"}</span>
+            {shownDesc}
+            {isLong && (
+              <button onClick={() => setExpanded((v) => !v)} className="ml-1 text-muted-foreground">
+                {expanded ? "less" : "more"}
+              </button>
+            )}
+          </p>
+        )}
+        <button onClick={() => setShowComments(true)} className="text-sm text-muted-foreground">
+          {comments.length > 0 ? `View all ${comments.length} comments` : "Add a comment..."}
+        </button>
+      </div>
+
+      {isRealEvent && <CommentsSheet targetId={event.id} open={showComments} onClose={() => setShowComments(false)} />}
     </article>
   );
 };

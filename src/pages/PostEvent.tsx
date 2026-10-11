@@ -192,11 +192,7 @@ const PostEvent = () => {
   };
 
   const hasVideo = Boolean(toEmbed(form.videoUrl));
-  const valid = Boolean(
-    (form.photo || hasVideo) && form.title.trim() && form.description.trim() &&
-    form.category && form.location.trim() &&
-    (form.pricing === "free" || form.price.trim()) && termsAccepted,
-  );
+  const valid = Boolean((form.photo || hasVideo || form.description.trim() || sound) && termsAccepted);
 
   const publish = async () => {
     if (!user || !valid || submitting) return;
@@ -218,20 +214,21 @@ const PostEvent = () => {
         });
       }
       setStage("Publishing");
+      const autoTitle = (form.description.trim().split(/\s+/).slice(0, 6).join(" ") || "Post").slice(0, MAX_TITLE);
       const { error } = await supabase.from("events").insert({
         user_id: user.id,
-        title: form.title.toUpperCase(),
+        title: autoTitle.toUpperCase(),
         description: form.description,
         image_url: imageUrl,
-        date: form.date || null,
-        end_date: form.endDate || null,
-        time: form.time || null,
-        location: form.location,
-        category: form.category,
-        price: form.pricing === "free" ? "Free" : `KSh ${form.price}`,
-        ticket_link: form.ticketLink || null,
+        date: null,
+        end_date: null,
+        time: null,
+        location: "",
+        category: "Community",
+        price: "Free",
+        ticket_link: null,
         video_url: toEmbed(form.videoUrl) ? form.videoUrl.trim() : null,
-        slideshow_data: sound ? { sound: { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover } } : null,
+        slideshow_data: sound ? { sound: { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview } } : null,
       } as never);
       if (error) throw error;
       localStorage.setItem(TERMS_KEY, "1");
@@ -239,12 +236,12 @@ const PostEvent = () => {
         queryClient.invalidateQueries({ queryKey: ["events"] }),
         queryClient.invalidateQueries({ queryKey: ["my-events"] }),
       ]);
-      toast({ title: "Event published" });
+      toast({ title: "Posted" });
       navigate("/");
     } catch (error) {
       console.error(error);
       toast({
-        title: "Could not publish event",
+        title: "Could not post",
         description: error instanceof Error ? error.message : "Please try again.",
         variant: "destructive",
       });
@@ -297,7 +294,7 @@ const PostEvent = () => {
               onChange={(event) => update("description", event.target.value)}
               maxLength={MAX_DESC}
               rows={5}
-              placeholder="Write about your event..."
+              placeholder="What's on your mind?"
               className="w-full resize-none bg-transparent px-3 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground"
             />
             <div className="flex h-10 items-center justify-between border-t border-border/70 px-2">
@@ -358,13 +355,6 @@ const PostEvent = () => {
               </Button>
             )}
             <div className="min-w-0 flex-1 space-y-2">
-              <input
-                value={form.title}
-                onChange={(event) => update("title", event.target.value.toUpperCase())}
-                maxLength={MAX_TITLE}
-                placeholder="EVENT TITLE"
-                className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm font-semibold uppercase outline-none focus:ring-2 focus:ring-ring"
-              />
               <div className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2">
                 <span className="text-xs text-muted-foreground">Post privacy</span>
                 <select value={form.privacy} onChange={(event) => update("privacy", event.target.value as "public" | "followers")} className="bg-transparent text-xs font-semibold text-foreground outline-none">
@@ -372,42 +362,7 @@ const PostEvent = () => {
                   <option value="followers">Followers</option>
                 </select>
               </div>
-              {form.photo && (
-                <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-[10px] text-primary" onClick={() => scanPoster(form.photo)} disabled={scanning}>
-                  {scanning ? <Loader2 className="animate-spin" /> : <RotateCcw />}
-                  {scanning ? "Reading poster" : "Scan poster again"}
-                </Button>
-              )}
             </div>
-          </div>
-
-          <div className="rounded-md border border-border bg-card p-3">
-            <p className="mb-3 text-xs font-semibold text-foreground">Event details</p>
-            <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-1 text-xs text-muted-foreground">
-                <span>Date (optional)</span>
-                <input type="date" min={today} value={form.date} onChange={(event) => update("date", event.target.value)} aria-label="Optional start date" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
-              </label>
-              <label className="space-y-1 text-xs text-muted-foreground">
-                <span>Time (optional)</span>
-                <input type="time" value={form.time} onChange={(event) => update("time", event.target.value)} aria-label="Optional start time" className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring" />
-              </label>
-              <select value={form.category} onChange={(event) => update("category", event.target.value)} aria-label="Category" className="h-10 rounded-md border border-input bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring">
-                <option value="">Category</option>
-                {categories.map((category) => <option key={category}>{category}</option>)}
-              </select>
-              <input value={form.location} onChange={(event) => update("location", event.target.value)} placeholder="Location" aria-label="Location" className="h-10 rounded-md border border-input bg-background px-3 text-xs outline-none focus:ring-2 focus:ring-ring" />
-              <select value={form.pricing} onChange={(event) => update("pricing", event.target.value as "free" | "paid")} aria-label="Pricing" className="h-10 rounded-md border border-input bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring">
-                <option value="free">Free</option>
-                <option value="paid">Paid</option>
-              </select>
-              {form.pricing === "paid" ? (
-                <input value={form.price} onChange={(event) => update("price", event.target.value)} placeholder="Price in KSh" aria-label="Price" className="h-10 rounded-md border border-input bg-background px-3 text-xs outline-none focus:ring-2 focus:ring-ring" />
-              ) : (
-                <input type="date" min={today} value={form.endDate} onChange={(event) => update("endDate", event.target.value)} aria-label="Optional end date" className="h-10 rounded-md border border-input bg-background px-2 text-xs outline-none focus:ring-2 focus:ring-ring" />
-              )}
-            </div>
-            <input value={form.ticketLink} onChange={(event) => update("ticketLink", event.target.value)} placeholder="Ticket link (optional)" aria-label="Ticket link" className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-xs outline-none focus:ring-2 focus:ring-ring" />
           </div>
 
           {!termsAccepted && (
@@ -422,7 +377,7 @@ const PostEvent = () => {
                   if (accepted) localStorage.setItem(TERMS_KEY, "1");
                 }}
               />
-              <span>I confirm this is a real event and accept the posting terms. Posting is free.</span>
+              <span>I accept the posting terms. Posting is free.</span>
             </label>
           )}
 
