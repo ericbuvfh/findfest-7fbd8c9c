@@ -1,0 +1,84 @@
+import { useState } from "react";
+import { Heart, Send, X } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/contexts/AuthContext";
+import { useComments, useAddComment } from "@/hooks/useSocial";
+import { useNavigate } from "react-router-dom";
+
+const EMOJIS = ["💜", "😭", "😂", "🥶", "👍", "💃", "💖", "🔥"];
+
+const timeAgo = (d: string) => {
+  const s = (Date.now() - new Date(d).getTime()) / 1000;
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+};
+
+interface Props { targetId: string; open: boolean; onClose: () => void; }
+
+const CommentsSheet = ({ targetId, open, onClose }: Props) => {
+  const { user, profile } = useAuth();
+  const navigate = useNavigate();
+  const { data: comments = [] } = useComments(open ? targetId : undefined, "event");
+  const addComment = useAddComment();
+  const [draft, setDraft] = useState("");
+  const [liked, setLiked] = useState<Set<string>>(new Set());
+
+  if (!open) return null;
+
+  const send = (text = draft) => {
+    if (!user) { navigate("/auth"); return; }
+    const content = text.trim();
+    if (!content) return;
+    addComment.mutate({ targetId, targetKind: "event", content }, { onSuccess: () => setDraft("") });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-foreground/40" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()}
+        className="flex h-[70vh] w-full max-w-md flex-col rounded-t-2xl bg-card animate-in slide-in-from-bottom duration-200">
+        <div className="relative flex flex-col items-center border-b border-border py-2">
+          <span className="mb-2 h-1 w-10 rounded-full bg-muted-foreground/30" />
+          <h2 className="text-sm font-bold text-card-foreground">Comments</h2>
+          <button onClick={onClose} aria-label="Close" className="absolute right-3 top-3 text-muted-foreground"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
+          {comments.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">No comments yet. Start the conversation.</p>}
+          {comments.map((c: any) => {
+            const isLiked = liked.has(c.id);
+            return (
+              <div key={c.id} className="flex gap-3">
+                <Avatar className="h-8 w-8"><AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">U</AvatarFallback></Avatar>
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs text-muted-foreground"><span className="font-semibold text-card-foreground">user</span> · {timeAgo(c.created_at)}</p>
+                  <p className="break-words text-sm text-card-foreground">{c.content}</p>
+                  <button className="mt-0.5 text-xs font-semibold text-muted-foreground">Reply</button>
+                </div>
+                <button aria-label="Like comment" className="flex flex-col items-center text-muted-foreground"
+                  onClick={() => setLiked((s) => { const n = new Set(s); n.has(c.id) ? n.delete(c.id) : n.add(c.id); return n; })}>
+                  <Heart className={`h-4 w-4 ${isLiked ? "fill-destructive text-destructive" : ""}`} />
+                  <span className="text-[10px]">{isLiked ? 1 : ""}</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex justify-around border-t border-border px-2 py-2 text-xl">
+          {EMOJIS.map((e) => <button key={e} onClick={() => send(e)} className="active:scale-90">{e}</button>)}
+        </div>
+        <div className="flex items-center gap-2 px-3 pb-4 pt-1">
+          <Avatar className="h-8 w-8">
+            {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
+            <AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">{(profile?.username || "U")[0].toUpperCase()}</AvatarFallback>
+          </Avatar>
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
+            placeholder="Add a comment..." className="flex-1 rounded-full bg-muted px-4 py-2 text-sm outline-none placeholder:text-muted-foreground" />
+          <button onClick={() => send()} disabled={!draft.trim()} aria-label="Send" className="text-primary disabled:opacity-40"><Send className="h-5 w-5" /></button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default CommentsSheet;
