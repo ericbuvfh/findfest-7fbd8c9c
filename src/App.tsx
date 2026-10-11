@@ -16,6 +16,7 @@ import SettingsPage from "@/pages/SettingsPage";
 import AuthPage from "@/pages/AuthPage";
 import DiscoveryPage from "@/pages/DiscoveryPage";
 import MyEventsPage from "@/pages/MyEventsPage";
+import InboxPage from "@/pages/InboxPage";
 
 import HelpSupportPage from "@/pages/HelpSupportPage";
 import AboutPage from "@/pages/AboutPage";
@@ -42,6 +43,7 @@ const App = () => (
               <Route path="/explore" element={<ExplorePage />} />
               <Route path="/post" element={<PostEvent />} />
               <Route path="/discovery" element={<DiscoveryPage />} />
+              <Route path="/inbox" element={<InboxPage />} />
               <Route path="/my-events" element={<MyEventsPage />} />
               <Route path="/live" element={<Navigate to="/my-events" replace />} />
 

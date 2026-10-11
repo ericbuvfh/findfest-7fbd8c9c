@@ -1,4 +1,4 @@
-import { Menu, Bell, Search, Sparkles, Flame as FlameIcon, Star } from "lucide-react";
+import { Menu, Bell, Search, MessageCircle, Sparkles, Flame as FlameIcon, Star } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -189,8 +189,8 @@ const HomePage = () => {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => navigate("/explore")} aria-label="Search" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">
-              <Search className="h-5 w-5 text-foreground" />
+            <button onClick={() => navigate("/inbox")} aria-label="Inbox" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">
+              <MessageCircle className="h-5 w-5 text-foreground" />
             </button>
             <button onClick={() => navigate("/fester-ai")} aria-label="AI assistant" className="rounded-full bg-accent p-1.5 text-primary transition-colors active:scale-95">
               <Sparkles className="h-5 w-5 text-primary" />
