@@ -109,6 +109,8 @@ const DiscoveryPage = () => {
     },
   });
 
+  const { data: yt } = useQuery({ queryKey: ["festvid-yt"], queryFn: loadFeed, staleTime: 10 * 60 * 1000 });
+
   const clips = useMemo<Clip[]>(() => {
     const fromEvents = (events || []).flatMap((e) => {
       const em = toEmbed(e.video_url);
@@ -118,8 +120,14 @@ const DiscoveryPage = () => {
       const em = toEmbed(v.video_url) ?? (v.video_url ? { kind: "video" as const, src: v.video_url } : null);
       return em ? [{ id: `vid-${v.id}`, src: em.src, kind: em.kind, title: v.title || "Event clip", author: "findfest" }] : [];
     });
-    return [...fromEvents, ...fromUploads, ...STOCK];
-  }, [events, uploads]);
+    const fromYt: Clip[] = (yt || []).map((c) => ({ id: `yt-${c.id}`, src: ytEmbed(c.id), kind: "iframe", title: c.title, author: c.author, topic: c.topic, ytId: c.id }));
+    // Interleave: every 3 algorithm clips, one community clip
+    const community = [...fromEvents, ...fromUploads, ...STOCK];
+    const out: Clip[] = [];
+    let ci = 0;
+    fromYt.forEach((c, i) => { out.push(c); if (i % 3 === 2 && ci < community.length) out.push(community[ci++]); });
+    return [...out, ...community.slice(ci)];
+  }, [events, uploads, yt]);
 
   return (
     <main className="relative h-[100dvh] snap-y snap-mandatory overflow-y-scroll bg-foreground hide-scrollbar">
