@@ -127,7 +127,6 @@ const SettingsPage = () => {
       items: [
         { icon: HelpCircle, label: "Help & Support", desc: "Get help with Nèt", action: () => navigate("/help") },
         { icon: Info, label: "About Nèt", desc: "Learn about our mission", action: () => navigate("/about") },
-        { icon: Sparkles, label: "Fester AI", desc: "AI-powered event assistant", action: () => navigate("/fester-ai") },
         { icon: Crown, label: "Exclusive Events Lounge", desc: "VIP events access", action: () => navigate("/vip") },
       ],
     },

@@ -189,9 +189,6 @@ const HomePage = () => {
             <button onClick={() => navigate("/inbox")} aria-label="Inbox" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">
               <MessageCircle className="h-5 w-5 text-foreground" />
             </button>
-            <button onClick={() => navigate("/fester-ai")} aria-label="AI assistant" className="rounded-full bg-accent p-1.5 text-primary transition-colors active:scale-95">
-              <Sparkles className="h-5 w-5 text-primary" />
-            </button>
             <button aria-label="Notifications" className="relative rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95" onClick={() => navigate("/notifications")}>
               <Bell className="h-5 w-5 text-foreground" />
               <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />

@@ -27,7 +27,7 @@ const fitToPostFrame = (file: File): Promise<{ file: File; preview: string }> =>
     const img = new Image();
     img.onload = () => {
       const width = 1080;
-      const height = 1350;
+      const height = 1080; // square, image fitted inside without cropping
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;

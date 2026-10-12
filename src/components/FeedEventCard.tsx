@@ -150,25 +150,9 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         </div>
       </div>
 
-      {/* Media */}
-      {embed ? (
-        <div className="relative mx-auto h-[60vh] max-h-[440px] w-full overflow-hidden bg-foreground">
-          {embed.kind === "video"
-            ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-contain" />
-            : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
-        </div>
-      ) : event.image ? (
-        <div className="relative mt-2 h-[min(62vh,480px)] w-full overflow-hidden bg-muted">
-          <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
-          <img src={event.image} alt={event.title} loading="lazy" className="relative h-full w-full object-contain" />
-          {event.sound && <PostSound sound={event.sound} />}
-        </div>
-      ) : null}
-      {(embed || !event.image) && event.sound && <div className="relative h-12"><PostSound sound={event.sound} /></div>}
-
-      {/* Caption above-the-fold, Facebook style counts + actions */}
+      {/* Caption on top */}
       {shownDesc && (
-        <p className="whitespace-pre-line break-words px-3 pt-3 text-[16px] leading-[1.55] text-card-foreground">
+        <p className="whitespace-pre-line break-words px-3 pb-2.5 text-[16px] leading-[1.55] text-card-foreground">
           {shownDesc}
           {isLong && (
             <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-muted-foreground">
@@ -177,6 +161,23 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
           )}
         </p>
       )}
+
+      {/* Media — square frame, full content shown (no crop) */}
+      {embed ? (
+        <div className="relative aspect-square w-full overflow-hidden bg-foreground">
+          {embed.kind === "video"
+            ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-contain" />
+            : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
+        </div>
+      ) : event.image ? (
+        <div className="relative aspect-square w-full overflow-hidden bg-muted">
+          <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
+          <img src={event.image} alt={event.title} loading="lazy" className="relative h-full w-full object-contain" />
+          {event.sound && <PostSound sound={event.sound} />}
+        </div>
+      ) : null}
+      {(embed || !event.image) && event.sound && <div className="relative h-12"><PostSound sound={event.sound} /></div>}
+
 
       <div className="flex items-center justify-between px-3 pt-2.5 text-[13px] text-muted-foreground">
         <span className="flex items-center gap-1.5">
