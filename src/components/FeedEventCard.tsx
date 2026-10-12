@@ -133,7 +133,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
   const isUserPost = !event.title || event.category === "Community";
   return (
-    <article className="border-b border-border bg-card pb-3">
+    <article className="mb-2 bg-card pb-3">
       {/* Header */}
       <div className="flex items-center gap-3 px-3 py-2.5">
         <div className="rounded-full bg-gradient-to-tr from-primary to-accent p-[2px]">
@@ -142,9 +142,11 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{organizerInitial}</AvatarFallback>
           </Avatar>
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-1">
-          <p className="truncate text-sm font-semibold text-card-foreground">{event.organizer || "user"}</p>
-          <VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} />
+        <div className="flex min-w-0 flex-1 items-center">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 truncate text-[15px] font-bold text-card-foreground">{event.organizer || "user"}<VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} /></p>
+            <p className="text-[12px] text-muted-foreground">Public · 🌐</p>
+          </div>
         </div>
       </div>
 
@@ -156,7 +158,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
         </div>
       ) : event.image ? (
-        <div className="relative h-[min(56vh,420px)] w-full overflow-hidden bg-muted">
+        <div className="relative mt-2 h-[min(62vh,480px)] w-full overflow-hidden bg-muted">
           <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
           <img src={event.image} alt={event.title} loading="lazy" className="relative h-full w-full object-contain" />
           {event.sound && <PostSound sound={event.sound} />}
@@ -164,40 +166,47 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
       ) : null}
       {(embed || !event.image) && event.sound && <div className="relative h-12"><PostSound sound={event.sound} /></div>}
 
-      {/* Instagram action row */}
-      <div className="flex items-center gap-4 px-3 pt-2.5">
-        <button onClick={handleLike} aria-label="Like" className="active:scale-90">
-          <Heart className={`h-6 w-6 ${isLiked ? "fill-destructive text-destructive" : "text-card-foreground"}`} />
-        </button>
-        <button onClick={() => setShowComments(true)} aria-label="Comment" className="active:scale-90">
-          <MessageCircle className="h-6 w-6 text-card-foreground" />
-        </button>
-        <button onClick={() => { handleRepost(); handleTag(); }} aria-label="Share" className="active:scale-90">
-          <Send className={`h-6 w-6 ${isReposted ? "text-primary" : "text-card-foreground"}`} />
-        </button>
-        <button onClick={handleSave} aria-label="Save" className="ml-auto active:scale-90">
-          <Bookmark className={`h-6 w-6 ${isSaved ? "fill-card-foreground text-card-foreground" : "text-card-foreground"}`} />
-        </button>
+      {/* Caption above-the-fold, Facebook style counts + actions */}
+      {shownDesc && (
+        <p className="whitespace-pre-line break-words px-3 pt-3 text-[16px] leading-[1.55] text-card-foreground">
+          {shownDesc}
+          {isLong && (
+            <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-muted-foreground">
+              {expanded ? "See less" : "See more"}
+            </button>
+          )}
+        </p>
+      )}
+
+      <div className="flex items-center justify-between px-3 pt-2.5 text-[13px] text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          {likeCount > 0 && (
+            <>
+              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-primary"><ThumbsUp className="h-2.5 w-2.5 fill-primary-foreground text-primary-foreground" /></span>
+              {likeCount.toLocaleString()}
+            </>
+          )}
+        </span>
+        <button onClick={() => setShowComments(true)}>{comments.length > 0 ? `${comments.length} comments` : ""}</button>
       </div>
 
-      <div className="space-y-1 px-3 pt-2">
-        {likeCount > 0 && <p className="text-sm font-semibold text-card-foreground">{likeCount.toLocaleString()} likes</p>}
-        {!isUserPost && <p className="text-sm font-bold text-card-foreground">{event.title}</p>}
-        {shownDesc && (
-          <p className="whitespace-pre-line break-words text-[15px] leading-relaxed text-card-foreground">
-            <span className="mr-1 font-semibold">{event.organizer || "user"}</span>
-            {shownDesc}
-            {isLong && (
-              <button onClick={() => setExpanded((v) => !v)} className="ml-1 text-muted-foreground">
-                {expanded ? "less" : "more"}
-              </button>
-            )}
-          </p>
-        )}
-        <button onClick={() => setShowComments(true)} className="text-sm text-muted-foreground">
-          {comments.length > 0 ? `View all ${comments.length} comments` : "Add a comment..."}
-        </button>
+      <div className="mx-3 mt-2 grid grid-cols-4 border-t border-border pt-1">
+        {[
+          { label: "Like", Icon: ThumbsUp, on: isLiked, act: handleLike },
+          { label: "Comment", Icon: MessageCircle, on: false, act: () => setShowComments(true) },
+          { label: "Share", Icon: Share2, on: isReposted, act: () => { handleRepost(); handleTag(); } },
+          { label: "Save", Icon: Bookmark, on: isSaved, act: handleSave },
+        ].map(({ label, Icon, on, act }) => (
+          <button key={label} onClick={act} aria-label={label}
+            className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-[13px] font-semibold active:bg-muted ${on ? "text-primary" : "text-muted-foreground"}`}>
+            <Icon className={`h-[18px] w-[18px] ${on ? "fill-primary" : ""}`} />{label}
+          </button>
+        ))}
       </div>
+
+      <button onClick={() => setShowComments(true)} className="mx-3 mt-1 flex w-[calc(100%-1.5rem)] items-center gap-2 rounded-full bg-muted px-3 py-2 text-left text-[13px] text-muted-foreground">
+        Write a comment...
+      </button>
 
       {isRealEvent && <CommentsSheet targetId={event.id} open={showComments} onClose={() => setShowComments(false)} />}
     </article>

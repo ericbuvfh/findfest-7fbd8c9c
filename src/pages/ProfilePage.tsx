@@ -92,6 +92,19 @@ const ProfilePage = () => {
         <button onClick={shareProfile} className="flex items-center justify-center gap-1 rounded-lg bg-muted py-1.5 text-sm font-semibold text-foreground"><Share2 className="h-4 w-4" />Share profile</button>
       </div>
 
+      <div className="mt-4 flex gap-4 overflow-x-auto px-4 hide-scrollbar">
+        {["New", ...myEvents.slice(0, 6).map((e: { title?: string }) => (e.title || "Moment").slice(0, 10))].map((t, i) => (
+          <button key={i} onClick={() => i === 0 && navigate("/post")} className="flex w-16 flex-shrink-0 flex-col items-center gap-1">
+            <span className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full border border-border bg-muted p-0.5">
+              {i === 0 ? <PlusSquare className="h-6 w-6 text-foreground" /> : (myEvents[i - 1] as { image_url?: string })?.image_url
+                ? <img src={(myEvents[i - 1] as { image_url?: string }).image_url} alt="" className="h-full w-full rounded-full object-cover" />
+                : <span className="h-full w-full rounded-full bg-secondary" />}
+            </span>
+            <span className="w-full truncate text-center text-[11px] text-foreground">{t}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="mt-4 grid grid-cols-2 border-t border-border">
         {([["posts", Grid3x3], ["saved", Bookmark]] as const).map(([k, Icon]) => (
           <button key={k} onClick={() => setTab(k)} aria-label={k}
