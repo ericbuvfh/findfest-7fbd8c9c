@@ -145,7 +145,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         <div className="flex min-w-0 flex-1 items-center">
           <div className="min-w-0">
             <p className="flex items-center gap-1 truncate text-[15px] font-bold text-card-foreground">{event.organizer || "user"}<VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} /></p>
-            <p className="text-[12px] text-muted-foreground">Public · 🌐</p>
+            <p className="text-[12px] text-muted-foreground">Public</p>
           </div>
         </div>
       </div>
