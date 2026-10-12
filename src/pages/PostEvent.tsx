@@ -41,9 +41,8 @@ const fitToPostFrame = (file: File): Promise<{ file: File; preview: string }> =>
       context.filter = "blur(24px)";
       context.drawImage(img, (width - img.width * cover) / 2, (height - img.height * cover) / 2, img.width * cover, img.height * cover);
       context.filter = "none";
-      const contain = Math.min(width / img.width, height / img.height);
-      const fittedWidth = img.width * contain;
-      const fittedHeight = img.height * contain;
+      const fittedWidth = img.width * cover;
+      const fittedHeight = img.height * cover;
       context.drawImage(img, (width - fittedWidth) / 2, (height - fittedHeight) / 2, fittedWidth, fittedHeight);
       URL.revokeObjectURL(url);
       canvas.toBlob((blob) => {
