@@ -13,7 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { events as mockEvents, type Event } from "@/data/events";
-import logoAsset from "@/assets/findfest-compass.png.asset.json";
+import NetLogo from "@/components/NetLogo";
 
 const EVENTS_PER_PAGE = 8;
 
@@ -183,10 +183,7 @@ const HomePage = () => {
             <Menu className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2">
-            <img src={logoAsset.url} alt="FindFest" className="h-7 w-7 rounded-md" />
-            <span className="font-display text-2xl text-foreground">
-              Find<span className="text-primary">Fest</span>
-            </span>
+            <NetLogo />
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => navigate("/inbox")} aria-label="Inbox" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">

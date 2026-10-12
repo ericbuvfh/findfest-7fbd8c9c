@@ -4,35 +4,28 @@
 
 @layer base {
   :root {
-    --background: 210 25% 97%;
-    --foreground: 215 20% 15%;
-
-    --card: 0 0% 100%;
-    --card-foreground: 215 20% 15%;
-
-    --popover: 0 0% 100%;
-    --popover-foreground: 215 20% 15%;
-
-    --primary: 197 73% 54%;
+    --background: 0 0% 4%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 9%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 221 90% 60%;
     --primary-foreground: 0 0% 100%;
-
-    --secondary: 206 32% 93%;
-    --secondary-foreground: 215 20% 20%;
-
-    --muted: 210 22% 95%;
-    --muted-foreground: 215 10% 52%;
-
-    --accent: 197 80% 95%;
-    --accent-foreground: 197 73% 39%;
-
-    --destructive: 0 84% 60%;
+    --secondary: 0 0% 13%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 62%;
+    --accent: 221 40% 16%;
+    --accent-foreground: 221 90% 72%;
+    --destructive: 350 85% 58%;
     --destructive-foreground: 0 0% 100%;
-
-    --border: 210 18% 89%;
-    --input: 210 18% 89%;
-    --ring: 197 73% 54%;
-
+    --border: 0 0% 16%;
+    --input: 0 0% 16%;
+    --ring: 221 90% 60%;
     --radius: 0.65rem;
+    --brand-cyan: 180 90% 55%;
+    --brand-pink: 345 95% 58%;
 
     --teal: 185 60% 30%;
     --teal-light: 185 50% 45%;
@@ -40,13 +33,13 @@
     --orange-light: 30 100% 65%;
     --orange-dark: 18 90% 45%;
     --peach: 20 100% 90%;
-    --gradient-warm: linear-gradient(135deg, hsl(197 73% 54%), hsl(184 67% 48%));
+    --gradient-warm: linear-gradient(135deg, hsl(221 90% 60%), hsl(255 85% 62%));
     --gradient-teal: linear-gradient(135deg, hsl(185 70% 20%), hsl(185 50% 45%));
     --gradient-sunset: linear-gradient(180deg, hsl(0 53% 36%), hsl(340 60% 40%));
     --gradient-peach: linear-gradient(135deg, hsl(20 100% 90%), hsl(30 100% 80%));
 
-    --font-display: 'Instrument Serif', Georgia, serif;
-    --font-body: 'Work Sans', Arial, sans-serif;
+    --font-display: 'Manrope', Arial, sans-serif;
+    --font-body: 'Manrope', Arial, sans-serif;
   }
 
   .dark {
@@ -77,7 +70,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground text-[12px] leading-snug;
+    @apply bg-background text-foreground text-[13px] leading-normal;
     font-family: var(--font-body);
     letter-spacing: 0;
   }

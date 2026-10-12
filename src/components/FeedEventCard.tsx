@@ -109,7 +109,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const handleTag = async () => {
     const url = `${window.location.origin}/?event=${event.id}`;
     if (navigator.share) {
-      try { await navigator.share({ title: event.title, text: `Tagging you in ${event.title} on FindFest!`, url }); return; } catch {}
+      try { await navigator.share({ title: event.title, text: `Tagging you in ${event.title} on Nèt!`, url }); return; } catch {}
     }
     try {
       await navigator.clipboard.writeText(url);

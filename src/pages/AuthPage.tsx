@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { motion } from "framer-motion";
-import logoAsset from "@/assets/findfest-compass.png.asset.json";
+import { NetMark } from "@/components/NetLogo";
 import SignInForm from "@/components/auth/SignInForm";
 import SignUpForm from "@/components/auth/SignUpForm";
 import ForgotPasswordForm from "@/components/auth/ForgotPasswordForm";
@@ -34,8 +34,8 @@ const AuthPage = () => {
           animate={{ opacity: 1, y: 0 }}
           className="mb-8 flex flex-col items-center"
         >
-          <img src={logoAsset.url} alt="FindFest" className="mb-3 h-16 w-16 rounded-2xl" />
-          <h1 className="font-display text-2xl font-extrabold text-foreground tracking-tight">FindFest</h1>
+          <NetMark className="mb-3 h-16 w-16" />
+          <h1 className="font-display text-2xl font-extrabold text-foreground tracking-tight">Nèt</h1>
           <p className="text-xs text-muted-foreground mt-1">Discover Events. Connect. Celebrate.</p>
         </motion.div>
 
@@ -134,7 +134,7 @@ const AuthPage = () => {
 
         {/* Footer */}
         <p className="mt-8 text-[10px] text-muted-foreground text-center">
-          By continuing, you agree to FindFest's{" "}
+          By continuing, you agree to Nèt's{" "}
           <button onClick={() => window.open("/about", "_blank")} className="underline">Terms of Service</button>
           {" & "}
           <button onClick={() => window.open("/about", "_blank")} className="underline">Privacy Policy</button>
