@@ -20,7 +20,6 @@ import InboxPage from "@/pages/InboxPage";
 
 import HelpSupportPage from "@/pages/HelpSupportPage";
 import AboutPage from "@/pages/AboutPage";
-import FesterAIPage from "@/pages/FesterAIPage";
 import VIPLoungePage from "@/pages/VIPLoungePage";
 import TicketPage from "@/pages/TicketPage";
 import AdminScrapedEvents from "@/pages/AdminScrapedEvents";
@@ -55,7 +54,6 @@ const App = () => (
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/help" element={<HelpSupportPage />} />
               <Route path="/about" element={<AboutPage />} />
-              <Route path="/fester-ai" element={<FesterAIPage />} />
               <Route path="/vip" element={<VIPLoungePage />} />
               <Route path="/admin/scraped" element={<AdminScrapedEvents />} />
               <Route path="*" element={<NotFound />} />

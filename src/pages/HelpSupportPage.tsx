@@ -17,7 +17,6 @@ const faqs = [
   { q: "Can I delete my event?", a: "Yes! Go to your profile, tap on your event, and use the delete option. Note: this action cannot be undone." },
   { q: "How do I contact an organizer?", a: "On any event page, use the WhatsApp or Email cards to reach the organizer directly." },
   { q: "How do I post a video clip?", a: "Tap the + button, choose 'Video Clip', then either paste a YouTube link or upload a file (max 2MB, 30 seconds)." },
-  { q: "What is Fester AI?", a: "Fester AI is your personal event assistant. It can help you discover events, get recommendations, and plan your outings based on your preferences." },
   { q: "How do I save events?", a: "Tap the bookmark icon on any event card or in the event details page. Saved events appear in your profile under 'Favorites'." },
   { q: "Can I comment anonymously?", a: "Yes! When adding a comment on an event, toggle the 'Post anonymously' option before sending." },
   { q: "How does the map work?", a: "The Map tab shows events plotted on OpenStreetMap. Tap any marker to view event details." },
@@ -29,7 +28,6 @@ const features = [
   { title: "Event Discovery", desc: "Browse events by category, location, and trending status. Use filters to find exactly what you're looking for." },
   { title: "Live & Clips", desc: "Watch and share short event clips. Upload your own videos (max 30s, 2MB) or share YouTube links." },
   { title: "Interactive Map", desc: "See events on an interactive map powered by OpenStreetMap. Find events near you." },
-  { title: "Fester AI", desc: "AI-powered event assistant that knows all about events in Kenya. Ask for recommendations and tips." },
   { title: "Social Features", desc: "Like, comment (even anonymously), share, and save events. Build your event community." },
   { title: "Organizer Tools", desc: "Post events, track RSVPs, and manage your event portfolio from your profile." },
 ];
