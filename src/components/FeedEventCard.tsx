@@ -171,8 +171,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         </div>
       ) : event.image ? (
         <div className="relative aspect-square w-full overflow-hidden bg-muted">
-          <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
-          <img src={event.image} alt={event.title} loading="lazy" className="relative h-full w-full object-contain" />
+          <img src={event.image} alt={event.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" />
           {event.sound && <PostSound sound={event.sound} />}
         </div>
       ) : null}
