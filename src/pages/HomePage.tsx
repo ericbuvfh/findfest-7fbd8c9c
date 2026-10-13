@@ -14,6 +14,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { events as mockEvents, type Event } from "@/data/events";
 import NetLogo from "@/components/NetLogo";
+import ConnectivityPill from "@/components/ConnectivityPill";
+import { useQuery } from "@tanstack/react-query";
+import { localDb, type QueuedPost } from "@/lib/localDb";
 
 const EVENTS_PER_PAGE = 8;
 
@@ -114,13 +117,37 @@ const HomePage = () => {
 
   const isLoading = dbLoading && extLoading && sportsLoading;
 
+  const { data: outbox } = useQuery({
+    queryKey: ["outbox"],
+    networkMode: "always",
+    queryFn: () => localDb.getAll<QueuedPost>("sync_queue"),
+  });
+  const [blobUrls, setBlobUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const urls: Record<string, string> = {};
+    (outbox || []).forEach((q) => { if (q.photo) urls[q.id] = URL.createObjectURL(q.photo); });
+    setBlobUrls(urls);
+    return () => Object.values(urls).forEach(URL.revokeObjectURL);
+  }, [outbox]);
+
   const allEvents = useMemo(() => {
+    const pending = (outbox || [])
+      .slice()
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((q) => dbToCard({
+        id: `local-${q.id}`, user_id: q.user_id, title: "", description: q.description,
+        image_url: blobUrls[q.id] || q.image_url || null, video_url: q.video_url ?? null,
+        slideshow_data: (q.slideshow_data as DbEvent["slideshow_data"]) ?? null,
+        date: "", time: "", location: "", category: "Community", price: "Free",
+        is_live: false, is_approved: true, created_at: q.created_at, updated_at: q.created_at,
+        organizer_name: `${q.author_name || "You"} · waiting to sync`, organizer_avatar: q.author_avatar ?? undefined,
+      }));
     const db = (dbEvents || []).map(dbToCard);
     const ext = (externalEvents || []).map(externalToCard);
     const sports = (sportsEvents || []).map(externalToCard);
     const scraped = (scrapedEvents || []).map(scrapedToCard);
-    return [...db, ...scraped, ...ext, ...sports];
-  }, [dbEvents, externalEvents, sportsEvents, scrapedEvents]);
+    return [...pending, ...db, ...scraped, ...ext, ...sports];
+  }, [outbox, blobUrls, dbEvents, externalEvents, sportsEvents, scrapedEvents]);
 
   // Apply category filter locally
   const filteredEvents = useMemo(() => {
@@ -184,6 +211,7 @@ const HomePage = () => {
           </button>
           <div className="flex items-center gap-2">
             <NetLogo />
+            <ConnectivityPill />
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => navigate("/inbox")} aria-label="Inbox" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">

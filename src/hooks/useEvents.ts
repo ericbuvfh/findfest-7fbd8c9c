@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect } from "react";
+import { localDb } from "@/lib/localDb";
+import { connectivity, useConnectivity } from "@/lib/connectivity";
 
 export interface DbEvent {
   id: string;
@@ -48,15 +50,28 @@ export const useEvents = () => {
     return () => { supabase.removeChannel(channel); };
   }, [qc]);
 
+  const { status } = useConnectivity();
   return useQuery({
-    queryKey: ["events"],
+    queryKey: ["events", status === "online"],
+    networkMode: "always",
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("events_with_counts")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as DbEvent[];
+      const readCache = async () =>
+        (await localDb.getAll<DbEvent>("posts")).sort((a, b) => b.created_at.localeCompare(a.created_at));
+      if (!connectivity.isCloud()) return readCache();
+      try {
+        const { data, error } = await supabase
+          .from("events_with_counts")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(200);
+        if (error) throw error;
+        const rows = (data ?? []) as DbEvent[];
+        void localDb.clear("posts").then(() => localDb.putMany("posts", rows));
+        return rows;
+      } catch (e) {
+        console.warn("[events] cloud failed, using local cache", e);
+        return readCache();
+      }
     },
   });
 };

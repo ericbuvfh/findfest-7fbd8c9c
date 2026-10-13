@@ -2,6 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { startSyncEngine } from "@/lib/syncEngine";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import BottomNav from "@/components/BottomNav";
@@ -26,6 +27,10 @@ import AdminScrapedEvents from "@/pages/AdminScrapedEvents";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
+startSyncEngine(() => {
+  queryClient.invalidateQueries({ queryKey: ["events"] });
+  queryClient.invalidateQueries({ queryKey: ["outbox"] });
+});
 
 const App = () => (
   <QueryClientProvider client={queryClient}>

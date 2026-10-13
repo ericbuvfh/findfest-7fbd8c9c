@@ -196,6 +196,33 @@ const PostEvent = () => {
   const publish = async () => {
     if (!user || !valid || submitting) return;
     setSubmitting(true);
+    if (!connectivity.isCloud()) {
+      // Offline-first: save locally, sync automatically when back online.
+      try {
+        const photo = form.photo ? await compressImage(form.photo, { maxDim: 1350, quality: 0.82 }) : null;
+        await queuePost({
+          user_id: user.id,
+          description: form.description,
+          photo,
+          photo_type: photo?.type,
+          image_url: videoThumb(form.videoUrl),
+          video_url: toEmbed(form.videoUrl) ? form.videoUrl.trim() : null,
+          slideshow_data: sound ? { sound: { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview } } : null,
+          author_name: (profile as { full_name?: string } | null)?.full_name || "You",
+          author_avatar: (profile as { avatar_url?: string } | null)?.avatar_url || null,
+        });
+        localStorage.setItem(TERMS_KEY, "1");
+        await queryClient.invalidateQueries({ queryKey: ["outbox"] });
+        toast({ title: "Saved on your phone", description: "It will post automatically when you're back online." });
+        navigate("/");
+      } catch (error) {
+        console.error(error);
+        toast({ title: "Could not save", variant: "destructive" });
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     try {
       let imageUrl: string | null = videoThumb(form.videoUrl);
       if (form.photo) {

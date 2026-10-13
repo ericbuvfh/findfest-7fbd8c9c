@@ -5,7 +5,7 @@ import { Cloud, Radio, WifiOff, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const META = {
-  online: { label: "Online", Icon: Cloud, dot: "bg-brand-cyan" },
+  online: { label: "Online", Icon: Cloud, dot: "bg-[hsl(var(--brand-cyan))]" },
   mesh: { label: "Nearby", Icon: Radio, dot: "bg-primary" },
   offline: { label: "Offline", Icon: WifiOff, dot: "bg-muted-foreground" },
 } as const;
