@@ -16,6 +16,8 @@ import type { DeezerTrack } from "@/lib/deezer";
 import { toEmbed, videoThumb } from "@/lib/deezer";
 import { Music2, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { connectivity } from "@/lib/connectivity";
+import { queuePost } from "@/lib/syncEngine";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
@@ -71,7 +73,7 @@ const fileToDataUrl = (file: File): Promise<string> =>
 
 const PostEvent = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
