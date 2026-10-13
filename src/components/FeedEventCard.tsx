@@ -164,14 +164,15 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
       {/* Media — square frame, full content shown (no crop) */}
       {embed ? (
-        <div className="relative aspect-square w-full overflow-hidden bg-foreground">
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-foreground">
           {embed.kind === "video"
             ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-contain" />
             : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
         </div>
       ) : event.image ? (
-        <div className="relative aspect-square w-full overflow-hidden bg-muted">
-          <img src={event.image} alt={event.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover object-center" />
+        <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+          <img src={event.image} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl opacity-60" />
+          <img src={event.image} alt={event.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
           {event.sound && <PostSound sound={event.sound} />}
         </div>
       ) : null}
