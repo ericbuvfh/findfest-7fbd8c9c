@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "robots.txt"],
+      includeAssets: ["favicon.png", "robots.txt"],
       workbox: {
         navigateFallbackDenylist: [/^\/~oauth/],
         globPatterns: ["**/*.{js,css,html,ico,png,jpg,svg,woff2}"],
@@ -26,7 +26,7 @@ export default defineConfig(({ mode }) => ({
         name: "FindFest - Discover Events Around You",
         short_name: "FindFest",
         description: "Discover amazing events around you. House parties, seminars, concerts and more.",
-        theme_color: "#e8720c",
+        theme_color: "#1877F2",
         background_color: "#f7f5f2",
         display: "standalone",
         orientation: "portrait",

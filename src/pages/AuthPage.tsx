@@ -35,7 +35,7 @@ const AuthPage = () => {
           className="mb-8 flex flex-col items-center"
         >
           <NetMark className="mb-3 h-16 w-16" />
-          <h1 className="font-display text-2xl font-extrabold text-foreground tracking-tight">Nèt</h1>
+          <h1 className="font-display text-2xl font-extrabold text-foreground tracking-tight">FindFest</h1>
           <p className="text-xs text-muted-foreground mt-1">Discover Events. Connect. Celebrate.</p>
         </motion.div>
 
@@ -134,7 +134,7 @@ const AuthPage = () => {
 
         {/* Footer */}
         <p className="mt-8 text-[10px] text-muted-foreground text-center">
-          By continuing, you agree to Nèt's{" "}
+          By continuing, you agree to FindFest's{" "}
           <button onClick={() => window.open("/about", "_blank")} className="underline">Terms of Service</button>
           {" & "}
           <button onClick={() => window.open("/about", "_blank")} className="underline">Privacy Policy</button>

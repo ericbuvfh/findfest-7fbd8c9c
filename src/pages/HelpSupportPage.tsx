@@ -12,7 +12,7 @@ const socials = [
 
 const faqs = [
   { q: "How do I post an event?", a: "Tap the + button on your profile or the Post button, fill in your event details, accept terms, and submit. Events are reviewed by AI before publishing." },
-  { q: "Is Nèt free?", a: "Browsing and discovering events is completely free. Posting events requires a small fee of KSh 50." },
+  { q: "Is FindFest free?", a: "Browsing and discovering events is completely free. Posting events requires a small fee of KSh 50." },
   { q: "How do I reset my password?", a: "Go to Sign In, tap 'Forgot Password', and follow the security question recovery flow." },
   { q: "Can I delete my event?", a: "Yes! Go to your profile, tap on your event, and use the delete option. Note: this action cannot be undone." },
   { q: "How do I contact an organizer?", a: "On any event page, use the WhatsApp or Email cards to reach the organizer directly." },
@@ -105,7 +105,7 @@ const HelpSupportPage = () => {
           <h2 className="mb-2 font-display text-sm font-bold text-foreground">Report a Problem</h2>
           <p className="text-xs text-muted-foreground mb-3">Having trouble? Send us an email and we'll get back to you within 24 hours.</p>
           <button
-            onClick={() => { window.location.href = `mailto:info@findfest.site?subject=${encodeURIComponent("Nèt Support Request")}&body=${encodeURIComponent("Hi Nèt Team,\n\nI need help with:\n\n[Describe your issue here]\n\nThank you!")}`; }}
+            onClick={() => { window.location.href = `mailto:info@findfest.site?subject=${encodeURIComponent("FindFest Support Request")}&body=${encodeURIComponent("Hi FindFest Team,\n\nI need help with:\n\n[Describe your issue here]\n\nThank you!")}`; }}
             className="w-full rounded-xl bg-primary py-3 text-sm font-bold text-primary-foreground"
           >
             Email Support
