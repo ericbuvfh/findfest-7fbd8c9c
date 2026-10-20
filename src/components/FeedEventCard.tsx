@@ -133,10 +133,10 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
   const isUserPost = !event.title || event.category === "Community";
   return (
-    <article className="mb-2 bg-card pb-3">
+    <article className="mb-2 w-full bg-card pb-3 shadow-sm sm:rounded-lg">
       {/* Header */}
       <div className="flex items-center gap-3 px-3 py-2.5">
-        <div className="rounded-full bg-gradient-to-tr from-primary to-accent p-[2px]">
+        <div className="rounded-full bg-gradient-to-tr from-primary to-primary p-[2px]">
           <Avatar className="h-9 w-9 border-2 border-card">
             {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
             <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{organizerInitial}</AvatarFallback>

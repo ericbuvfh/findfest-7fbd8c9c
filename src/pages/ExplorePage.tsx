@@ -317,43 +317,6 @@ const ExplorePage = () => {
           </section>
         )}
 
-        {/* TikTok-style media grid */}
-        <div className="grid grid-cols-3 gap-px">
-          {visible.map((event, i) => (
-            <motion.button
-              key={`${event.id}-${i}`}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: Math.min((i % ITEMS_PER_PAGE) * 0.04, 0.3), duration: 0.25 }}
-              onClick={() => navigate(`/event/${event.id}`)}
-              className="group relative aspect-[3/4] overflow-hidden bg-muted text-left"
-            >
-              <img src={event.image} alt={event.title} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/10 to-transparent" />
-                            <div className="absolute inset-x-0 bottom-0 p-2.5 text-primary-foreground">
-                <p className="line-clamp-2 text-[11px] font-bold uppercase leading-tight">{event.title}</p>
-                <p className="mt-1 flex items-center gap-1 truncate text-[10px] opacity-90">▶ {(event.rsvpCount * 37 + 210).toLocaleString()} · @{event.organizer}</p>
-              </div>
-            </motion.button>
-          ))}
-        </div>
-
-        {/* Infinite scroll loader */}
-        {hasMore && (
-          <div ref={loaderRef} className="flex justify-center py-8">
-            <div className="flex gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <motion.div
-                  key={i}
-                  animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1, 0.8] }}
-                  transition={{ repeat: Infinity, duration: 1.2, delay: i * 0.15 }}
-                  className="h-2 w-2 rounded-full bg-primary"
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
         {filteredEvents.length === 0 && (
           <p className="mt-8 text-center text-sm text-muted-foreground">
             No events found. Try a different search or category.
