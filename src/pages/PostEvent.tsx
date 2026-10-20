@@ -78,9 +78,7 @@ const PostEvent = () => {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
   const today = new Date().toISOString().split("T")[0];
-  const [termsAccepted, setTermsAccepted] = useState(
-    typeof window !== "undefined" && localStorage.getItem(TERMS_KEY) === "1",
-  );
+  const [termsAccepted, setTermsAccepted] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [editingCaption, setEditingCaption] = useState(false);
@@ -248,10 +246,10 @@ const PostEvent = () => {
         title: autoTitle.toUpperCase(),
         description: form.description,
         image_url: imageUrl,
-        date: null,
+        date: today,
         end_date: null,
-        time: null,
-        location: "",
+        time: "12:00",
+        location: "Nèt",
         category: "Community",
         price: "Free",
         ticket_link: null,
