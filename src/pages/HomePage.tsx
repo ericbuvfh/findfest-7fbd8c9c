@@ -202,15 +202,15 @@ const HomePage = () => {
 
 
   return (
-    <div className="min-h-screen bg-card pb-28">
+    <div className="min-h-screen bg-background pb-28 lg:pb-8 lg:pt-4">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-border bg-card/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-border bg-card lg:hidden">
         <div className="flex items-center justify-between px-4 py-2.5">
           <button onClick={() => navigate("/settings")} aria-label="Menu" className="rounded-full p-2 text-primary transition-colors hover:bg-accent active:scale-95">
             <Menu className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2">
-            <NetLogo />
+            <NetLogo size="text-[26px]" mark="h-7 w-7" />
             <ConnectivityPill />
           </div>
           <div className="flex items-center gap-2">

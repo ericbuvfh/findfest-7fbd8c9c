@@ -1,4 +1,4 @@
-// Nèt local data engine — IndexedDB, zero dependencies.
+// FindFest local data engine — IndexedDB, zero dependencies.
 const DB_NAME = "net-local";
 const DB_VERSION = 1;
 export const STORES = ["posts", "sync_queue", "peers", "cached_media", "messages"] as const;
