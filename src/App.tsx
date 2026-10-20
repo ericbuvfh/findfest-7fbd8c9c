@@ -6,6 +6,7 @@ import { startSyncEngine } from "@/lib/syncEngine";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import BottomNav from "@/components/BottomNav";
+import DesktopShell from "@/components/DesktopShell";
 import HomePage from "@/pages/HomePage";
 import ExplorePage from "@/pages/ExplorePage";
 import PostEvent from "@/pages/PostEvent";
@@ -39,7 +40,8 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
-          <div className="mx-auto min-h-screen w-full max-w-md bg-card shadow-sm lg:max-w-[720px]">
+          <DesktopShell>
+          <div className="mx-auto min-h-screen w-full max-w-md bg-card shadow-sm lg:max-w-[680px] lg:bg-transparent lg:shadow-none">
             <div className="mx-auto w-full">
             <Routes>
               <Route path="/auth" element={<AuthPage />} />
@@ -66,6 +68,7 @@ const App = () => (
             </div>
             <BottomNav />
           </div>
+          </DesktopShell>
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>

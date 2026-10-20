@@ -35,7 +35,7 @@ const AuthPage = () => {
           className="mb-8 flex flex-col items-center"
         >
           <NetMark className="mb-3 h-16 w-16" />
-          <h1 className="font-display text-2xl font-extrabold text-foreground tracking-tight">FindFest</h1>
+          <h1 className="font-display text-4xl font-extrabold text-primary tracking-tight">findfest</h1>
           <p className="text-xs text-muted-foreground mt-1">Discover Events. Connect. Celebrate.</p>
         </motion.div>
 
