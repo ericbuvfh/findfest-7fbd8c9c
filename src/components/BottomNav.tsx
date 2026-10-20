@@ -1,12 +1,21 @@
-import { Home, Compass, Plus, MessageSquare, User } from "lucide-react";
+import { House, Plus, MessageCircle, CircleUserRound } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
+const FourCircles = ({ className, strokeWidth = 2 }: { className?: string; strokeWidth?: number }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} className={className} aria-hidden>
+    <circle cx="7" cy="7" r="3.6" />
+    <circle cx="17" cy="7" r="3.6" />
+    <circle cx="7" cy="17" r="3.6" />
+    <circle cx="17" cy="17" r="3.6" />
+  </svg>
+);
+
 const items = [
-  { icon: Home, label: "Home", path: "/" },
-  { icon: Compass, label: "Explore", path: "/explore", dot: true },
+  { icon: House, label: "Home", path: "/" },
+  { icon: FourCircles, label: "Explore", path: "/explore" },
   { icon: Plus, label: "Create", path: "/post", center: true },
-  { icon: MessageSquare, label: "Inbox", path: "/inbox" },
-  { icon: User, label: "Profile", path: "/profile" },
+  { icon: MessageCircle, label: "Inbox", path: "/inbox", dot: true },
+  { icon: CircleUserRound, label: "Profile", path: "/profile" },
 ];
 
 const BottomNav = () => {
@@ -15,19 +24,16 @@ const BottomNav = () => {
   if (location.pathname.startsWith("/auth")) return null;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background safe-area-bottom">
+    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card safe-area-bottom">
       <div className="mx-auto flex h-14 max-w-[720px] items-center">
         {items.map((item) => {
           const active = location.pathname === item.path;
+          const Icon = item.icon;
           if (item.center) {
             return (
               <button key={item.path} onClick={() => navigate(item.path)} aria-label={item.label} className="flex flex-1 justify-center">
-                <span className="relative flex h-8 w-12 items-center justify-center">
-                  <span className="absolute inset-y-0 left-0 w-10 rounded-lg bg-[hsl(var(--brand-cyan))]" />
-                  <span className="absolute inset-y-0 right-0 w-10 rounded-lg bg-[hsl(var(--brand-pink))]" />
-                  <span className="relative flex h-8 w-10 items-center justify-center rounded-lg bg-foreground">
-                    <Plus className="h-5 w-5 text-background" strokeWidth={3} />
-                  </span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary shadow-sm">
+                  <Plus className="h-6 w-6 text-primary-foreground" strokeWidth={2.8} />
                 </span>
               </button>
             );
@@ -37,13 +43,14 @@ const BottomNav = () => {
               key={item.path}
               onClick={() => { window.scrollTo({ top: 0 }); navigate(item.path); }}
               aria-label={item.label}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-1 ${active ? "text-foreground" : "text-muted-foreground"}`}
+              className={`relative flex h-full flex-1 flex-col items-center justify-center gap-0.5 ${active ? "text-primary" : "text-muted-foreground"}`}
             >
+              {active && <span className="absolute inset-x-4 top-0 h-[3px] rounded-b bg-primary" />}
               <span className="relative">
-                <item.icon className="h-6 w-6" strokeWidth={active ? 2.6 : 1.8} fill={active && item.path === "/" ? "currentColor" : "none"} />
+                <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.8} />
                 {item.dot && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-destructive" />}
               </span>
-              <span className={`text-[11px] leading-none ${active ? "font-bold" : "font-semibold"}`}>{item.label}</span>
+              <span className="text-[11px] font-semibold leading-none">{item.label}</span>
             </button>
           );
         })}
