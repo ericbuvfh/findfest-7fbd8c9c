@@ -24,6 +24,16 @@ const CommentsSheet = ({ targetId, open, onClose }: Props) => {
   const addComment = useAddComment();
   const [draft, setDraft] = useState("");
   const [liked, setLiked] = useState<Set<string>>(new Set());
+  const ids = [...new Set(comments.map((c: any) => c.user_id).filter(Boolean))].sort();
+  const { data: people = {} } = useQuery({
+    queryKey: ["comment-authors", ids.join(",")],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { data } = await supabase.from("profiles").select("id,full_name,username,avatar_url,is_verified").in("id", ids);
+      return Object.fromEntries((data ?? []).map((p) => [p.id, p])) as Record<string, { full_name: string | null; username: string | null; avatar_url: string | null; is_verified: boolean }>;
+    },
+  });
+
 
   if (!open) return null;
 
