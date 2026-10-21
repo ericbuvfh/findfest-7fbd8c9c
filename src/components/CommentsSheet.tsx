@@ -4,6 +4,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useComments, useAddComment } from "@/hooks/useSocial";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import VerifiedBadge from "@/components/VerifiedBadge";
 
 const EMOJIS = ["💜", "😭", "😂", "🥶", "👍", "💃", "💖", "🔥"];
 
@@ -57,11 +60,13 @@ const CommentsSheet = ({ targetId, open, onClose }: Props) => {
           {comments.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">No comments yet. Start the conversation.</p>}
           {comments.map((c: any) => {
             const isLiked = liked.has(c.id);
+            const who = people[c.user_id];
+            const name = who?.full_name || who?.username || "FindFest user";
             return (
               <div key={c.id} className="flex gap-3">
-                <Avatar className="h-8 w-8"><AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">U</AvatarFallback></Avatar>
+                <Avatar className="h-8 w-8">{who?.avatar_url && <AvatarImage src={who.avatar_url} />}<AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">{name[0].toUpperCase()}</AvatarFallback></Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted-foreground"><span className="font-semibold text-card-foreground">user</span> · {timeAgo(c.created_at)}</p>
+                  <p className="text-xs text-muted-foreground"><span className="inline-flex items-center gap-0.5 font-semibold text-card-foreground">{name}<VerifiedBadge className="h-3.5 w-3.5" show={!!who?.is_verified} /></span> · {timeAgo(c.created_at)}</p>
                   <p className="break-words text-sm text-card-foreground">{c.content}</p>
                   <button className="mt-0.5 text-xs font-semibold text-muted-foreground">Reply</button>
                 </div>
