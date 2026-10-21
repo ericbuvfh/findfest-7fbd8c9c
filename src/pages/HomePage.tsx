@@ -62,6 +62,7 @@ const dbToCard = (e: DbEvent): Event & {
   ticketLink?: string | null;
   videoUrl?: string | null;
   sound?: any;
+  textBg?: string | null;
 } => ({
   id: e.id,
   title: e.title,
@@ -85,6 +86,7 @@ const dbToCard = (e: DbEvent): Event & {
   ticketLink: e.ticket_link || null,
   videoUrl: e.video_url || null,
   sound: (e.slideshow_data as any)?.sound || null,
+  textBg: (e.slideshow_data as any)?.bg || null,
 });
 
 const HomePage = () => {
