@@ -1,4 +1,6 @@
-import { Menu, Bell, Search, MessageCircle, Sparkles, Flame as FlameIcon, Star } from "lucide-react";
+import { Bell, Search, MessageCircle, Sparkles, Flame as FlameIcon, Star, Plus, House, MonitorPlay, Users, WifiOff } from "lucide-react";
+import { useConnectivity } from "@/lib/connectivity";
+import TextStories from "@/components/TextStories";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -62,6 +64,7 @@ const dbToCard = (e: DbEvent): Event & {
   ticketLink?: string | null;
   videoUrl?: string | null;
   sound?: any;
+  textBg?: string | null;
 } => ({
   id: e.id,
   title: e.title,
@@ -85,12 +88,14 @@ const dbToCard = (e: DbEvent): Event & {
   ticketLink: e.ticket_link || null,
   videoUrl: e.video_url || null,
   sound: (e.slideshow_data as any)?.sound || null,
+  textBg: (e.slideshow_data as any)?.bg || null,
 });
 
 const HomePage = () => {
   const navigate = useNavigate();
   const { profile } = useAuth();
   const { toast } = useToast();
+  const net = useConnectivity();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
 
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
@@ -203,39 +208,62 @@ const HomePage = () => {
 
   return (
     <div className="min-h-screen bg-background pb-28 lg:pb-8 lg:pt-4">
-      {/* Header */}
+      {/* Header — Facebook style */}
       <header className="sticky top-0 z-40 border-b border-border bg-card lg:hidden">
-        <div className="flex items-center justify-between px-4 py-2.5">
-          <button onClick={() => navigate("/settings")} aria-label="Menu" className="rounded-full p-2 text-primary transition-colors hover:bg-accent active:scale-95">
-            <Menu className="h-5 w-5" />
-          </button>
+        <div className="flex items-center justify-between px-3 pt-2">
           <div className="flex items-center gap-2">
             <NetLogo size="text-[26px]" mark="h-7 w-7" />
             <ConnectivityPill />
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => navigate("/inbox")} aria-label="Inbox" className="rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95">
-              <MessageCircle className="h-5 w-5 text-foreground" />
-            </button>
-            <button aria-label="Notifications" className="relative rounded-full p-1.5 transition-colors hover:bg-muted active:scale-95" onClick={() => navigate("/notifications")}>
-              <Bell className="h-5 w-5 text-foreground" />
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive ring-2 ring-background" />
-            </button>
-            <button onClick={() => navigate("/profile")} className="rounded-full transition-transform active:scale-95">
-              <Avatar className="h-8 w-8">
-                {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
-                <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">
-                  {(profile?.full_name || "U")[0].toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-            </button>
+            {[
+              { Icon: Plus, label: "Create", to: "/post" },
+              { Icon: Search, label: "Search", to: "/explore" },
+              { Icon: MessageCircle, label: "Messages", to: "/inbox", badge: true },
+            ].map(({ Icon, label, to, badge }) => (
+              <button key={label} onClick={() => navigate(to)} aria-label={label} className="relative flex h-9 w-9 items-center justify-center rounded-full bg-muted active:scale-95">
+                <Icon className="h-5 w-5 text-foreground" strokeWidth={2.2} />
+                {badge && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-card" />}
+              </button>
+            ))}
           </div>
         </div>
+        <nav className="mt-1 flex">
+          {[
+            { Icon: House, label: "Home", to: "/", active: true },
+            { Icon: MonitorPlay, label: "Video", to: "/discovery", count: "9+" },
+            { Icon: Users, label: "Explore", to: "/explore" },
+            { Icon: Bell, label: "Notifications", to: "/notifications", dot: true },
+          ].map(({ Icon, label, to, active, count, dot }) => (
+            <button key={label} onClick={() => navigate(to)} aria-label={label}
+              className={`relative flex h-11 flex-1 items-center justify-center ${active ? "text-primary" : "text-muted-foreground"}`}>
+              <span className="relative">
+                <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.9} />
+                {count && <span className="absolute -right-3 -top-1.5 rounded-full bg-destructive px-1 text-[9px] font-bold leading-[14px] text-destructive-foreground">{count}</span>}
+                {dot && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive" />}
+              </span>
+              {active && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-primary" />}
+            </button>
+          ))}
+          <button onClick={() => navigate("/profile")} aria-label="Profile" className="flex h-11 flex-1 items-center justify-center">
+            <Avatar className="h-7 w-7 ring-1 ring-border">
+              {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
+              <AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">{(profile?.full_name || "U")[0].toUpperCase()}</AvatarFallback>
+            </Avatar>
+          </button>
+        </nav>
       </header>
+
+      {net.status === "offline" && (
+        <div className="flex items-center justify-center gap-2 bg-foreground px-3 py-1.5 text-[12px] font-medium text-background">
+          <WifiOff className="h-3.5 w-3.5" /> You're offline — showing saved posts and stories
+        </div>
+      )}
 
       <div className="pt-2">
         {/* Stories — user photos that disappear after 24 hours */}
         <StoriesBar />
+        <TextStories />
 
 
         {isLoading && (
