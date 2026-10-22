@@ -11,7 +11,6 @@ interface Msg { from: string; text: string; at: number; read?: boolean }
 type Store = Record<string, Msg[]>;
 const KEY = "findfest_inbox_v1";
 const AI_ID = "fester-ai";
-const AI_ID = "fester-ai";
 const load = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 
 const ago = (t: number) => {
