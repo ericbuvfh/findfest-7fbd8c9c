@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Search, Send } from "lucide-react";
+import { ArrowLeft, Pencil, Search, Send } from "lucide-react";
+import festerLogo from "@/assets/fester-ai-logo.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 interface Msg { from: string; text: string; at: number; read?: boolean }
 type Store = Record<string, Msg[]>;
 const KEY = "findfest_inbox_v1";
+const AI_ID = "fester-ai";
 const load = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 
 const ago = (t: number) => {
@@ -107,6 +109,7 @@ const InboxPage = () => {
           <button onClick={() => setOpenId(null)} aria-label="Back"><ArrowLeft className="h-5 w-5" /></button>
           <Avatar className="h-9 w-9">{open.avatar_url && <AvatarImage src={open.avatar_url} />}<AvatarFallback>{name[0]}</AvatarFallback></Avatar>
           <p className="font-semibold">{name}</p>
+          {openId === AI_ID && <button onClick={renameAi} aria-label="Rename AI" className="ml-auto rounded-full p-2 hover:bg-muted"><Pencil className="h-4 w-4" /></button>}
         </header>
         <div className="flex-1 space-y-2 overflow-y-auto p-4">
           {msgs.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">Say hi to {name} 👋</p>}
@@ -115,6 +118,7 @@ const InboxPage = () => {
               <p className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm ${m.from === "me" ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted text-foreground"}`}>{m.text}</p>
             </div>
           ))}
+          {aiTyping && openId === AI_ID && <p className="text-xs text-muted-foreground">{name} is typing…</p>}
         </div>
         <div className="flex items-center gap-2 border-t border-border p-3 pb-20">
           <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
@@ -144,7 +148,7 @@ const InboxPage = () => {
         ))}
       </div>
       <ul>
-        {rows.map((r) => (
+        {allRows.map((r) => (
           <li key={r.id}>
             <button onClick={() => { setOpenId(r.id); setStore((s) => ({ ...s, [r.id]: (s[r.id] || []).map((m) => ({ ...m, read: true })) })); }}
               className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60">
@@ -163,7 +167,7 @@ const InboxPage = () => {
             </button>
           </li>
         ))}
-        {rows.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No conversations here.</p>}
+        {allRows.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No conversations here.</p>}
       </ul>
     </main>
   );
