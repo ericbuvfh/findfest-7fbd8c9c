@@ -199,15 +199,6 @@ const PostEvent = () => {
   const publish = async () => {
     if (!user || !valid || submitting) return;
     setSubmitting(true);
-    if (asStory) {
-      try {
-        await localDb.put("posts", { id: `story-${Date.now()}`, kind: "text_story", text: form.description.trim(), bg: textBg || "blue", author: (profile as { full_name?: string } | null)?.full_name || "You", created_at: new Date().toISOString() });
-        toast({ title: "Story shared", description: "It can be read offline for 24 hours." });
-        navigate("/");
-      } catch { toast({ title: "Could not save story", variant: "destructive" }); }
-      finally { setSubmitting(false); }
-      return;
-    }
     if (!connectivity.isCloud()) {
       // Offline-first: save locally, sync automatically when back online.
       try {
@@ -364,7 +355,7 @@ const PostEvent = () => {
                 <div className="mt-3 flex min-h-[140px] items-center justify-center rounded-md p-4 text-center text-lg font-bold" style={{ background: TEXT_BGS.find((b) => b.id === textBg)?.css, color: "#fff" }}>{form.description}</div>
               )}
               <label className="mt-3 flex items-center justify-between">
-                <span className="text-xs text-foreground"><span className="font-semibold">Share as story</span> — readable offline for 24h</span>
+                <span className="text-xs text-foreground"><span className="font-semibold">Share as story</span> — long text post, no character limit</span>
                 <Switch checked={asStory} onCheckedChange={setAsStory} />
               </label>
             </div>
