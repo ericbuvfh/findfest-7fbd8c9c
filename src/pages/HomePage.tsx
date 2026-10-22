@@ -212,7 +212,7 @@ const HomePage = () => {
       <header className="sticky top-0 z-40 border-b border-border bg-card lg:hidden">
         <div className="flex items-center justify-between px-3 pt-2">
           <div className="flex items-center gap-2">
-            <NetLogo size="text-[26px]" mark="h-7 w-7" />
+            <NetLogo size="text-lg" mark="h-5 w-5" />
             <ConnectivityPill />
           </div>
           <div className="flex items-center gap-2">

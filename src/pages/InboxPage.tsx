@@ -50,13 +50,43 @@ const InboxPage = () => {
     .filter((r) => tab !== "Archived")
     .sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0)), [people, store, q, tab, user]);
 
-  const unreadTotal = rows.reduce((n, r) => n + r.unread, 0);
-  const open = rows.find((r) => r.id === openId) || people.find((p) => p.id === openId);
+  const [aiName, setAiName] = useState(() => localStorage.getItem("findfest_ai_name") || "Fester AI");
+  const [aiTyping, setAiTyping] = useState(false);
+  useEffect(() => localStorage.setItem("findfest_ai_name", aiName), [aiName]);
+  const aiMsgs = store[AI_ID] || [];
+  const aiRow = { id: AI_ID, name: aiName, avatar_url: festerLogo as string | null, last: aiMsgs[aiMsgs.length - 1], unread: 0 };
+  const allRows = (tab === "Archived" || !aiName.toLowerCase().includes(q.toLowerCase())) ? rows : [aiRow, ...rows];
 
-  const send = () => {
+  const unreadTotal = rows.reduce((n, r) => n + r.unread, 0);
+  const open = openId === AI_ID ? aiRow : rows.find((r) => r.id === openId) || people.find((p) => p.id === openId);
+
+  const send = async () => {
     if (!openId || !draft.trim()) return;
-    setStore((s) => ({ ...s, [openId]: [...(s[openId] || []), { from: "me", text: draft.trim(), at: Date.now() }] }));
+    const text = draft.trim();
+    const mine: Msg = { from: "me", text, at: Date.now() };
+    const history = [...(store[openId] || []), mine];
+    setStore((s) => ({ ...s, [openId]: history }));
     setDraft("");
+    if (openId !== AI_ID) return;
+    setAiTyping(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fester-ai", {
+        body: { messages: [
+          { role: "system", content: `Your name is ${aiName}. Chat casually like a friend in a messaging app.` },
+          ...history.slice(-20).map((m) => ({ role: m.from === "me" ? "user" : "assistant", content: m.text })),
+        ] },
+      });
+      if (error) throw error;
+      const reply = data?.choices?.[0]?.message?.content || data?.error || "Sorry, I couldn't reply.";
+      setStore((s) => ({ ...s, [AI_ID]: [...(s[AI_ID] || []), { from: AI_ID, text: reply, at: Date.now(), read: true }] }));
+    } catch {
+      setStore((s) => ({ ...s, [AI_ID]: [...(s[AI_ID] || []), { from: AI_ID, text: "I'm offline right now — try again soon.", at: Date.now(), read: true }] }));
+    } finally { setAiTyping(false); }
+  };
+
+  const renameAi = () => {
+    const n = window.prompt("Name your AI friend", aiName)?.trim();
+    if (n) setAiName(n.slice(0, 30));
   };
 
   if (!user) {

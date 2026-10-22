@@ -330,7 +330,7 @@ const PostEvent = () => {
             <textarea
               value={form.description}
               onChange={(event) => update("description", event.target.value)}
-              maxLength={MAX_DESC}
+              maxLength={asStory ? undefined : MAX_DESC}
               rows={5}
               placeholder="What's on your mind?"
               className="w-full resize-none bg-transparent px-3 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground"
@@ -347,7 +347,7 @@ const PostEvent = () => {
                   <Video />
                 </Button>
               </div>
-              <span className="text-[10px] text-muted-foreground">{form.description.length}/{MAX_DESC}</span>
+              <span className="text-[10px] text-muted-foreground">{asStory ? form.description.length : `${form.description.length}/${MAX_DESC}`}</span>
             </div>
           </div>
 
