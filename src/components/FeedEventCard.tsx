@@ -82,8 +82,8 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
   const fullDesc = event.description || "";
-  const isLong = fullDesc.length > 250;
-  const shownDesc = expanded || !isLong ? fullDesc : fullDesc.slice(0, 250).trimEnd() + "…";
+  const isLong = fullDesc.length > 1000;
+  const shownDesc = expanded || !isLong ? fullDesc : fullDesc.slice(0, 1000).trimEnd() + "…";
 
   const requireAuth = () => {
     if (!user) { navigate("/auth"); return false; }
