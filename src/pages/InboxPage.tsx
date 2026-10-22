@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Search, Send } from "lucide-react";
+import { ArrowLeft, Pencil, Search, Send } from "lucide-react";
+import festerLogo from "@/assets/fester-ai-logo.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,6 +10,7 @@ import { useAuth } from "@/contexts/AuthContext";
 interface Msg { from: string; text: string; at: number; read?: boolean }
 type Store = Record<string, Msg[]>;
 const KEY = "findfest_inbox_v1";
+const AI_ID = "fester-ai";
 const load = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 
 const ago = (t: number) => {
@@ -50,13 +52,43 @@ const InboxPage = () => {
     .filter((r) => tab !== "Archived")
     .sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0)), [people, store, q, tab, user]);
 
-  const unreadTotal = rows.reduce((n, r) => n + r.unread, 0);
-  const open = rows.find((r) => r.id === openId) || people.find((p) => p.id === openId);
+  const [aiName, setAiName] = useState(() => localStorage.getItem("findfest_ai_name") || "Fester AI");
+  const [aiTyping, setAiTyping] = useState(false);
+  useEffect(() => localStorage.setItem("findfest_ai_name", aiName), [aiName]);
+  const aiMsgs = store[AI_ID] || [];
+  const aiRow = { id: AI_ID, name: aiName, avatar_url: festerLogo as string | null, last: aiMsgs[aiMsgs.length - 1], unread: 0 };
+  const allRows = (tab === "Archived" || !aiName.toLowerCase().includes(q.toLowerCase())) ? rows : [aiRow, ...rows];
 
-  const send = () => {
+  const unreadTotal = rows.reduce((n, r) => n + r.unread, 0);
+  const open = openId === AI_ID ? aiRow : rows.find((r) => r.id === openId) || people.find((p) => p.id === openId);
+
+  const send = async () => {
     if (!openId || !draft.trim()) return;
-    setStore((s) => ({ ...s, [openId]: [...(s[openId] || []), { from: "me", text: draft.trim(), at: Date.now() }] }));
+    const text = draft.trim();
+    const mine: Msg = { from: "me", text, at: Date.now() };
+    const history = [...(store[openId] || []), mine];
+    setStore((s) => ({ ...s, [openId]: history }));
     setDraft("");
+    if (openId !== AI_ID) return;
+    setAiTyping(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("fester-ai", {
+        body: { messages: [
+          { role: "system", content: `Your name is ${aiName}. Chat casually like a friend in a messaging app.` },
+          ...history.slice(-20).map((m) => ({ role: m.from === "me" ? "user" : "assistant", content: m.text })),
+        ] },
+      });
+      if (error) throw error;
+      const reply = data?.choices?.[0]?.message?.content || data?.error || "Sorry, I couldn't reply.";
+      setStore((s) => ({ ...s, [AI_ID]: [...(s[AI_ID] || []), { from: AI_ID, text: reply, at: Date.now(), read: true }] }));
+    } catch {
+      setStore((s) => ({ ...s, [AI_ID]: [...(s[AI_ID] || []), { from: AI_ID, text: "I'm offline right now — try again soon.", at: Date.now(), read: true }] }));
+    } finally { setAiTyping(false); }
+  };
+
+  const renameAi = () => {
+    const n = window.prompt("Name your AI friend", aiName)?.trim();
+    if (n) setAiName(n.slice(0, 30));
   };
 
   if (!user) {
@@ -77,6 +109,7 @@ const InboxPage = () => {
           <button onClick={() => setOpenId(null)} aria-label="Back"><ArrowLeft className="h-5 w-5" /></button>
           <Avatar className="h-9 w-9">{open.avatar_url && <AvatarImage src={open.avatar_url} />}<AvatarFallback>{name[0]}</AvatarFallback></Avatar>
           <p className="font-semibold">{name}</p>
+          {openId === AI_ID && <button onClick={renameAi} aria-label="Rename AI" className="ml-auto rounded-full p-2 hover:bg-muted"><Pencil className="h-4 w-4" /></button>}
         </header>
         <div className="flex-1 space-y-2 overflow-y-auto p-4">
           {msgs.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">Say hi to {name} 👋</p>}
@@ -85,6 +118,7 @@ const InboxPage = () => {
               <p className={`max-w-[75%] rounded-2xl px-3 py-2 text-sm ${m.from === "me" ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted text-foreground"}`}>{m.text}</p>
             </div>
           ))}
+          {aiTyping && openId === AI_ID && <p className="text-xs text-muted-foreground">{name} is typing…</p>}
         </div>
         <div className="flex items-center gap-2 border-t border-border p-3 pb-20">
           <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
@@ -114,7 +148,7 @@ const InboxPage = () => {
         ))}
       </div>
       <ul>
-        {rows.map((r) => (
+        {allRows.map((r) => (
           <li key={r.id}>
             <button onClick={() => { setOpenId(r.id); setStore((s) => ({ ...s, [r.id]: (s[r.id] || []).map((m) => ({ ...m, read: true })) })); }}
               className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted/60">
@@ -133,7 +167,7 @@ const InboxPage = () => {
             </button>
           </li>
         ))}
-        {rows.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No conversations here.</p>}
+        {allRows.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">No conversations here.</p>}
       </ul>
     </main>
   );
