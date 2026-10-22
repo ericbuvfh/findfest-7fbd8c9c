@@ -45,10 +45,9 @@ const BottomNav = () => {
               aria-label={item.label}
               className={`relative flex h-full flex-1 flex-col items-center justify-center gap-0.5 ${active ? "text-primary" : "text-muted-foreground"}`}
             >
-              {active && <span className="absolute inset-x-4 top-0 h-[3px] rounded-b bg-primary" />}
-              <span className="relative">
+              <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors ${active ? "bg-primary/15" : ""}`}>
                 <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.8} />
-                {item.dot && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-destructive" />}
+                {item.dot && <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-destructive" />}
               </span>
               <span className="text-[11px] font-semibold leading-none">{item.label}</span>
             </button>
