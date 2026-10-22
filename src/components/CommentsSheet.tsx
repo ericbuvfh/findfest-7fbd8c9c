@@ -26,6 +26,7 @@ const CommentsSheet = ({ targetId, open, onClose }: Props) => {
   const { data: comments = [] } = useComments(open ? targetId : undefined, "event");
   const addComment = useAddComment();
   const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState<{ id: string; name: string } | null>(null);
   const [liked, setLiked] = useState<Set<string>>(new Set());
   const ids = [...new Set(comments.map((c: any) => c.user_id).filter(Boolean))].sort();
   const { data: people = {} } = useQuery({
@@ -44,7 +45,8 @@ const CommentsSheet = ({ targetId, open, onClose }: Props) => {
     if (!user) { navigate("/auth"); return; }
     const content = text.trim();
     if (!content) return;
-    addComment.mutate({ targetId, targetKind: "event", content }, { onSuccess: () => setDraft("") });
+    const full = replyTo ? `↪${replyTo.id}|@${replyTo.name} ${content}` : content;
+    addComment.mutate({ targetId, targetKind: "event", content: full }, { onSuccess: () => { setDraft(""); setReplyTo(null); } });
   };
 
   return (
@@ -58,17 +60,25 @@ const CommentsSheet = ({ targetId, open, onClose }: Props) => {
         </div>
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-3">
           {comments.length === 0 && <p className="pt-10 text-center text-sm text-muted-foreground">No comments yet. Start the conversation.</p>}
-          {comments.map((c: any) => {
+          {(() => {
+            const parseReply = (t: string) => { const m = /^↪([^|]+)\|(.*)$/s.exec(t || ""); return m ? { parent: m[1], text: m[2] } : null; };
+            const tops = comments.filter((c: any) => !parseReply(c.content));
+            const kids = (id: string) => comments.filter((c: any) => parseReply(c.content)?.parent === id);
+            const ordered: any[] = [];
+            tops.forEach((t: any) => { ordered.push(t); kids(t.id).forEach((k: any) => ordered.push({ ...k, _reply: true, content: parseReply(k.content)!.text })); });
+            comments.forEach((c: any) => { const r = parseReply(c.content); if (r && !tops.some((t: any) => t.id === r.parent)) ordered.push({ ...c, _reply: true, content: r.text }); });
+            return ordered;
+          })().map((c: any) => {
             const isLiked = liked.has(c.id);
             const who = people[c.user_id];
             const name = who?.full_name || who?.username || "FindFest user";
             return (
-              <div key={c.id} className="flex gap-3">
+              <div key={c.id} className={`flex gap-3 ${c._reply ? "ml-10" : ""}`}>
                 <Avatar className="h-8 w-8">{who?.avatar_url && <AvatarImage src={who.avatar_url} />}<AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">{name[0].toUpperCase()}</AvatarFallback></Avatar>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground"><span className="inline-flex items-center gap-0.5 font-semibold text-card-foreground">{name}<VerifiedBadge className="h-3.5 w-3.5" show={!!who?.is_verified} /></span> · {timeAgo(c.created_at)}</p>
                   <p className="break-words text-sm text-card-foreground">{c.content}</p>
-                  <button className="mt-0.5 text-xs font-semibold text-muted-foreground">Reply</button>
+                  <button onClick={() => setReplyTo({ id: c._reply ? (comments.find((x: any) => x.id === c.id)?.content.match(/^↪([^|]+)\|/)?.[1] ?? c.id) : c.id, name })} className="mt-0.5 text-xs font-semibold text-muted-foreground">Reply</button>
                 </div>
                 <button aria-label="Like comment" className="flex flex-col items-center text-muted-foreground"
                   onClick={() => setLiked((s) => { const n = new Set(s); n.has(c.id) ? n.delete(c.id) : n.add(c.id); return n; })}>
@@ -82,13 +92,19 @@ const CommentsSheet = ({ targetId, open, onClose }: Props) => {
         <div className="flex justify-around border-t border-border px-2 py-2 text-xl">
           {EMOJIS.map((e) => <button key={e} onClick={() => send(e)} className="active:scale-90">{e}</button>)}
         </div>
+        {replyTo && (
+          <div className="flex items-center justify-between bg-muted px-4 py-1.5 text-xs text-muted-foreground">
+            <span>Replying to <span className="font-semibold text-foreground">{replyTo.name}</span></span>
+            <button onClick={() => setReplyTo(null)} aria-label="Cancel reply"><X className="h-3.5 w-3.5" /></button>
+          </div>
+        )}
         <div className="flex items-center gap-2 px-3 pb-4 pt-1">
           <Avatar className="h-8 w-8">
             {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
             <AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">{(profile?.username || "U")[0].toUpperCase()}</AvatarFallback>
           </Avatar>
           <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
-            placeholder="Add a comment..." className="flex-1 rounded-full bg-muted px-4 py-2 text-sm outline-none placeholder:text-muted-foreground" />
+            placeholder={replyTo ? `Reply to ${replyTo.name}...` : "Add a comment..."} className="flex-1 rounded-full bg-muted px-4 py-2 text-sm outline-none placeholder:text-muted-foreground" />
           <button onClick={() => send()} disabled={!draft.trim()} aria-label="Send" className="text-primary disabled:opacity-40"><Send className="h-5 w-5" /></button>
         </div>
       </div>

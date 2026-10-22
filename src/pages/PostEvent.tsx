@@ -342,7 +342,7 @@ const PostEvent = () => {
             </div>
           </div>
 
-          {!form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX && (
+          {!form.photo && !form.videoUrl.trim() && (asStory || form.description.length <= TEXT_POST_MAX) && (
             <div className="rounded-md border border-border bg-card p-3">
               <p className="mb-2 text-xs font-semibold text-foreground">Background colour (text only)</p>
               <div className="flex gap-2">
