@@ -18,6 +18,9 @@ import { Music2, Video } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { connectivity } from "@/lib/connectivity";
 import { queuePost } from "@/lib/syncEngine";
+import { TEXT_BGS, TEXT_POST_MAX } from "@/lib/textPost";
+import { localDb } from "@/lib/localDb";
+import { Switch } from "@/components/ui/switch";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
@@ -103,6 +106,8 @@ const PostEvent = () => {
   const [sound, setSound] = useState<DeezerTrack | null>(null);
   const [soundOpen, setSoundOpen] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
+  const [textBg, setTextBg] = useState<string | null>(null);
+  const [asStory, setAsStory] = useState(false);
 
   const update = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -153,11 +158,9 @@ const PostEvent = () => {
     try {
       const fitted = await fitToPostFrame(file);
       setForm((current) => ({ ...current, photo: fitted.file, photoPreview: fitted.preview }));
-      await scanPoster(fitted.file);
     } catch {
       const preview = URL.createObjectURL(file);
       setForm((current) => ({ ...current, photo: file, photoPreview: preview }));
-      await scanPoster(file);
     }
   };
 
@@ -196,6 +199,15 @@ const PostEvent = () => {
   const publish = async () => {
     if (!user || !valid || submitting) return;
     setSubmitting(true);
+    if (asStory) {
+      try {
+        await localDb.put("posts", { id: `story-${Date.now()}`, kind: "text_story", text: form.description.trim(), bg: textBg || "blue", author: (profile as { full_name?: string } | null)?.full_name || "You", created_at: new Date().toISOString() });
+        toast({ title: "Story shared", description: "It can be read offline for 24 hours." });
+        navigate("/");
+      } catch { toast({ title: "Could not save story", variant: "destructive" }); }
+      finally { setSubmitting(false); }
+      return;
+    }
     if (!connectivity.isCloud()) {
       // Offline-first: save locally, sync automatically when back online.
       try {
@@ -207,7 +219,7 @@ const PostEvent = () => {
           photo_type: photo?.type,
           image_url: videoThumb(form.videoUrl),
           video_url: toEmbed(form.videoUrl) ? form.videoUrl.trim() : null,
-          slideshow_data: sound ? { sound: { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview } } : null,
+          slideshow_data: (() => { const d: Record<string, unknown> = {}; if (sound) d.sound = { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview }; if (textBg && !form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX) d.bg = textBg; return Object.keys(d).length ? d : null; })(),
           author_name: (profile as { full_name?: string } | null)?.full_name || "You",
           author_avatar: (profile as { avatar_url?: string } | null)?.avatar_url || null,
         });
@@ -254,7 +266,7 @@ const PostEvent = () => {
         price: "Free",
         ticket_link: null,
         video_url: toEmbed(form.videoUrl) ? form.videoUrl.trim() : null,
-        slideshow_data: sound ? { sound: { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview } } : null,
+        slideshow_data: (() => { const d: Record<string, unknown> = {}; if (sound) d.sound = { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview }; if (textBg && !form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX) d.bg = textBg; return Object.keys(d).length ? d : null; })(),
       } as never);
       if (error) throw error;
       localStorage.setItem(TERMS_KEY, "1");
@@ -312,7 +324,7 @@ const PostEvent = () => {
                 disabled={editingCaption || !form.description.trim()}
               >
                 {editingCaption ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                AI edit
+                Edit with AI
               </Button>
             </div>
             <textarea
@@ -338,6 +350,30 @@ const PostEvent = () => {
               <span className="text-[10px] text-muted-foreground">{form.description.length}/{MAX_DESC}</span>
             </div>
           </div>
+
+          {!form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX && (
+            <div className="rounded-md border border-border bg-card p-3">
+              <p className="mb-2 text-xs font-semibold text-foreground">Background colour (text only)</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setTextBg(null)} aria-label="No background" className={`h-8 w-8 rounded-md border border-border bg-card ${!textBg ? "ring-2 ring-primary ring-offset-1" : ""}`} />
+                {TEXT_BGS.map((b) => (
+                  <button key={b.id} type="button" onClick={() => setTextBg(b.id)} aria-label={b.id} style={{ background: b.css }} className={`h-8 w-8 rounded-md ${textBg === b.id ? "ring-2 ring-primary ring-offset-1" : ""}`} />
+                ))}
+              </div>
+              {textBg && form.description.trim() && (
+                <div className="mt-3 flex min-h-[140px] items-center justify-center rounded-md p-4 text-center text-lg font-bold" style={{ background: TEXT_BGS.find((b) => b.id === textBg)?.css, color: "#fff" }}>{form.description}</div>
+              )}
+              <label className="mt-3 flex items-center justify-between">
+                <span className="text-xs text-foreground"><span className="font-semibold">Share as story</span> — readable offline for 24h</span>
+                <Switch checked={asStory} onCheckedChange={setAsStory} />
+              </label>
+            </div>
+          )}
+          {form.photo && (
+            <Button type="button" variant="outline" size="sm" onClick={() => form.photo && scanPoster(form.photo)} disabled={scanning}>
+              {scanning ? <Loader2 className="animate-spin" /> : <Sparkles />} Edit with AI (fill from photo)
+            </Button>
+          )}
 
           <SoundPicker open={soundOpen} onClose={() => setSoundOpen(false)} onPick={setSound} />
           {sound && (
