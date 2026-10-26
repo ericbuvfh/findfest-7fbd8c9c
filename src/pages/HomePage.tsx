@@ -274,7 +274,7 @@ const HomePage = () => {
                   {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
                   <AvatarFallback className="bg-muted text-xs font-bold text-foreground">{(profile?.full_name || "U")[0].toUpperCase()}</AvatarFallback>
                 </Avatar>
-                <button onClick={() => navigate("/post")} className="flex-1 text-left text-[14px] text-muted-foreground">Write something… use #tags and @people</button>
+                <button onClick={() => navigate("/post")} className="flex-1 text-left text-[14px] text-muted-foreground">Write something…</button>
                 <button onClick={() => navigate("/post")} className="rounded-lg bg-primary px-4 py-1.5 text-[13px] font-semibold text-primary-foreground">Post</button>
               </div>
             </div>
