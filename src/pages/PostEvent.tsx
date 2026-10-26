@@ -337,6 +337,8 @@ const PostEvent = () => {
                 <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Add video link" onClick={() => setShowVideo((v) => !v)}>
                   <Video />
                 </Button>
+                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-base font-bold" aria-label="Add hashtag" onClick={() => update("description", `${form.description}${form.description && !form.description.endsWith(" ") ? " " : ""}#`)}>#</Button>
+                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-base font-bold" aria-label="Tag someone" onClick={() => update("description", `${form.description}${form.description && !form.description.endsWith(" ") ? " " : ""}@`)}>@</Button>
               </div>
               <span className="text-[10px] text-muted-foreground">{asStory ? form.description.length : `${form.description.length}/${MAX_DESC}`}</span>
             </div>

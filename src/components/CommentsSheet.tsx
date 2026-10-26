@@ -1,3 +1,4 @@
+import RichText from "@/components/RichText";
 import { useState } from "react";
 import { Heart, Send, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -77,7 +78,7 @@ const CommentsSheet = ({ targetId, open, onClose }: Props) => {
                 <Avatar className="h-8 w-8">{who?.avatar_url && <AvatarImage src={who.avatar_url} />}<AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">{name[0].toUpperCase()}</AvatarFallback></Avatar>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs text-muted-foreground"><span className="inline-flex items-center gap-0.5 font-semibold text-card-foreground">{name}<VerifiedBadge className="h-3.5 w-3.5" show={!!who?.is_verified} /></span> · {timeAgo(c.created_at)}</p>
-                  <p className="break-words text-sm text-card-foreground">{c.content}</p>
+                  <p className="break-words text-sm text-card-foreground"><RichText text={c.content} /></p>
                   <button onClick={() => setReplyTo({ id: c._reply ? (comments.find((x: any) => x.id === c.id)?.content.match(/^↪([^|]+)\|/)?.[1] ?? c.id) : c.id, name })} className="mt-0.5 text-xs font-semibold text-muted-foreground">Reply</button>
                 </div>
                 <button aria-label="Like comment" className="flex flex-col items-center text-muted-foreground"

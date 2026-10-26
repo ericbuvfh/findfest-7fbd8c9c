@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { events as mockEvents, type Event } from "@/data/events";
 import NetLogo from "@/components/NetLogo";
+import FeedSkeleton from "@/components/FeedSkeleton";
 import ConnectivityPill from "@/components/ConnectivityPill";
 import { useQuery } from "@tanstack/react-query";
 import { localDb, type QueuedPost } from "@/lib/localDb";
@@ -261,19 +262,23 @@ const HomePage = () => {
       )}
 
       <div className="pt-2">
-        {/* Stories — user photos that disappear after 24 hours */}
-        <StoriesBar />
-        <TextStories />
-
-
-        {isLoading && (
-          <div className="flex justify-center py-12">
-            <div className="flex items-center gap-1.5">
-              {[0, 1, 2].map((i) => (
-                <motion.div key={i} animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1, 0.8] }} transition={{ repeat: Infinity, duration: 1.2, delay: i * 0.15 }} className="h-2.5 w-2.5 rounded-full bg-primary" />
-              ))}
+        {isLoading ? <FeedSkeleton /> : (
+          <>
+            {/* Stories — user photos that disappear after 24 hours */}
+            <StoriesBar />
+            <TextStories />
+            {/* Quick composer */}
+            <div className="mx-3 mb-3 rounded-2xl bg-card p-3 shadow-sm">
+              <div className="flex items-center gap-2.5">
+                <Avatar className="h-9 w-9">
+                  {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
+                  <AvatarFallback className="bg-muted text-xs font-bold text-foreground">{(profile?.full_name || "U")[0].toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <button onClick={() => navigate("/post")} className="flex-1 text-left text-[14px] text-muted-foreground">Write something…</button>
+                <button onClick={() => navigate("/post")} className="rounded-lg bg-primary px-4 py-1.5 text-[13px] font-semibold text-primary-foreground">Post</button>
+              </div>
             </div>
-          </div>
+          </>
         )}
 
 

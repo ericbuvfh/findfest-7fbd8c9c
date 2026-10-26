@@ -8,6 +8,7 @@ import { useState, useMemo, useRef } from "react";
 import { MoreHorizontal, Download, UserRound, Search, Link2, EyeOff, Flag } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { bgCss, TEXT_POST_MAX } from "@/lib/textPost";
+import RichText from "@/components/RichText";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFavorites, useToggleFavorite } from "@/hooks/useFavorites";
@@ -157,7 +158,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   if (hidden) return null;
 
   return (
-    <article ref={cardRef} className="mb-2 w-full bg-card pb-1 shadow-sm">
+    <article ref={cardRef} className="mb-3 w-full bg-card pb-3 shadow-sm">
       {/* Header */}
       <div className="flex items-center gap-2.5 px-3 py-2.5">
         <button onClick={() => event.ownerId && navigate(`/profile?user=${event.ownerId}`)}>
@@ -190,13 +191,13 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
       {isTextPost ? (
         <div className="flex min-h-[260px] w-full items-center justify-center px-6 py-10 text-center" style={{ background: textBg! }}>
-          <p className="whitespace-pre-line break-words text-[24px] font-bold leading-snug text-white">{fullDesc}</p>
+          <p className="whitespace-pre-line break-words text-[24px] font-bold leading-snug text-white"><RichText text={fullDesc} /></p>
         </div>
       ) : (
         <>
           {shownDesc && (
             <p className="whitespace-pre-line break-words px-3 pb-2.5 text-[16px] leading-[1.5] text-card-foreground">
-              {shownDesc}
+              <RichText text={shownDesc} />
               {isLong && (
                 <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-muted-foreground">
                   {expanded ? "See less" : "See more"}
@@ -205,43 +206,32 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             </p>
           )}
           {embed ? (
-            <div className="relative aspect-[4/3] max-h-[460px] w-full overflow-hidden bg-foreground">
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-foreground">
               {embed.kind === "video"
-                ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-contain" />
+                ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-cover" />
                 : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
             </div>
           ) : event.image && !event.image.includes("placeholder") ? (
-            <div className="relative aspect-[4/3] max-h-[460px] w-full overflow-hidden bg-muted">
-              <img src={event.image} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
-              <img src={event.image} alt={event.title} loading="lazy" className="absolute inset-0 h-full w-full object-contain" />
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
+              <img src={event.image} alt={event.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             </div>
           ) : null}
         </>
       )}
 
-      <div className="flex items-center justify-between px-3 pt-2.5 text-[13px] text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          {likeCount > 0 && (
-            <>
-              <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-primary"><ThumbsUp className="h-2.5 w-2.5 fill-primary-foreground text-primary-foreground" /></span>
-              {likeCount.toLocaleString()}
-            </>
-          )}
-        </span>
-        <button onClick={() => setShowComments(true)}>{comments.length > 0 ? `${comments.length} comments` : ""}</button>
-      </div>
-
-      <div className="mx-3 mt-2 grid grid-cols-3 border-t border-border py-0.5">
-        {[
-          { label: "Like", Icon: ThumbsUp, on: isLiked, act: handleLike },
-          { label: "Comment", Icon: MessageCircle, on: false, act: () => setShowComments(true) },
-          { label: "Repost", Icon: Repeat2, on: isReposted, act: handleRepost },
-        ].map(({ label, Icon, on, act }) => (
-          <button key={label} onClick={act} aria-label={label}
-            className={`flex items-center justify-center gap-1.5 rounded-md py-2 text-[14px] font-semibold active:bg-muted ${on ? "text-primary" : "text-muted-foreground"}`}>
-            <Icon className={`h-[19px] w-[19px] ${on && label === "Like" ? "fill-primary" : ""}`} />{label}
-          </button>
-        ))}
+      <div className="flex items-center gap-5 px-3 pt-3 text-[14px] text-muted-foreground">
+        <button onClick={handleLike} aria-label="Like" className={`flex items-center gap-1.5 font-medium ${isLiked ? "text-destructive" : ""}`}>
+          <Heart className={`h-[21px] w-[21px] ${isLiked ? "fill-destructive" : ""}`} />{likeCount > 0 ? likeCount.toLocaleString() : "Like"}
+        </button>
+        <button onClick={() => setShowComments(true)} aria-label="Comment" className="flex items-center gap-1.5 font-medium">
+          <MessageCircle className="h-[21px] w-[21px]" />{comments.length > 0 ? comments.length : "Comment"}
+        </button>
+        <button onClick={handleRepost} aria-label="Repost" className={`flex items-center gap-1.5 font-medium ${isReposted ? "text-foreground" : ""}`}>
+          <Repeat2 className="h-[21px] w-[21px]" />Repost
+        </button>
+        <button onClick={handleSave} aria-label="Save" className={`ml-auto ${isSaved ? "text-foreground" : ""}`}>
+          <Bookmark className={`h-[21px] w-[21px] ${isSaved ? "fill-foreground" : ""}`} />
+        </button>
       </div>
 
       {isRealEvent && <CommentsSheet targetId={event.id} open={showComments} onClose={() => setShowComments(false)} />}
