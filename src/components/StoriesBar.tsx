@@ -74,7 +74,7 @@ const StoriesBar = () => {
 
         {groups.map((g, i) => (
           <button key={g.userId} onClick={() => setViewer(i)} className="flex flex-col items-center gap-1.5 group">
-            <div className="rounded-full border-2 border-primary p-0.5 transition-transform group-active:scale-95">
+            <div className="story-ring rounded-full p-[2.5px] transition-transform group-active:scale-95">
               <div className="h-14 w-14 overflow-hidden rounded-full border-2 border-card">
                 <img
                   src={g.stories[0].imageUrl}
