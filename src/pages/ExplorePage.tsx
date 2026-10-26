@@ -34,7 +34,7 @@ const ExplorePage = () => {
   const { profile } = useAuth();
   const { data: dbEvents = [] } = useEvents();
 
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(searchParams.get("q") || "");
   const [isFocused, setIsFocused] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string | null>(initialCategory);
   const [recentSearches, setRecentSearches] = useState(defaultRecent);
