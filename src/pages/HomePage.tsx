@@ -262,22 +262,22 @@ const HomePage = () => {
       )}
 
       <div className="pt-2">
+        {/* Quick composer — right under the top bar, above stories */}
+        <div className="mx-3 mb-3 rounded-2xl bg-card p-3 shadow-sm">
+          <div className="flex items-center gap-2.5">
+            <Avatar className="h-9 w-9">
+              {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
+              <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">{(profile?.full_name || "U")[0].toUpperCase()}</AvatarFallback>
+            </Avatar>
+            <button onClick={() => navigate("/post")} className="flex-1 text-left text-[14px] text-muted-foreground">Write something…</button>
+            <button onClick={() => navigate("/post")} className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-bold text-primary-foreground">Post</button>
+          </div>
+        </div>
         {isLoading ? <FeedSkeleton /> : (
           <>
             {/* Stories — user photos that disappear after 24 hours */}
             <StoriesBar />
             <TextStories />
-            {/* Quick composer */}
-            <div className="mx-3 mb-3 rounded-2xl bg-card p-3 shadow-sm">
-              <div className="flex items-center gap-2.5">
-                <Avatar className="h-9 w-9">
-                  {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
-                  <AvatarFallback className="bg-muted text-xs font-bold text-foreground">{(profile?.full_name || "U")[0].toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <button onClick={() => navigate("/post")} className="flex-1 text-left text-[14px] text-muted-foreground">Write something…</button>
-                <button onClick={() => navigate("/post")} className="rounded-lg bg-primary px-4 py-1.5 text-[13px] font-semibold text-primary-foreground">Post</button>
-              </div>
-            </div>
           </>
         )}
 
