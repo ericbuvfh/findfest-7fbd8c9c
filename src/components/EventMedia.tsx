@@ -7,7 +7,7 @@ interface EventMediaProps {
 }
 
 /**
- * Renders an event's poster image. FindFest is photo-only — no video media.
+ * Renders an event's poster image. Blaze is photo-only — no video media.
  */
 const EventMedia = ({ imageUrl, title, className = "", aspectClass = "aspect-[4/5]" }: EventMediaProps) => (
   <div className={`relative ${aspectClass} w-full overflow-hidden bg-muted ${className}`}>

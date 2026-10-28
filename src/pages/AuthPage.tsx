@@ -134,7 +134,7 @@ const AuthPage = () => {
 
         {/* Footer */}
         <p className="mt-8 text-[10px] text-muted-foreground text-center">
-          By continuing, you agree to FindFest's{" "}
+          By continuing, you agree to Blaze's{" "}
           <button onClick={() => window.open("/about", "_blank")} className="underline">Terms of Service</button>
           {" & "}
           <button onClick={() => window.open("/about", "_blank")} className="underline">Privacy Policy</button>

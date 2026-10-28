@@ -35,7 +35,7 @@ const FesterAIPage = () => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: "Hey! I'm **Fester AI** 🎉 Your personal event assistant for FindFest.\n\nI can help you:\n- 🔍 Find events near you\n- 📅 Plan your outings\n- 🎵 Recommend activities\n- 📝 Help you post events\n\nWhat would you like to know?" },
+    { role: "assistant", content: "Hey! I'm **Fester AI** 🎉 Your personal event assistant for Blaze.\n\nI can help you:\n- 🔍 Find events near you\n- 📅 Plan your outings\n- 🎵 Recommend activities\n- 📝 Help you post events\n\nWhat would you like to know?" },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);

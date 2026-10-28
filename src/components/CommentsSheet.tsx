@@ -72,7 +72,7 @@ const CommentsSheet = ({ targetId, open, onClose }: Props) => {
           })().map((c: any) => {
             const isLiked = liked.has(c.id);
             const who = people[c.user_id];
-            const name = who?.full_name || who?.username || "FindFest user";
+            const name = who?.full_name || who?.username || "Blaze user";
             return (
               <div key={c.id} className={`flex gap-3 ${c._reply ? "ml-10" : ""}`}>
                 <Avatar className="h-8 w-8">{who?.avatar_url && <AvatarImage src={who.avatar_url} />}<AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">{name[0].toUpperCase()}</AvatarFallback></Avatar>

@@ -252,7 +252,7 @@ const PostEvent = () => {
         date: today,
         end_date: null,
         time: "12:00",
-        location: "FindFest",
+        location: "Blaze",
         category: "Community",
         price: "Free",
         ticket_link: null,
