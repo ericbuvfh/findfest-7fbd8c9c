@@ -158,19 +158,26 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   if (hidden) return null;
 
   return (
-    <article ref={cardRef} className="mb-3 w-full bg-card pb-3 shadow-sm">
-      {/* Header */}
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
+    <article ref={cardRef} className="mb-3 w-full border-y border-border/40 bg-card pb-2">
+      {/* Header — X style: avatar, name + badge, @handle, Follow */}
+      <div className="flex items-start gap-2.5 px-3 pt-3 pb-2">
         <button onClick={() => event.ownerId && navigate(`/profile?user=${event.ownerId}`)}>
           <Avatar className="h-10 w-10">
             {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
-            <AvatarFallback className="bg-primary/10 text-xs font-bold text-primary">{organizerInitial}</AvatarFallback>
+            <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">{organizerInitial}</AvatarFallback>
           </Avatar>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 truncate text-[15px] font-semibold text-card-foreground">{event.organizer || "user"}<VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} /></p>
-          {event.sound ? <PostSound sound={event.sound} watchRef={cardRef} /> : <p className="text-[12px] text-muted-foreground">Public</p>}
+          <p className="flex items-center gap-1 truncate text-[15px] font-bold text-card-foreground">{event.organizer || "user"}<VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} /></p>
+          <p className="truncate text-[12px] text-muted-foreground">@{(event.organizer || "user").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || "user"}</p>
+          {event.sound && <PostSound sound={event.sound} watchRef={cardRef} />}
         </div>
+        {user?.id !== event.ownerId && (
+          <button onClick={() => { if (requireAuth()) { setFollowing((f) => !f); } }}
+            className={`rounded-full px-3.5 py-1 text-[12px] font-bold ${following ? "border border-foreground text-foreground" : "bg-foreground text-card"}`}>
+            {following ? "Following" : "Follow"}
+          </button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger aria-label="More options" className="rounded-full p-1.5 text-muted-foreground hover:bg-muted">
             <MoreHorizontal className="h-5 w-5" />
