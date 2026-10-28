@@ -24,6 +24,7 @@ import { Switch } from "@/components/ui/switch";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
+const MAX_PHOTOS = 10;
 const TERMS_KEY = "findfest_terms_accepted_v1";
 
 const fitToPostFrame = (file: File): Promise<{ file: File; preview: string }> =>
@@ -236,20 +237,21 @@ const PostEvent = () => {
     }
     try {
       let imageUrl: string | null = videoThumb(form.videoUrl);
-      if (form.photo) {
-        setStage("Preparing photo");
-        const compressed = await compressImage(form.photo, { maxDim: 1350, quality: 0.82 });
-        const extension = compressed.name.split(".").pop() || "webp";
-        setStage("Uploading");
+      const uploaded: string[] = [];
+      for (let n = 0; n < photos.length; n++) {
+        setStage(photos.length > 1 ? `Uploading ${n + 1}/${photos.length}` : "Uploading");
         setProgress(0);
-        imageUrl = await uploadWithProgress({
+        const compressed = await compressImage(photos[n].file, { maxDim: 1350, quality: 0.82 });
+        const extension = compressed.name.split(".").pop() || "webp";
+        uploaded.push(await uploadWithProgress({
           bucket: "event-images",
-          path: `${user.id}/${Date.now()}.${extension}`,
+          path: `${user.id}/${Date.now()}-${n}.${extension}`,
           file: compressed,
           contentType: compressed.type || "image/webp",
           onProgress: setProgress,
-        });
+        }));
       }
+      if (uploaded.length) imageUrl = uploaded[0];
       setStage("Publishing");
       const autoTitle = (form.description.trim().split(/\s+/).slice(0, 6).join(" ") || "Post").slice(0, MAX_TITLE);
       const { error } = await supabase.from("events").insert({
@@ -265,7 +267,7 @@ const PostEvent = () => {
         price: "Free",
         ticket_link: null,
         video_url: toEmbed(form.videoUrl) ? form.videoUrl.trim() : null,
-        slideshow_data: (() => { const d: Record<string, unknown> = {}; if (sound) d.sound = { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview }; if (textBg && !form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX) d.bg = textBg; return Object.keys(d).length ? d : null; })(),
+        slideshow_data: (() => { const d: Record<string, unknown> = {}; if (uploaded.length > 1) d.frames = uploaded.map((url) => ({ url })); if (form.privacy !== "public") d.privacy = form.privacy; if (sound) d.sound = { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview }; if (textBg && !form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX) d.bg = textBg; return Object.keys(d).length ? d : null; })(),
       } as never);
       if (error) throw error;
       localStorage.setItem(TERMS_KEY, "1");
