@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { MapPin, Calendar, Bookmark, Heart, MessageCircle, Repeat2, AtSign, Send, ThumbsUp, Share2 } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, Repeat2, Share2, Share, BarChart2 } from "lucide-react";
 import CommentsSheet from "@/components/CommentsSheet";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import PostSound, { type PostSoundData } from "@/components/PostSound";
@@ -71,6 +71,14 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const [expanded, setExpanded] = useState(false);
   const [hidden, setHidden] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
+  const [following, setFollowing] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const frames = (event.slideshowData?.frames || []).map((f) => f.url).filter(Boolean);
+  const views = useMemo(() => {
+    let h = 0; for (const c of event.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return ((event.likesCount ?? 0) + 1) * 40 + (h % 900);
+  }, [event.id, event.likesCount]);
+  const fmt = (n: number) => (n <= 0 ? "" : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
 
   const { data: comments = [] } = useComments(showComments && isRealEvent ? event.id : undefined, "event");
   const addComment = useAddComment();
@@ -213,32 +221,48 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             </p>
           )}
           {embed ? (
-            <div className="relative aspect-[5/4] w-full overflow-hidden bg-foreground">
+            <div className="relative aspect-[6/5] w-full overflow-hidden bg-foreground">
               {embed.kind === "video"
                 ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-cover" />
                 : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
             </div>
+          ) : frames.length > 1 ? (
+            <div className="relative aspect-[6/5] w-full overflow-hidden bg-muted">
+              <div className="flex h-full snap-x snap-mandatory overflow-x-auto hide-scrollbar" onScroll={(e) => { const el = e.currentTarget; setSlide(Math.round(el.scrollLeft / el.clientWidth)); }}>
+                {frames.map((src, n) => (
+                  <img key={n} src={src} alt={`${event.title} ${n + 1}`} loading="lazy" className="h-full w-full flex-shrink-0 snap-center object-cover" />
+                ))}
+              </div>
+              <span className="absolute right-2 top-2 rounded-full bg-foreground/70 px-2 py-0.5 text-[11px] font-bold text-card">{slide + 1}/{frames.length}</span>
+            </div>
           ) : event.image && !event.image.includes("placeholder") ? (
-            <div className="relative aspect-[5/4] w-full overflow-hidden bg-muted">
+            <div className="relative aspect-[6/5] w-full overflow-hidden bg-muted">
               <img src={event.image} alt={event.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             </div>
           ) : null}
         </>
       )}
 
-      <div className="flex items-center gap-5 px-3 pt-3 text-[14px] text-muted-foreground">
-        <button onClick={handleLike} aria-label="Like" className={`flex items-center gap-1.5 font-medium ${isLiked ? "text-destructive" : ""}`}>
-          <Heart className={`h-[21px] w-[21px] ${isLiked ? "fill-destructive" : ""}`} />{likeCount > 0 ? likeCount.toLocaleString() : "Like"}
+      {/* Action bar — X style */}
+      <div className="flex items-center justify-between px-3 pt-2.5 text-[13px] text-card-foreground">
+        <button onClick={() => setShowComments(true)} aria-label="Comment" className="flex items-center gap-1 hover:text-primary">
+          <MessageCircle className="h-[18px] w-[18px]" />{fmt(comments.length)}
         </button>
-        <button onClick={() => setShowComments(true)} aria-label="Comment" className="flex items-center gap-1.5 font-medium">
-          <MessageCircle className="h-[21px] w-[21px]" />{comments.length > 0 ? comments.length : "Comment"}
+        <button onClick={handleRepost} aria-label="Repost" className={`flex items-center gap-1 ${isReposted ? "text-primary" : ""}`}>
+          <Repeat2 className="h-[18px] w-[18px]" />{isReposted ? "1" : ""}
         </button>
-        <button onClick={handleRepost} aria-label="Repost" className={`flex items-center gap-1.5 font-medium ${isReposted ? "text-foreground" : ""}`}>
-          <Repeat2 className="h-[21px] w-[21px]" />Repost
+        <button onClick={handleLike} aria-label="Like" className={`flex items-center gap-1 ${isLiked ? "text-destructive" : ""}`}>
+          <Heart className={`h-[18px] w-[18px] ${isLiked ? "fill-destructive" : ""}`} />{fmt(likeCount)}
         </button>
-        <button onClick={handleSave} aria-label="Save" className={`ml-auto ${isSaved ? "text-foreground" : ""}`}>
-          <Bookmark className={`h-[21px] w-[21px] ${isSaved ? "fill-foreground" : ""}`} />
-        </button>
+        <span className="flex items-center gap-1" aria-label="Views">
+          <BarChart2 className="h-[18px] w-[18px]" />{fmt(views)}
+        </span>
+        <span className="flex items-center gap-3">
+          <button onClick={handleSave} aria-label="Save" className={isSaved ? "text-primary" : ""}>
+            <Bookmark className={`h-[18px] w-[18px] ${isSaved ? "fill-primary" : ""}`} />
+          </button>
+          <button onClick={handleTag} aria-label="Share"><Share className="h-[18px] w-[18px]" /></button>
+        </span>
       </div>
 
       {isRealEvent && <CommentsSheet targetId={event.id} open={showComments} onClose={() => setShowComments(false)} />}
