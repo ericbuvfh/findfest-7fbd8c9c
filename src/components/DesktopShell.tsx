@@ -43,10 +43,10 @@ const DesktopShell = ({ children }: { children: ReactNode }) => {
     <>
       <header className="fixed inset-x-0 top-0 z-50 hidden h-14 items-center border-b border-border bg-card px-4 shadow-sm lg:flex">
         <div className="flex w-[300px] items-center gap-2">
-          <button onClick={() => navigate("/")} aria-label="FindFest home"><NetMark className="h-10 w-10 rounded-full" /></button>
+          <button onClick={() => navigate("/")} aria-label="Blaze home"><NetMark className="h-10 w-10 rounded-full" /></button>
           <label className="flex h-10 flex-1 items-center gap-2 rounded-full bg-secondary px-3 text-muted-foreground">
             <Search className="h-4 w-4" />
-            <input placeholder="Search FindFest" className="w-full bg-transparent text-[15px] outline-none" onKeyDown={(e) => e.key === "Enter" && navigate("/explore")} />
+            <input placeholder="Search Blaze" className="w-full bg-transparent text-[15px] outline-none" onKeyDown={(e) => e.key === "Enter" && navigate("/explore")} />
           </label>
         </div>
         <nav className="flex flex-1 justify-center gap-2">
@@ -83,7 +83,7 @@ const DesktopShell = ({ children }: { children: ReactNode }) => {
             {l.label}
           </button>
         ))}
-        <p className="px-2 pt-4 text-xs text-muted-foreground">Privacy · Terms · About · FindFest © 2026</p>
+        <p className="px-2 pt-4 text-xs text-muted-foreground">Privacy · Terms · About · Blaze © 2026</p>
       </aside>
 
       <aside className="fixed bottom-0 right-0 top-14 hidden w-[300px] overflow-y-auto p-3 xl:block">
@@ -91,7 +91,7 @@ const DesktopShell = ({ children }: { children: ReactNode }) => {
           <p className="mb-2 text-[17px] font-semibold text-muted-foreground">Your page</p>
           <div className="flex items-center gap-3">
             <NetMark className="h-12 w-12" />
-            <div><p className="font-semibold">FindFest</p><p className="text-xs text-muted-foreground">Share events with friends</p></div>
+            <div><p className="font-semibold">Blaze</p><p className="text-xs text-muted-foreground">Share events with friends</p></div>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-1 text-center text-xs text-muted-foreground">
             <button onClick={() => navigate("/post")} className="rounded-md p-2 hover:bg-secondary">Publish</button>

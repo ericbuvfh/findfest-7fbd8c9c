@@ -24,6 +24,7 @@ import { Switch } from "@/components/ui/switch";
 
 const MAX_TITLE = 80;
 const MAX_DESC = 250;
+const MAX_PHOTOS = 10;
 const TERMS_KEY = "findfest_terms_accepted_v1";
 
 const fitToPostFrame = (file: File): Promise<{ file: File; preview: string }> =>
@@ -108,6 +109,7 @@ const PostEvent = () => {
   const [showVideo, setShowVideo] = useState(false);
   const [textBg, setTextBg] = useState<string | null>(null);
   const [asStory, setAsStory] = useState(false);
+  const [photos, setPhotos] = useState<{ file: File; preview: string }[]>([]);
 
   const update = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -148,21 +150,28 @@ const PostEvent = () => {
     }
   };
 
-  const handlePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      toast({ title: "Image too large", description: "Choose an image under 10MB.", variant: "destructive" });
-      return;
-    }
-    try {
-      const fitted = await fitToPostFrame(file);
-      setForm((current) => ({ ...current, photo: fitted.file, photoPreview: fitted.preview }));
-    } catch {
-      const preview = URL.createObjectURL(file);
-      setForm((current) => ({ ...current, photo: file, photoPreview: preview }));
-    }
+  const syncFirst = (list: { file: File; preview: string }[]) => {
+    setPhotos(list);
+    setForm((current) => ({ ...current, photo: list[0]?.file || null, photoPreview: list[0]?.preview || "" }));
   };
+
+  const handlePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!files.length) return;
+    const added: { file: File; preview: string }[] = [];
+    for (const file of files.slice(0, MAX_PHOTOS - photos.length)) {
+      if (file.size > 10 * 1024 * 1024) {
+        toast({ title: "Image too large", description: `${file.name} is over 10MB.`, variant: "destructive" });
+        continue;
+      }
+      try { added.push(await fitToPostFrame(file)); }
+      catch { added.push({ file, preview: URL.createObjectURL(file) }); }
+    }
+    syncFirst([...photos, ...added]);
+  };
+
+  const removePhoto = (n: number) => syncFirst(photos.filter((_, i) => i !== n));
 
   const editCaptionWithAI = async () => {
     if (!form.description.trim()) {
@@ -228,20 +237,21 @@ const PostEvent = () => {
     }
     try {
       let imageUrl: string | null = videoThumb(form.videoUrl);
-      if (form.photo) {
-        setStage("Preparing photo");
-        const compressed = await compressImage(form.photo, { maxDim: 1350, quality: 0.82 });
-        const extension = compressed.name.split(".").pop() || "webp";
-        setStage("Uploading");
+      const uploaded: string[] = [];
+      for (let n = 0; n < photos.length; n++) {
+        setStage(photos.length > 1 ? `Uploading ${n + 1}/${photos.length}` : "Uploading");
         setProgress(0);
-        imageUrl = await uploadWithProgress({
+        const compressed = await compressImage(photos[n].file, { maxDim: 1350, quality: 0.82 });
+        const extension = compressed.name.split(".").pop() || "webp";
+        uploaded.push(await uploadWithProgress({
           bucket: "event-images",
-          path: `${user.id}/${Date.now()}.${extension}`,
+          path: `${user.id}/${Date.now()}-${n}.${extension}`,
           file: compressed,
           contentType: compressed.type || "image/webp",
           onProgress: setProgress,
-        });
+        }));
       }
+      if (uploaded.length) imageUrl = uploaded[0];
       setStage("Publishing");
       const autoTitle = (form.description.trim().split(/\s+/).slice(0, 6).join(" ") || "Post").slice(0, MAX_TITLE);
       const { error } = await supabase.from("events").insert({
@@ -252,12 +262,12 @@ const PostEvent = () => {
         date: today,
         end_date: null,
         time: "12:00",
-        location: "FindFest",
+        location: "Blaze",
         category: "Community",
         price: "Free",
         ticket_link: null,
         video_url: toEmbed(form.videoUrl) ? form.videoUrl.trim() : null,
-        slideshow_data: (() => { const d: Record<string, unknown> = {}; if (sound) d.sound = { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview }; if (textBg && !form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX) d.bg = textBg; return Object.keys(d).length ? d : null; })(),
+        slideshow_data: (() => { const d: Record<string, unknown> = {}; if (uploaded.length > 1) d.frames = uploaded.map((url) => ({ url })); if (form.privacy !== "public") d.privacy = form.privacy; if (sound) d.sound = { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview }; if (textBg && !form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX) d.bg = textBg; return Object.keys(d).length ? d : null; })(),
       } as never);
       if (error) throw error;
       localStorage.setItem(TERMS_KEY, "1");
@@ -303,6 +313,33 @@ const PostEvent = () => {
         </header>
 
         <div className="space-y-4 p-4">
+          {/* Photos — above the caption. Pick one or many. */}
+          <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
+          <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto hide-scrollbar">
+              {photos.map((p, n) => (
+                <div key={p.preview} className="relative h-24 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
+                  <img src={p.preview} alt={`Photo ${n + 1}`} className="h-full w-full object-cover" />
+                  <Button type="button" variant="secondary" size="icon" className="absolute right-1 top-1 h-6 w-6" aria-label="Remove photo" onClick={() => removePhoto(n)}>
+                    <XIcon />
+                  </Button>
+                </div>
+              ))}
+              {photos.length < MAX_PHOTOS && (
+                <Button type="button" variant="outline" className="h-24 w-20 shrink-0 flex-col gap-1 px-1 text-[10px]" onClick={() => fileRef.current?.click()}>
+                  <ImageIcon className="h-5 w-5" />
+                  {photos.length ? "Add more" : "Add photos"}
+                </Button>
+              )}
+            </div>
+            <div className="w-28 shrink-0 rounded-md border border-border bg-card px-2 py-2">
+              <span className="block text-[10px] text-muted-foreground">Who can see</span>
+              <select value={form.privacy} onChange={(event) => update("privacy", event.target.value as "public" | "followers")} className="w-full bg-transparent text-xs font-bold text-foreground outline-none">
+                <option value="public">Public</option>
+                <option value="followers">Private</option>
+              </select>
+            </div>
+          </div>
           <div className="rounded-md border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border/70 px-3 py-2">
               <span className="text-xs font-semibold text-foreground">Caption</span>
@@ -387,38 +424,6 @@ const PostEvent = () => {
               {form.videoUrl && !toEmbed(form.videoUrl) && <p className="text-[11px] text-destructive">This link can't be played — try another.</p>}
             </div>
           )}
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
-          <div className="flex items-start gap-3">
-            {form.photoPreview ? (
-              <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                <img src={form.photoPreview} alt="Event poster preview" className="h-full w-full object-contain" />
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="icon"
-                  className="absolute right-1 top-1 h-6 w-6"
-                  aria-label="Remove photo"
-                  onClick={() => setForm((current) => ({ ...current, photo: null, photoPreview: "" }))}
-                >
-                  <XIcon />
-                </Button>
-              </div>
-            ) : (
-              <Button type="button" variant="outline" className="h-24 w-20 shrink-0 flex-col gap-1 px-1 text-[10px]" onClick={() => fileRef.current?.click()}>
-                <ImageIcon className="h-5 w-5" />
-                Add poster
-              </Button>
-            )}
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2">
-                <span className="text-xs text-muted-foreground">Post privacy</span>
-                <select value={form.privacy} onChange={(event) => update("privacy", event.target.value as "public" | "followers")} className="bg-transparent text-xs font-semibold text-foreground outline-none">
-                  <option value="public">Public</option>
-                  <option value="followers">Followers</option>
-                </select>
-              </div>
-            </div>
-          </div>
 
           {!termsAccepted && (
             <label className="flex items-start gap-2 rounded-md border border-border bg-card p-3 text-[11px] text-muted-foreground">

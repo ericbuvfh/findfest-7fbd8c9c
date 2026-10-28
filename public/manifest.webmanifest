@@ -1,13 +1,13 @@
 {
-  "name": "FindFest - Discover Events Around You",
-  "short_name": "FindFest",
-  "description": "Discover amazing events around you. House parties, seminars, concerts and more.",
+  "name": "Blaze - Share moments that spark",
+  "short_name": "Blaze",
+  "description": "Share moments, photos and videos with friends.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F4F6F8",
-  "theme_color": "#FFFFFF",
+  "background_color": "#F29A0E",
+  "theme_color": "#F29A0E",
   "icons": [
     { "src": "/pwa-192x192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "/pwa-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

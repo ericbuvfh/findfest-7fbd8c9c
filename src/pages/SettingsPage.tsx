@@ -74,7 +74,7 @@ const SettingsPage = () => {
   const handleInvite = async () => {
     const url = window.location.origin;
     if (navigator.share) {
-      try { await navigator.share({ title: "FindFest", text: "Discover events near you!", url }); } catch {}
+      try { await navigator.share({ title: "Blaze", text: "Discover events near you!", url }); } catch {}
     } else {
       await navigator.clipboard.writeText(url);
       toast({ title: "Link copied to clipboard!" });
@@ -108,7 +108,7 @@ const SettingsPage = () => {
         { icon: Users, label: "Switch Account", desc: "Switch to another account", action: () => { signOut(); navigate("/auth"); } },
         { icon: UserPlus, label: "Add Account", desc: "Sign in to another account", action: () => navigate("/auth") },
         { icon: BadgeCheck, label: "Verified Badge", desc: "Show the blue check on your posts and profile", toggle: true, toggleState: verified, action: toggleVerified },
-        { icon: Share2, label: "Invite Friends", desc: "Share FindFest with friends", action: handleInvite },
+        { icon: Share2, label: "Invite Friends", desc: "Share Blaze with friends", action: handleInvite },
       ],
     },
     {
@@ -125,8 +125,8 @@ const SettingsPage = () => {
     {
       title: "More",
       items: [
-        { icon: HelpCircle, label: "Help & Support", desc: "Get help with FindFest", action: () => navigate("/help") },
-        { icon: Info, label: "About FindFest", desc: "Learn about our mission", action: () => navigate("/about") },
+        { icon: HelpCircle, label: "Help & Support", desc: "Get help with Blaze", action: () => navigate("/help") },
+        { icon: Info, label: "About Blaze", desc: "Learn about our mission", action: () => navigate("/about") },
         { icon: Crown, label: "Exclusive Events Lounge", desc: "VIP events access", action: () => navigate("/vip") },
       ],
     },
