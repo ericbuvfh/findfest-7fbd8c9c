@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Bookmark, Heart, MessageCircle, Repeat2, Share2, Share, BarChart2 } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, Repeat2, Share2, Share, BarChart2, ThumbsUp, Eye } from "lucide-react";
 import CommentsSheet from "@/components/CommentsSheet";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import PostSound, { type PostSoundData } from "@/components/PostSound";
