@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Bookmark, Heart, MessageCircle, Repeat2, Share2, Share, BarChart2 } from "lucide-react";
+import { Bookmark, Heart, MessageCircle, Repeat2, Share2, Share, BarChart2, ThumbsUp, Eye } from "lucide-react";
 import CommentsSheet from "@/components/CommentsSheet";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import PostSound, { type PostSoundData } from "@/components/PostSound";
@@ -221,13 +221,13 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             </p>
           )}
           {embed ? (
-            <div className="relative aspect-[6/5] w-full overflow-hidden bg-foreground">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-foreground">
               {embed.kind === "video"
                 ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-cover" />
                 : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
             </div>
           ) : frames.length > 1 ? (
-            <div className="relative aspect-[6/5] w-full overflow-hidden bg-muted">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
               <div className="flex h-full snap-x snap-mandatory overflow-x-auto hide-scrollbar" onScroll={(e) => { const el = e.currentTarget; setSlide(Math.round(el.scrollLeft / el.clientWidth)); }}>
                 {frames.map((src, n) => (
                   <img key={n} src={src} alt={`${event.title} ${n + 1}`} loading="lazy" className="h-full w-full flex-shrink-0 snap-center object-cover" />
@@ -236,7 +236,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
               <span className="absolute right-2 top-2 rounded-full bg-foreground/70 px-2 py-0.5 text-[11px] font-bold text-card">{slide + 1}/{frames.length}</span>
             </div>
           ) : event.image && !event.image.includes("placeholder") ? (
-            <div className="relative aspect-[6/5] w-full overflow-hidden bg-muted">
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
               <img src={event.image} alt={event.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
             </div>
           ) : null}
@@ -251,11 +251,11 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         <button onClick={handleRepost} aria-label="Repost" className={`flex items-center gap-1 ${isReposted ? "text-primary" : ""}`}>
           <Repeat2 className="h-[18px] w-[18px]" />{isReposted ? "1" : ""}
         </button>
-        <button onClick={handleLike} aria-label="Like" className={`flex items-center gap-1 ${isLiked ? "text-destructive" : ""}`}>
-          <Heart className={`h-[18px] w-[18px] ${isLiked ? "fill-destructive" : ""}`} />{fmt(likeCount)}
+        <button onClick={handleLike} aria-label="Like" className={`flex items-center gap-1 ${isLiked ? "text-primary" : ""}`}>
+          <ThumbsUp className={`h-[18px] w-[18px] ${isLiked ? "fill-primary" : ""}`} />{fmt(likeCount)}
         </button>
         <span className="flex items-center gap-1" aria-label="Views">
-          <BarChart2 className="h-[18px] w-[18px]" />{fmt(views)}
+          <Eye className="h-[18px] w-[18px]" />{fmt(views)}
         </span>
         <span className="flex items-center gap-3">
           <button onClick={handleSave} aria-label="Save" className={isSaved ? "text-primary" : ""}>

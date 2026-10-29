@@ -4,30 +4,30 @@
 
 @layer base {
   :root {
-    --background: 36 92% 50%;
-    --foreground: 0 0% 0%;
-    --card: 40 96% 60%;
-    --card-foreground: 0 0% 0%;
-    --popover: 40 96% 60%;
-    --popover-foreground: 0 0% 0%;
-    --primary: 216 95% 50%;
-    --primary-foreground: 0 0% 0%;
-    --secondary: 4 85% 55%;
-    --secondary-foreground: 0 0% 0%;
-    --muted: 34 90% 54%;
-    --muted-foreground: 0 0% 12%;
-    --accent: 32 92% 52%;
-    --accent-foreground: 0 0% 0%;
-    --destructive: 0 85% 48%;
-    --destructive-foreground: 0 0% 0%;
-    --border: 22 80% 38%;
-    --input: 22 80% 38%;
-    --ring: 216 95% 50%;
+    --background: 0 0% 4%;
+    --foreground: 0 0% 96%;
+    --card: 0 0% 9%;
+    --card-foreground: 0 0% 96%;
+    --popover: 0 0% 11%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 210 100% 56%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 15%;
+    --secondary-foreground: 0 0% 96%;
+    --muted: 0 0% 14%;
+    --muted-foreground: 0 0% 62%;
+    --accent: 0 0% 17%;
+    --accent-foreground: 0 0% 96%;
+    --destructive: 0 84% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
+    --ring: 210 100% 56%;
     --radius: 0.9rem;
-    --link: 216 95% 38%;
-    --story-ring: conic-gradient(from 200deg, hsl(36 100% 50%), hsl(0 85% 50%), hsl(216 95% 50%), hsl(36 100% 50%));
-    --brand-cyan: 216 95% 50%;
-    --brand-pink: 0 85% 50%;
+    --link: 210 100% 65%;
+    --story-ring: conic-gradient(from 200deg, hsl(210 100% 56%), hsl(280 90% 62%), hsl(330 90% 60%), hsl(210 100% 56%));
+    --brand-cyan: 210 100% 56%;
+    --brand-pink: 330 90% 60%;
 
     --teal: 185 60% 30%;
     --teal-light: 185 50% 45%;

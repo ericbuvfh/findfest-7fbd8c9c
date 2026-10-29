@@ -229,30 +229,7 @@ const HomePage = () => {
             ))}
           </div>
         </div>
-        <nav className="mt-1 flex">
-          {[
-            { Icon: House, label: "Home", to: "/", active: true },
-            { Icon: MonitorPlay, label: "Video", to: "/discovery", count: "9+" },
-            { Icon: Users, label: "Explore", to: "/explore" },
-            { Icon: Bell, label: "Notifications", to: "/notifications", dot: true },
-          ].map(({ Icon, label, to, active, count, dot }) => (
-            <button key={label} onClick={() => navigate(to)} aria-label={label}
-              className={`relative flex h-11 flex-1 items-center justify-center ${active ? "text-primary" : "text-muted-foreground"}`}>
-              <span className="relative">
-                <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.9} />
-                {count && <span className="absolute -right-3 -top-1.5 rounded-full bg-destructive px-1 text-[9px] font-bold leading-[14px] text-destructive-foreground">{count}</span>}
-                {dot && <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-destructive" />}
-              </span>
-              {active && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-t bg-primary" />}
-            </button>
-          ))}
-          <button onClick={() => navigate("/profile")} aria-label="Profile" className="flex h-11 flex-1 items-center justify-center">
-            <Avatar className="h-7 w-7 ring-1 ring-border">
-              {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
-              <AvatarFallback className="bg-primary/10 text-[10px] font-bold text-primary">{(profile?.full_name || "U")[0].toUpperCase()}</AvatarFallback>
-            </Avatar>
-          </button>
-        </nav>
+        <div className="h-2" />
       </header>
 
       {net.status === "offline" && (
