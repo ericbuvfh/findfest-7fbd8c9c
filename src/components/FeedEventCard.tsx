@@ -245,18 +245,18 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
       {/* Action bar — X style */}
       <div className="flex items-center justify-between px-3 pt-2.5 text-[13px] text-card-foreground">
-        <button onClick={() => setShowComments(true)} aria-label="Comment" className="flex items-center gap-1 hover:text-primary">
-          <MessageCircle className="h-[18px] w-[18px]" />{fmt(comments.length)}
-        </button>
-        <button onClick={handleRepost} aria-label="Repost" className={`flex items-center gap-1 ${isReposted ? "text-primary" : ""}`}>
-          <Repeat2 className="h-[18px] w-[18px]" />{isReposted ? "1" : ""}
-        </button>
         <button onClick={handleLike} aria-label="Like" className={`flex items-center gap-1 ${isLiked ? "text-primary" : ""}`}>
           <ThumbsUp className={`h-[18px] w-[18px] ${isLiked ? "fill-primary" : ""}`} />{fmt(likeCount)}
+        </button>
+        <button onClick={() => setShowComments(true)} aria-label="Comment" className="flex items-center gap-1 hover:text-primary">
+          <MessageCircle className="h-[18px] w-[18px]" />{fmt(comments.length)}
         </button>
         <span className="flex items-center gap-1" aria-label="Views">
           <Eye className="h-[18px] w-[18px]" />{fmt(views)}
         </span>
+        <button onClick={handleRepost} aria-label="Repost" className={`flex items-center gap-1 ${isReposted ? "text-primary" : ""}`}>
+          <Repeat2 className="h-[18px] w-[18px]" />{isReposted ? "1" : ""}
+        </button>
         <span className="flex items-center gap-3">
           <button onClick={handleSave} aria-label="Save" className={isSaved ? "text-primary" : ""}>
             <Bookmark className={`h-[18px] w-[18px] ${isSaved ? "fill-primary" : ""}`} />

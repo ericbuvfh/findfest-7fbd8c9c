@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Pencil, Search, Send } from "lucide-react";
+import { ArrowLeft, Camera, Pencil, Search, Send } from "lucide-react";
 import festerLogo from "@/assets/fester-ai-logo.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,13 +19,13 @@ const ago = (t: number) => {
   return `${Math.floor(s / 86400)}d`;
 };
 
-const TABS = ["All messages", "Unread", "Archived"] as const;
+const TABS = ["Messages", "Unread", "Requests"] as const;
 
 const InboxPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [store, setStore] = useState<Store>(load);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("All messages");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Messages");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -49,7 +49,7 @@ const InboxPage = () => {
     })
     .filter((r) => r.name.toLowerCase().includes(q.toLowerCase()))
     .filter((r) => tab !== "Unread" || r.unread > 0)
-    .filter((r) => tab !== "Archived")
+    .filter((r) => tab !== "Requests")
     .sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0)), [people, store, q, tab, user]);
 
   const [aiName, setAiName] = useState(() => localStorage.getItem("findfest_ai_name") || "Fester AI");
@@ -57,7 +57,7 @@ const InboxPage = () => {
   useEffect(() => localStorage.setItem("findfest_ai_name", aiName), [aiName]);
   const aiMsgs = store[AI_ID] || [];
   const aiRow = { id: AI_ID, name: aiName, avatar_url: festerLogo as string | null, last: aiMsgs[aiMsgs.length - 1], unread: 0 };
-  const allRows = (tab === "Archived" || !aiName.toLowerCase().includes(q.toLowerCase())) ? rows : [aiRow, ...rows];
+  const allRows = (tab === "Requests" || !aiName.toLowerCase().includes(q.toLowerCase())) ? rows : [aiRow, ...rows];
 
   const unreadTotal = rows.reduce((n, r) => n + r.unread, 0);
   const open = openId === AI_ID ? aiRow : rows.find((r) => r.id === openId) || people.find((p) => p.id === openId);
@@ -133,17 +133,31 @@ const InboxPage = () => {
     <main className="min-h-screen bg-background pb-24">
       <header className="flex items-center justify-between px-4 pt-4">
         <button onClick={() => navigate(-1)} aria-label="Back"><ArrowLeft className="h-5 w-5" /></button>
-        <h1 className="text-base font-bold">Inbox{unreadTotal ? ` (${unreadTotal})` : ""}</h1>
-        <Search className="h-5 w-5 text-muted-foreground" />
+        <h1 className="text-lg font-bold">Messages{unreadTotal ? ` (${unreadTotal})` : ""}</h1>
+        <button onClick={() => setOpenId(AI_ID)} aria-label="New message"><Pencil className="h-5 w-5" /></button>
       </header>
-      <div className="px-4 pt-3">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people" className="w-full rounded-full bg-muted px-4 py-2 text-sm outline-none" />
+      <div className="relative px-4 pt-3">
+        <Search className="absolute left-7 top-1/2 mt-1.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="w-full rounded-xl bg-muted py-2.5 pl-9 pr-4 text-sm outline-none" />
+      </div>
+      {/* Notes row */}
+      <div className="flex gap-4 overflow-x-auto px-4 pt-4 hide-scrollbar">
+        {[{ id: "me", name: "Your note", avatar_url: null as string | null, note: "+ Leave a note" }, { ...aiRow, note: "Ask me anything ✨" }, ...rows.slice(0, 8).map((r) => ({ ...r, note: "" }))].map((n) => (
+          <button key={n.id} onClick={() => n.id !== "me" && setOpenId(n.id)} className="flex w-16 shrink-0 flex-col items-center gap-1">
+            <div className="relative pt-5">
+              {n.note && <span className="absolute left-1/2 top-0 max-w-[80px] -translate-x-1/2 truncate rounded-xl bg-card px-2 py-0.5 text-[9px] text-card-foreground shadow">{n.note}</span>}
+              <Avatar className="h-14 w-14">{n.avatar_url && <AvatarImage src={n.avatar_url} />}<AvatarFallback>{n.name[0]}</AvatarFallback></Avatar>
+              {n.id !== "me" && <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-background bg-accent" />}
+            </div>
+            <span className="w-16 truncate text-center text-[11px] text-muted-foreground">{n.name}</span>
+          </button>
+        ))}
       </div>
       <div className="flex gap-2 overflow-x-auto px-4 py-3 hide-scrollbar">
         {TABS.map((t) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${tab === t ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`}>
-            {t}{t === "Unread" && unreadTotal ? `(${unreadTotal})` : ""}
+            className={`whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold ${tab === t ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+            {t}{t === "Unread" && unreadTotal ? ` (${unreadTotal})` : ""}
           </button>
         ))}
       </div>
@@ -162,7 +176,7 @@ const InboxPage = () => {
               </div>
               <div className="flex flex-col items-end gap-1">
                 {r.last && <span className="text-[11px] text-muted-foreground">{ago(r.last.at)}</span>}
-                {r.unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{r.unread}</span>}
+                {r.unread > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{r.unread}</span> : <Camera className="h-5 w-5 text-muted-foreground" />}
               </div>
             </button>
           </li>

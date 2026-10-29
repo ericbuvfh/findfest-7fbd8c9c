@@ -89,11 +89,17 @@ const StoriesBar = () => {
           </button>
         ))}
 
-        {groups.length === 0 && (
-          <div className="flex items-center text-[11px] text-muted-foreground">
-            No stories yet — add the first one.
-          </div>
-        )}
+        {Array.from({ length: Math.max(0, 5 - groups.length) }).map((_, i) => (
+          <button key={`ph-${i}`} onClick={addStory} className="flex flex-col items-center gap-1.5" aria-label="Add a story">
+            <div className="story-ring rounded-full p-[2.5px] opacity-70">
+              <div
+                className="h-14 w-14 rounded-full border-2 border-card"
+                style={{ background: ["hsl(199 95% 50%)", "hsl(268 85% 60%)", "hsl(330 85% 58%)", "hsl(28 95% 55%)", "hsl(160 70% 42%)"][i % 5] }}
+              />
+            </div>
+            <span className="w-16 truncate text-center text-[10px] font-medium text-muted-foreground">Story</span>
+          </button>
+        ))}
       </div>
 
       {viewer !== null && groups.length > 0 && (

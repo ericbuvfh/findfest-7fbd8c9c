@@ -1,8 +1,8 @@
-import logo from "@/assets/nova-logo.png";
+import logo from "@/assets/orbit-logo.png";
 
-/** Nova brand mark: glowing blue-violet spark on black. */
+/** Nova brand mark: white orbit ring + satellite dot on a cyan-violet squircle. */
 export const NetMark = ({ className = "h-7 w-7" }: { className?: string }) => (
-  <img src={logo} alt="Nova" width={1024} height={1024} className={`${className} rounded-md object-contain`} />
+  <img src={logo} alt="Nova" width={1024} height={1024} className={`${className} object-contain`} />
 );
 
 const NetLogo = ({ size = "text-2xl", mark = "h-7 w-7" }: { size?: string; mark?: string }) => (
