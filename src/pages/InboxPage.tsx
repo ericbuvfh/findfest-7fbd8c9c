@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Pencil, Search, Send } from "lucide-react";
+import { ArrowLeft, Camera, Pencil, Search, Send } from "lucide-react";
 import festerLogo from "@/assets/fester-ai-logo.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,13 +19,13 @@ const ago = (t: number) => {
   return `${Math.floor(s / 86400)}d`;
 };
 
-const TABS = ["All messages", "Unread", "Archived"] as const;
+const TABS = ["Messages", "Unread", "Requests"] as const;
 
 const InboxPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [store, setStore] = useState<Store>(load);
-  const [tab, setTab] = useState<(typeof TABS)[number]>("All messages");
+  const [tab, setTab] = useState<(typeof TABS)[number]>("Messages");
   const [q, setQ] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -49,7 +49,7 @@ const InboxPage = () => {
     })
     .filter((r) => r.name.toLowerCase().includes(q.toLowerCase()))
     .filter((r) => tab !== "Unread" || r.unread > 0)
-    .filter((r) => tab !== "Archived")
+    .filter((r) => tab !== "Requests")
     .sort((a, b) => (b.last?.at || 0) - (a.last?.at || 0)), [people, store, q, tab, user]);
 
   const [aiName, setAiName] = useState(() => localStorage.getItem("findfest_ai_name") || "Fester AI");
@@ -57,7 +57,7 @@ const InboxPage = () => {
   useEffect(() => localStorage.setItem("findfest_ai_name", aiName), [aiName]);
   const aiMsgs = store[AI_ID] || [];
   const aiRow = { id: AI_ID, name: aiName, avatar_url: festerLogo as string | null, last: aiMsgs[aiMsgs.length - 1], unread: 0 };
-  const allRows = (tab === "Archived" || !aiName.toLowerCase().includes(q.toLowerCase())) ? rows : [aiRow, ...rows];
+  const allRows = (tab === "Requests" || !aiName.toLowerCase().includes(q.toLowerCase())) ? rows : [aiRow, ...rows];
 
   const unreadTotal = rows.reduce((n, r) => n + r.unread, 0);
   const open = openId === AI_ID ? aiRow : rows.find((r) => r.id === openId) || people.find((p) => p.id === openId);
@@ -176,7 +176,7 @@ const InboxPage = () => {
               </div>
               <div className="flex flex-col items-end gap-1">
                 {r.last && <span className="text-[11px] text-muted-foreground">{ago(r.last.at)}</span>}
-                {r.unread > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{r.unread}</span>}
+                {r.unread > 0 ? <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{r.unread}</span> : <Camera className="h-5 w-5 text-muted-foreground" />}
               </div>
             </button>
           </li>
