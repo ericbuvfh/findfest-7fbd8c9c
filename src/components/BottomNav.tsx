@@ -24,15 +24,18 @@ const BottomNav = () => {
   if (location.pathname.startsWith("/auth")) return null;
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-card safe-area-bottom lg:hidden">
-      <div className="mx-auto flex h-14 max-w-[720px] items-center">
+    <nav className="fixed inset-x-3 bottom-3 z-50 rounded-[26px] border border-border bg-card/90 shadow-2xl backdrop-blur-xl safe-area-bottom lg:hidden">
+      <div className="mx-auto flex h-16 max-w-[720px] items-center px-1">
         {items.map((item) => {
           const active = location.pathname === item.path;
           const Icon = item.icon;
           if (item.center) {
             return (
               <button key={item.path} onClick={() => navigate(item.path)} aria-label={item.label} className="flex flex-1 justify-center">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary shadow-sm">
+                <span
+                  className="flex h-12 w-12 -translate-y-3 items-center justify-center rounded-2xl shadow-lg ring-4 ring-background transition-transform active:scale-95"
+                  style={{ background: "linear-gradient(135deg, hsl(190 100% 50%), hsl(268 90% 58%))" }}
+                >
                   <Plus className="h-6 w-6 text-primary-foreground" strokeWidth={2.8} />
                 </span>
               </button>
@@ -43,13 +46,14 @@ const BottomNav = () => {
               key={item.path}
               onClick={() => { window.scrollTo({ top: 0 }); navigate(item.path); }}
               aria-label={item.label}
-              className={`relative flex h-full flex-1 flex-col items-center justify-center gap-0.5 ${active ? "text-primary" : "text-muted-foreground"}`}
+              className={`relative flex h-full flex-1 flex-col items-center justify-center gap-1 transition-colors ${active ? "text-primary" : "text-muted-foreground"}`}
             >
-              <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition-colors ${active ? "bg-primary/15" : ""}`}>
+              <span className="relative">
                 <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.8} />
-                {item.dot && <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-destructive" />}
+                {item.dot && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-destructive" />}
               </span>
-              <span className="text-[11px] font-semibold leading-none">{item.label}</span>
+              <span className={`h-1 w-5 rounded-full transition-all ${active ? "" : "opacity-0"}`}
+                style={{ background: "linear-gradient(90deg, hsl(190 100% 50%), hsl(268 90% 58%))" }} />
             </button>
           );
         })}
