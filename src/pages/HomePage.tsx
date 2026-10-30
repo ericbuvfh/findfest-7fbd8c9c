@@ -250,19 +250,54 @@ const HomePage = () => {
             <button onClick={() => navigate("/post")} className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-bold text-primary-foreground">Post</button>
           </div>
         </div>
+        {/* Welcome intro */}
+        <div className="mx-3 mb-3 px-1">
+          <h1 className="text-[20px] font-bold leading-tight text-foreground">
+            Hi {(profile?.full_name || "there").split(" ")[0]}, what's happening around you?
+          </h1>
+          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
+            Discover moments, events and communities near you — and share your own.
+          </p>
+        </div>
         {isLoading ? <FeedSkeleton /> : (
           <>
             {/* Stories — user photos that disappear after 24 hours */}
+            <div className="mx-4 mb-1 flex items-baseline justify-between">
+              <h2 className="text-[15px] font-semibold text-foreground">Stories</h2>
+              <span className="text-[11px] text-muted-foreground">Gone in 24 hours</span>
+            </div>
             <StoriesBar />
             <TextStories />
           </>
         )}
 
+        {/* Feed filters */}
+        <div className="hide-scrollbar mx-3 my-3 flex gap-2 overflow-x-auto">
+          {["Popular", "For You", "Following", "#tech", "#music", "#outdoors", "#science", "#memes"].map((label, n) => (
+            <button
+              key={label}
+              onClick={() => (label.startsWith("#") ? navigate(`/explore?q=${encodeURIComponent(label)}`) : setFeedTab(label))}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
+                feedTab === label || (!feedTab && n === 0) ? "bg-primary text-primary-foreground" : "bg-card text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="mx-4 mb-2">
+          <h2 className="text-[15px] font-semibold text-foreground">Latest from the community</h2>
+          <p className="text-[12px] text-muted-foreground">Photos, stories and plans people are sharing right now.</p>
+        </div>
 
         {/* Main scrolling feed — post cards with sections woven in */}
         <section>
           {!isLoading && feedPosts.length === 0 && (
-            <p className="py-8 text-center text-sm text-muted-foreground">No events yet. Be the first to post one!</p>
+            <div className="mx-3 rounded-2xl bg-card px-4 py-8 text-center">
+              <p className="text-[15px] font-semibold text-foreground">Nothing here yet</p>
+              <p className="mt-1 text-[13px] text-muted-foreground">Be the first to share a moment — a photo, a story or something happening near you.</p>
+              <button onClick={() => navigate("/post")} className="mt-3 rounded-full bg-primary px-5 py-2 text-[13px] font-semibold text-primary-foreground">Share a moment</button>
+            </div>
           )}
 
           <div>

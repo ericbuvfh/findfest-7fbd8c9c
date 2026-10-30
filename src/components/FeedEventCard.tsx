@@ -73,6 +73,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const cardRef = useRef<HTMLElement>(null);
   const [following, setFollowing] = useState(false);
   const [slide, setSlide] = useState(0);
+  const [zoom, setZoom] = useState<string | null>(null);
   const frames = (event.slideshowData?.frames || []).map((f) => f.url).filter(Boolean);
   const views = useMemo(() => {
     let h = 0; for (const c of event.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -270,6 +271,11 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
       </div>
 
       {isRealEvent && <CommentsSheet targetId={event.id} open={showComments} onClose={() => setShowComments(false)} />}
+      {zoom && (
+        <div role="dialog" aria-label="Full photo" onClick={() => setZoom(null)} className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/95 p-3">
+          <img src={zoom} alt={event.title} className="max-h-full max-w-full object-contain" />
+        </div>
+      )}
     </article>
   );
 };
