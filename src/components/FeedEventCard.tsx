@@ -233,7 +233,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
                 {frames.map((src, n) => (
                   <div key={n} className="relative h-full w-full flex-shrink-0 snap-center overflow-hidden">
                     <img src={src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
-                    <img src={src} alt={`${event.title} ${n + 1}`} loading="lazy" onClick={() => setZoom(src)} className="relative h-full w-full cursor-zoom-in object-contain" />
+                    <img src={src} alt={`${event.title} ${n + 1}`} loading="lazy" onClick={() => setZoom(src)} className="relative h-full w-full cursor-zoom-in object-cover" />
                   </div>
                 ))}
               </div>
@@ -242,7 +242,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
           ) : event.image && !event.image.includes("placeholder") ? (
             <div className="relative aspect-video w-full overflow-hidden bg-muted">
               <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
-              <img src={event.image} alt={event.title} loading="lazy" onClick={() => setZoom(event.image)} className="relative h-full w-full cursor-zoom-in object-contain" />
+              <img src={event.image} alt={event.title} loading="lazy" onClick={() => setZoom(event.image)} className="relative h-full w-full cursor-zoom-in object-cover" />
             </div>
           ) : null}
         </>
