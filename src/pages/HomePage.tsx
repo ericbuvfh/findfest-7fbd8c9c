@@ -195,6 +195,7 @@ const HomePage = () => {
   const feedPosts = useMemo(() => [...upcomingEvents, ...liveEvents], [upcomingEvents, liveEvents]);
 
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
+  const [feedTab, setFeedTab] = useState("Popular");
   const loaderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
