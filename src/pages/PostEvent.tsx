@@ -32,8 +32,9 @@ const fitToPostFrame = (file: File): Promise<{ file: File; preview: string }> =>
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const width = 1080;
-      const height = 1080; // square, image fitted inside without cropping
+      // Standard 16:9 frame (1280x720). Whole photo is fitted inside — never cropped or stretched.
+      const width = 1280;
+      const height = 720;
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
@@ -43,22 +44,32 @@ const fitToPostFrame = (file: File): Promise<{ file: File; preview: string }> =>
         reject(new Error("Image processing is unavailable"));
         return;
       }
+      // Soft blurred copy fills the empty sides
       const cover = Math.max(width / img.width, height / img.height);
-      context.filter = "blur(24px)";
+      context.filter = "blur(28px) brightness(0.8)";
       context.drawImage(img, (width - img.width * cover) / 2, (height - img.height * cover) / 2, img.width * cover, img.height * cover);
       context.filter = "none";
-      const fittedWidth = img.width * cover;
-      const fittedHeight = img.height * cover;
+      // Full, uncropped photo on top
+      const contain = Math.min(width / img.width, height / img.height);
+      const fittedWidth = img.width * contain;
+      const fittedHeight = img.height * contain;
       context.drawImage(img, (width - fittedWidth) / 2, (height - fittedHeight) / 2, fittedWidth, fittedHeight);
       URL.revokeObjectURL(url);
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          reject(new Error("Could not prepare this image"));
-          return;
-        }
-        const fitted = new File([blob], `poster-${Date.now()}.webp`, { type: "image/webp" });
-        resolve({ file: fitted, preview: URL.createObjectURL(fitted) });
-      }, "image/webp", 0.9);
+      const MAX_BYTES = 450 * 1024;
+      const encode = (quality: number) => {
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            reject(new Error("Could not prepare this image"));
+            return;
+          }
+          if (blob.size > MAX_BYTES && quality > 0.5) return encode(quality - 0.1);
+          const type = blob.type || "image/jpeg";
+          const ext = type.includes("webp") ? "webp" : "jpg";
+          const fitted = new File([blob], `post-${Date.now()}.${ext}`, { type });
+          resolve({ file: fitted, preview: URL.createObjectURL(fitted) });
+        }, "image/webp", quality);
+      };
+      encode(0.88);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);

@@ -73,6 +73,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const cardRef = useRef<HTMLElement>(null);
   const [following, setFollowing] = useState(false);
   const [slide, setSlide] = useState(0);
+  const [zoom, setZoom] = useState<string | null>(null);
   const frames = (event.slideshowData?.frames || []).map((f) => f.url).filter(Boolean);
   const views = useMemo(() => {
     let h = 0; for (const c of event.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -221,23 +222,27 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             </p>
           )}
           {embed ? (
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-foreground">
+            <div className="relative aspect-video w-full overflow-hidden bg-foreground">
               {embed.kind === "video"
-                ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-cover" />
+                ? <video src={embed.src} controls playsInline muted loop className="h-full w-full object-contain" />
                 : <iframe src={embed.src} title={event.title} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen className="h-full w-full border-0" loading="lazy" />}
             </div>
           ) : frames.length > 1 ? (
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
+            <div className="relative aspect-video w-full overflow-hidden bg-muted">
               <div className="flex h-full snap-x snap-mandatory overflow-x-auto hide-scrollbar" onScroll={(e) => { const el = e.currentTarget; setSlide(Math.round(el.scrollLeft / el.clientWidth)); }}>
                 {frames.map((src, n) => (
-                  <img key={n} src={src} alt={`${event.title} ${n + 1}`} loading="lazy" className="h-full w-full flex-shrink-0 snap-center object-cover" />
+                  <div key={n} className="relative h-full w-full flex-shrink-0 snap-center overflow-hidden">
+                    <img src={src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
+                    <img src={src} alt={`${event.title} ${n + 1}`} loading="lazy" onClick={() => setZoom(src)} className="relative h-full w-full cursor-zoom-in object-contain" />
+                  </div>
                 ))}
               </div>
               <span className="absolute right-2 top-2 rounded-full bg-foreground/70 px-2 py-0.5 text-[11px] font-bold text-card">{slide + 1}/{frames.length}</span>
             </div>
           ) : event.image && !event.image.includes("placeholder") ? (
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
-              <img src={event.image} alt={event.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+            <div className="relative aspect-video w-full overflow-hidden bg-muted">
+              <img src={event.image} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
+              <img src={event.image} alt={event.title} loading="lazy" onClick={() => setZoom(event.image)} className="relative h-full w-full cursor-zoom-in object-contain" />
             </div>
           ) : null}
         </>
@@ -266,6 +271,11 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
       </div>
 
       {isRealEvent && <CommentsSheet targetId={event.id} open={showComments} onClose={() => setShowComments(false)} />}
+      {zoom && (
+        <div role="dialog" aria-label="Full photo" onClick={() => setZoom(null)} className="fixed inset-0 z-[100] flex items-center justify-center bg-foreground/95 p-3">
+          <img src={zoom} alt={event.title} className="max-h-full max-w-full object-contain" />
+        </div>
+      )}
     </article>
   );
 };
