@@ -55,7 +55,7 @@ const StoriesBar = () => {
       <div className="flex gap-4 overflow-x-auto hide-scrollbar pb-1">
         {/* Add your story */}
         <button onClick={addStory} className="group flex flex-col items-center gap-1.5">
-          <div className="relative h-[60px] w-[60px] overflow-hidden rounded-full border-2 border-dashed border-primary/40 bg-accent transition-colors group-hover:border-primary">
+          <div className="relative h-[60px] w-[60px] overflow-hidden rounded-2xl border-2 border-dashed border-primary/40 bg-accent transition-colors group-hover:border-primary">
             {myAvatar ? (
               <img src={myAvatar} alt="You" className="h-full w-full object-cover opacity-80" />
             ) : null}
@@ -74,12 +74,12 @@ const StoriesBar = () => {
 
         {groups.map((g, i) => (
           <button key={g.userId} onClick={() => setViewer(i)} className="flex flex-col items-center gap-1.5 group">
-            <div className="story-ring rounded-full p-[2.5px] transition-transform group-active:scale-95">
-              <div className="h-14 w-14 overflow-hidden rounded-full border-2 border-card">
+            <div className="story-ring rounded-2xl p-[2.5px] transition-transform group-active:scale-95">
+              <div className="h-14 w-14 overflow-hidden rounded-2xl border-2 border-card">
                 <img
                   src={g.stories[0].imageUrl}
                   alt={g.authorName}
-                  className="h-full w-full rounded-full object-cover"
+                  className="h-full w-full rounded-2xl object-cover"
                 />
               </div>
             </div>
@@ -91,9 +91,9 @@ const StoriesBar = () => {
 
         {Array.from({ length: Math.max(0, 5 - groups.length) }).map((_, i) => (
           <button key={`ph-${i}`} onClick={addStory} className="flex flex-col items-center gap-1.5" aria-label="Add a story">
-            <div className="story-ring rounded-full p-[2.5px] opacity-70">
+            <div className="story-ring rounded-2xl p-[2.5px] opacity-70">
               <div
-                className="h-14 w-14 rounded-full border-2 border-card"
+                className="h-14 w-14 rounded-2xl border-2 border-card"
                 style={{ background: ["hsl(199 95% 50%)", "hsl(268 85% 60%)", "hsl(330 85% 58%)", "hsl(28 95% 55%)", "hsl(160 70% 42%)"][i % 5] }}
               />
             </div>

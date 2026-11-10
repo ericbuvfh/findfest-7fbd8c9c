@@ -1,4 +1,4 @@
-import { House, Plus, MessageCircle, CircleUserRound } from "lucide-react";
+import { House, Plus, Clapperboard, CircleUserRound } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const FourCircles = ({ className, strokeWidth = 2 }: { className?: string; strokeWidth?: number }) => (
@@ -14,7 +14,7 @@ const items = [
   { icon: House, label: "Home", path: "/" },
   { icon: FourCircles, label: "Explore", path: "/explore" },
   { icon: Plus, label: "Create", path: "/post", center: true },
-  { icon: MessageCircle, label: "Inbox", path: "/inbox", dot: true },
+  { icon: Clapperboard, label: "Videos", path: "/videos", dot: false },
   { icon: CircleUserRound, label: "Profile", path: "/profile" },
 ];
 

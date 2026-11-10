@@ -75,13 +75,18 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const [slide, setSlide] = useState(0);
   const [zoom, setZoom] = useState<string | null>(null);
   const frames = (event.slideshowData?.frames || []).map((f) => f.url).filter(Boolean);
-  const views = useMemo(() => {
+  // Demo engagement: stable "random" base per post (thousands to millions), plus real activity on top.
+  const fake = useMemo(() => {
     let h = 0; for (const c of event.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return ((event.likesCount ?? 0) + 1) * 40 + (h % 900);
-  }, [event.id, event.likesCount]);
-  const fmt = (n: number) => (n <= 0 ? "" : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(n));
+    const r = (salt: number) => { const x = Math.sin(h + salt) * 10000; return x - Math.floor(x); };
+    const big = (salt: number, max: number) => Math.floor(Math.pow(r(salt), 3) * max) + Math.floor(r(salt + 9) * 900);
+    const likes = big(1, 2_400_000);
+    return { likes, comments: Math.floor(likes * (0.02 + r(2) * 0.06)), reposts: Math.floor(likes * (0.01 + r(3) * 0.05)), shares: Math.floor(likes * (0.01 + r(4) * 0.04)), views: likes * (8 + Math.floor(r(5) * 30)) };
+  }, [event.id]);
+  const fmt = (n: number) => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K` : String(n);
+  const views = fake.views;
 
-  const { data: comments = [] } = useComments(showComments && isRealEvent ? event.id : undefined, "event");
+  const { data: comments = [] } = useComments(isRealEvent ? event.id : undefined, "event");
   const addComment = useAddComment();
 
   const isSaved = favorites.some((f) => f.event_id === event.id && f.type === "saved");
@@ -125,7 +130,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const handleTag = async () => {
     const url = `${window.location.origin}/?event=${event.id}`;
     if (navigator.share) {
-      try { await navigator.share({ title: event.title, text: `Tagging you in ${event.title} on Blaze!`, url }); return; } catch {}
+      try { await navigator.share({ title: event.title, text: `Tagging you in ${event.title} on FindFest!`, url }); return; } catch {}
     }
     try {
       await navigator.clipboard.writeText(url);
@@ -251,22 +256,22 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
       {/* Action bar — X style */}
       <div className="flex items-center justify-between px-3 pt-2.5 text-[13px] text-card-foreground">
         <button onClick={handleLike} aria-label="Like" className={`flex items-center gap-1 ${isLiked ? "text-primary" : ""}`}>
-          <ThumbsUp className={`h-[18px] w-[18px] ${isLiked ? "fill-primary" : ""}`} />{fmt(likeCount)}
+          <ThumbsUp className={`h-[18px] w-[18px] ${isLiked ? "fill-primary" : ""}`} />{fmt(fake.likes + likeCount)}
         </button>
         <button onClick={() => setShowComments(true)} aria-label="Comment" className="flex items-center gap-1 hover:text-primary">
-          <MessageCircle className="h-[18px] w-[18px]" />{fmt(comments.length)}
+          <MessageCircle className="h-[18px] w-[18px]" />{fmt(fake.comments + comments.length)}
         </button>
         <span className="flex items-center gap-1" aria-label="Views">
           <Eye className="h-[18px] w-[18px]" />{fmt(views)}
         </span>
         <button onClick={handleRepost} aria-label="Repost" className={`flex items-center gap-1 ${isReposted ? "text-primary" : ""}`}>
-          <Repeat2 className="h-[18px] w-[18px]" />{isReposted ? "1" : ""}
+          <Repeat2 className="h-[18px] w-[18px]" />{fmt(fake.reposts + (isReposted ? 1 : 0))}
         </button>
         <span className="flex items-center gap-3">
           <button onClick={handleSave} aria-label="Save" className={isSaved ? "text-primary" : ""}>
             <Bookmark className={`h-[18px] w-[18px] ${isSaved ? "fill-primary" : ""}`} />
           </button>
-          <button onClick={handleTag} aria-label="Share"><Share className="h-[18px] w-[18px]" /></button>
+          <button onClick={handleTag} aria-label="Share" className="flex items-center gap-1"><Share className="h-[18px] w-[18px]" />{fmt(fake.shares)}</button>
         </span>
       </div>
 
