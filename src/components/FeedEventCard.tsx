@@ -167,7 +167,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   if (hidden) return null;
 
   return (
-    <article ref={cardRef} className="mb-3 w-full border-y border-border/40 bg-card pb-2">
+    <article ref={cardRef} className="mb-4 w-full bg-card pb-2">
       {/* Header — X style: avatar, name + badge, @handle, Follow */}
       <div className="flex items-start gap-2.5 px-3 pt-3 pb-2">
         <button onClick={() => event.ownerId && navigate(`/profile?user=${event.ownerId}`)}>

@@ -44,16 +44,9 @@ const fitToPostFrame = (file: File): Promise<{ file: File; preview: string }> =>
         reject(new Error("Image processing is unavailable"));
         return;
       }
-      // Soft blurred copy fills the empty sides
+      // Photo fills the whole frame edge to edge — no side strips, no stretching.
       const cover = Math.max(width / img.width, height / img.height);
-      context.filter = "blur(28px) brightness(0.8)";
       context.drawImage(img, (width - img.width * cover) / 2, (height - img.height * cover) / 2, img.width * cover, img.height * cover);
-      context.filter = "none";
-      // Full, uncropped photo on top
-      const contain = Math.min(width / img.width, height / img.height);
-      const fittedWidth = img.width * contain;
-      const fittedHeight = img.height * contain;
-      context.drawImage(img, (width - fittedWidth) / 2, (height - fittedHeight) / 2, fittedWidth, fittedHeight);
       URL.revokeObjectURL(url);
       const MAX_BYTES = 450 * 1024;
       const encode = (quality: number) => {

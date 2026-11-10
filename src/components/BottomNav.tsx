@@ -34,7 +34,7 @@ const BottomNav = () => {
               <button key={item.path} onClick={() => navigate(item.path)} aria-label={item.label} className="flex flex-1 justify-center">
                 <span
                   className="flex h-12 w-12 -translate-y-3 items-center justify-center rounded-2xl shadow-lg ring-4 ring-background transition-transform active:scale-95"
-                  style={{ background: "linear-gradient(135deg, hsl(190 100% 50%), hsl(268 90% 58%))" }}
+                  style={{ background: "linear-gradient(135deg, hsl(350 82% 50%), hsl(22 100% 52%))" }}
                 >
                   <Plus className="h-6 w-6 text-primary-foreground" strokeWidth={2.8} />
                 </span>
@@ -53,7 +53,7 @@ const BottomNav = () => {
                 {item.dot && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-destructive" />}
               </span>
               <span className={`h-1 w-5 rounded-full transition-all ${active ? "" : "opacity-0"}`}
-                style={{ background: "linear-gradient(90deg, hsl(190 100% 50%), hsl(268 90% 58%))" }} />
+                style={{ background: "linear-gradient(90deg, hsl(350 82% 50%), hsl(22 100% 52%))" }} />
             </button>
           );
         })}

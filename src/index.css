@@ -4,30 +4,30 @@
 
 @layer base {
   :root {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 96%;
-    --card: 0 0% 9%;
-    --card-foreground: 0 0% 96%;
-    --popover: 0 0% 11%;
-    --popover-foreground: 0 0% 96%;
-    --primary: 210 100% 56%;
+    --background: 0 0% 100%;
+    --foreground: 0 0% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 8%;
+    --primary: 350 82% 50%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 0 0% 96%;
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 62%;
-    --accent: 0 0% 17%;
-    --accent-foreground: 0 0% 96%;
-    --destructive: 0 84% 58%;
+    --secondary: 22 100% 52%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 95%;
+    --muted-foreground: 0 0% 42%;
+    --accent: 22 100% 95%;
+    --accent-foreground: 18 90% 40%;
+    --destructive: 0 84% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 18%;
-    --input: 0 0% 18%;
-    --ring: 210 100% 56%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 350 82% 50%;
     --radius: 0.9rem;
-    --link: 210 100% 65%;
-    --story-ring: conic-gradient(from 200deg, hsl(210 100% 56%), hsl(280 90% 62%), hsl(330 90% 60%), hsl(210 100% 56%));
-    --brand-cyan: 210 100% 56%;
-    --brand-pink: 330 90% 60%;
+    --link: 350 82% 48%;
+    --story-ring: conic-gradient(from 200deg, hsl(350 82% 50%), hsl(22 100% 52%), hsl(38 100% 55%), hsl(350 82% 50%));
+    --brand-cyan: 350 82% 50%;
+    --brand-pink: 22 100% 52%;
 
     --teal: 185 60% 30%;
     --teal-light: 185 50% 45%;

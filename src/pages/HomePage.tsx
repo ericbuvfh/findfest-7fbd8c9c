@@ -240,10 +240,24 @@ const HomePage = () => {
       )}
 
       <div className="pt-2">
-        {/* Quick composer — right under the top bar, above stories */}
-        <div className="mx-3 mb-3 rounded-2xl bg-card p-3 shadow-sm">
+        {/* Sliding feed menu — top */}
+        <div className="hide-scrollbar mx-3 mb-3 flex gap-2 overflow-x-auto">
+          {["Popular", "For You", "Following", "#tech", "#music", "#outdoors", "#science", "#memes"].map((label, n) => (
+            <button
+              key={label}
+              onClick={() => (label.startsWith("#") ? navigate(`/explore?q=${encodeURIComponent(label)}`) : setFeedTab(label))}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors ${
+                feedTab === label || (!feedTab && n === 0) ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {/* Quick composer */}
+        <div className="mx-3 mb-3 rounded-full bg-muted px-3 py-2">
           <div className="flex items-center gap-2.5">
-            <Avatar className="h-9 w-9">
+            <Avatar className="h-8 w-8">
               {profile?.avatar_url && <AvatarImage src={profile.avatar_url} />}
               <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">{(profile?.full_name || "U")[0].toUpperCase()}</AvatarFallback>
             </Avatar>
@@ -251,45 +265,12 @@ const HomePage = () => {
             <button onClick={() => navigate("/post")} className="rounded-full bg-primary px-4 py-1.5 text-[13px] font-bold text-primary-foreground">Post</button>
           </div>
         </div>
-        {/* Welcome intro */}
-        <div className="mx-3 mb-3 px-1">
-          <h1 className="text-[20px] font-bold leading-tight text-foreground">
-            Hi {(profile?.full_name || "there").split(" ")[0]}, what's happening around you?
-          </h1>
-          <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-            Discover moments, events and communities near you — and share your own.
-          </p>
-        </div>
         {isLoading ? <FeedSkeleton /> : (
           <>
-            {/* Stories — user photos that disappear after 24 hours */}
-            <div className="mx-4 mb-1 flex items-baseline justify-between">
-              <h2 className="text-[15px] font-semibold text-foreground">Stories</h2>
-              <span className="text-[11px] text-muted-foreground">Gone in 24 hours</span>
-            </div>
             <StoriesBar />
             <TextStories />
           </>
         )}
-
-        {/* Feed filters */}
-        <div className="hide-scrollbar mx-3 my-3 flex gap-2 overflow-x-auto">
-          {["Popular", "For You", "Following", "#tech", "#music", "#outdoors", "#science", "#memes"].map((label, n) => (
-            <button
-              key={label}
-              onClick={() => (label.startsWith("#") ? navigate(`/explore?q=${encodeURIComponent(label)}`) : setFeedTab(label))}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors ${
-                feedTab === label || (!feedTab && n === 0) ? "bg-primary text-primary-foreground" : "bg-card text-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div className="mx-4 mb-2">
-          <h2 className="text-[15px] font-semibold text-foreground">Latest from the community</h2>
-          <p className="text-[12px] text-muted-foreground">Photos, stories and plans people are sharing right now.</p>
-        </div>
 
         {/* Main scrolling feed — post cards with sections woven in */}
         <section>
