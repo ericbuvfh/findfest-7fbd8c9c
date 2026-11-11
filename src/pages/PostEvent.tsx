@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import SoundPicker from "@/components/SoundPicker";
 import type { DeezerTrack } from "@/lib/deezer";
 import { toEmbed, videoThumb } from "@/lib/deezer";
-import { Music2, Video } from "lucide-react";
+import { Music2, Video, MapPin, Plus, ChevronRight, Globe, Lock, MoreHorizontal, Share2, MessageCircle, Send, Link2, FileText } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { connectivity } from "@/lib/connectivity";
 import { queuePost } from "@/lib/syncEngine";
@@ -266,10 +266,10 @@ const PostEvent = () => {
         date: today,
         end_date: null,
         time: "12:00",
-        location: "Blaze",
+        location: form.location.trim() || "FindFest",
         category: "Community",
         price: "Free",
-        ticket_link: null,
+        ticket_link: form.ticketLink.trim() || null,
         video_url: toEmbed(form.videoUrl) ? form.videoUrl.trim() : null,
         slideshow_data: (() => { const d: Record<string, unknown> = {}; if (uploaded.length > 1) d.frames = uploaded.map((url) => ({ url })); if (form.privacy !== "public") d.privacy = form.privacy; if (sound) d.sound = { id: sound.id, title: sound.title, artist: sound.artist, cover: sound.cover, preview: (sound as { preview?: string }).preview }; if (textBg && !form.photo && !form.videoUrl.trim() && form.description.length <= TEXT_POST_MAX) d.bg = textBg; return Object.keys(d).length ? d : null; })(),
       } as never);
@@ -303,165 +303,161 @@ const PostEvent = () => {
     );
   }
 
+  const DRAFT_KEY = "findfest_post_draft";
+  const saveDraft = () => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({ description: form.description, location: form.location, ticketLink: form.ticketLink, privacy: form.privacy }));
+    toast({ title: "Saved to drafts" });
+  };
+  const loadDraft = () => {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return toast({ title: "No drafts yet" });
+    const d = JSON.parse(raw);
+    setForm((c) => ({ ...c, ...d }));
+    toast({ title: "Draft loaded" });
+  };
+  const addTag = (ch: string) => update("description", `${form.description}${form.description && !form.description.endsWith(" ") ? " " : ""}${ch}`);
+  const prompts = ["what's happening near you?", "share the vibe 🔥", "best moment of the day"];
+
   return (
-    <main className="min-h-screen bg-muted/50 pb-24 lg:py-8">
-      <section className="mx-auto min-h-screen w-full max-w-2xl bg-background lg:min-h-0 lg:border lg:border-border lg:shadow-sm">
-        <header className="grid h-14 grid-cols-[44px_1fr_88px] items-center border-b border-border px-2">
-          <Button variant="ghost" size="icon" aria-label="Go back" onClick={() => navigate(-1)}>
-            <ArrowLeft />
-          </Button>
-          <h1 className="text-center font-display text-sm font-bold text-foreground">Create Post</h1>
-          <Button size="sm" onClick={publish} disabled={!valid || submitting}>
-            {submitting ? <Loader2 className="animate-spin" /> : "Publish"}
-          </Button>
+    <main className="min-h-screen bg-background pb-28">
+      <section className="mx-auto w-full max-w-2xl">
+        <header className="flex h-12 items-center px-2">
+          <button aria-label="Go back" onClick={() => navigate(-1)} className="p-2"><ArrowLeft className="h-6 w-6" /></button>
         </header>
 
-        <div className="space-y-4 p-4">
-          {/* Photos — above the caption. Pick one or many. */}
-          <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
-          <div className="flex items-start gap-3">
-            <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto hide-scrollbar">
-              {photos.map((p, n) => (
-                <div key={p.preview} className="relative h-24 w-20 shrink-0 overflow-hidden rounded-md border border-border bg-muted">
-                  <img src={p.preview} alt={`Photo ${n + 1}`} className="h-full w-full object-cover" />
-                  <Button type="button" variant="secondary" size="icon" className="absolute right-1 top-1 h-6 w-6" aria-label="Remove photo" onClick={() => removePhoto(n)}>
-                    <XIcon />
-                  </Button>
-                </div>
-              ))}
-              {photos.length < MAX_PHOTOS && (
-                <Button type="button" variant="outline" className="h-24 w-20 shrink-0 flex-col gap-1 px-1 text-[10px]" onClick={() => fileRef.current?.click()}>
-                  <ImageIcon className="h-5 w-5" />
-                  {photos.length ? "Add more" : "Add photos"}
-                </Button>
-              )}
-            </div>
-            <div className="w-28 shrink-0 rounded-md border border-border bg-card px-2 py-2">
-              <span className="block text-[10px] text-muted-foreground">Who can see</span>
-              <select value={form.privacy} onChange={(event) => update("privacy", event.target.value as "public" | "followers")} className="w-full bg-transparent text-xs font-bold text-foreground outline-none">
-                <option value="public">Public</option>
-                <option value="followers">Private</option>
-              </select>
-            </div>
-          </div>
-          <div className="rounded-md border border-border bg-card">
-            <div className="flex items-center justify-between border-b border-border/70 px-3 py-2">
-              <span className="text-xs font-semibold text-foreground">Caption</span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-7 px-2 text-[11px] text-primary"
-                onClick={editCaptionWithAI}
-                disabled={editingCaption || !form.description.trim()}
-              >
-                {editingCaption ? <Loader2 className="animate-spin" /> : <Sparkles />}
-                Edit with AI
-              </Button>
-            </div>
-            <textarea
-              value={form.description}
-              onChange={(event) => update("description", event.target.value)}
-              maxLength={asStory ? undefined : MAX_DESC}
-              rows={5}
-              placeholder="What's on your mind?"
-              className="w-full resize-none bg-transparent px-3 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            />
-            <div className="flex h-10 items-center justify-between border-t border-border/70 px-2">
-              <div className="flex items-center gap-1">
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Add photo" onClick={() => fileRef.current?.click()}>
-                  <ImageIcon />
-                </Button>
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Add sound" onClick={() => setSoundOpen(true)}>
-                  <Music2 />
-                </Button>
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Add video link" onClick={() => setShowVideo((v) => !v)}>
-                  <Video />
-                </Button>
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-base font-bold" aria-label="Add hashtag" onClick={() => update("description", `${form.description}${form.description && !form.description.endsWith(" ") ? " " : ""}#`)}>#</Button>
-                <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-base font-bold" aria-label="Tag someone" onClick={() => update("description", `${form.description}${form.description && !form.description.endsWith(" ") ? " " : ""}@`)}>@</Button>
-              </div>
-              <span className="text-[10px] text-muted-foreground">{asStory ? form.description.length : `${form.description.length}/${MAX_DESC}`}</span>
-            </div>
-          </div>
+        <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={handlePhoto} className="hidden" />
 
-          {!form.photo && !form.videoUrl.trim() && (asStory || form.description.length <= TEXT_POST_MAX) && (
-            <div className="rounded-md border border-border bg-card p-3">
-              <p className="mb-2 text-xs font-semibold text-foreground">Background colour (text only)</p>
-              <div className="flex gap-2">
-                <button type="button" onClick={() => setTextBg(null)} aria-label="No background" className={`h-8 w-8 rounded-md border border-border bg-card ${!textBg ? "ring-2 ring-primary ring-offset-1" : ""}`} />
-                {TEXT_BGS.map((b) => (
-                  <button key={b.id} type="button" onClick={() => setTextBg(b.id)} aria-label={b.id} style={{ background: b.css }} className={`h-8 w-8 rounded-md ${textBg === b.id ? "ring-2 ring-primary ring-offset-1" : ""}`} />
-                ))}
-              </div>
-              {textBg && form.description.trim() && (
-                <div className="mt-3 flex min-h-[140px] items-center justify-center rounded-md p-4 text-center text-lg font-bold" style={{ background: TEXT_BGS.find((b) => b.id === textBg)?.css, color: "#fff" }}>{form.description}</div>
-              )}
-              <label className="mt-3 flex items-center justify-between">
-                <span className="text-xs text-foreground"><span className="font-semibold">Share as story</span> — long text post, no character limit</span>
-                <Switch checked={asStory} onCheckedChange={setAsStory} />
-              </label>
-            </div>
-          )}
-          {form.photo && (
-            <Button type="button" variant="outline" size="sm" onClick={() => form.photo && scanPoster(form.photo)} disabled={scanning}>
-              {scanning ? <Loader2 className="animate-spin" /> : <Sparkles />} Edit with AI (fill from photo)
-            </Button>
-          )}
-
-          <SoundPicker open={soundOpen} onClose={() => setSoundOpen(false)} onPick={setSound} />
-          {sound && (
-            <div className="flex items-center gap-3 rounded-md border border-border bg-card p-2">
-              <img src={sound.cover} alt="" className="h-10 w-10 rounded object-cover" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-foreground">{sound.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{sound.artist} · 30s preview</p>
-              </div>
-              <Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Remove sound" onClick={() => setSound(null)}><XIcon /></Button>
-            </div>
-          )}
-          {(showVideo || form.videoUrl) && (
-            <div className="space-y-1">
-              <input value={form.videoUrl} onChange={(e) => update("videoUrl", e.target.value)}
-                placeholder="Paste a video link (YouTube, TikTok, Instagram, Streamable, Vimeo or .mp4)"
-                className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus:ring-2 focus:ring-ring" />
-              {form.videoUrl && !toEmbed(form.videoUrl) && <p className="text-[11px] text-destructive">This link can't be played — try another.</p>}
-            </div>
-          )}
-
-          {!termsAccepted && (
-            <label className="flex items-start gap-2 rounded-md border border-border bg-card p-3 text-[11px] text-muted-foreground">
-              <input
-                type="checkbox"
-                className="mt-0.5 accent-primary"
-                checked={termsAccepted}
-                onChange={(event) => {
-                  const accepted = event.target.checked;
-                  setTermsAccepted(accepted);
-                  if (accepted) localStorage.setItem(TERMS_KEY, "1");
-                }}
-              />
-              <span>I accept the posting terms. Posting is free.</span>
-            </label>
-          )}
-
-          {submitting && (
-            <div className="space-y-1">
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full bg-primary transition-all" style={{ width: `${stage === "Uploading" ? progress : stage === "Publishing" ? 100 : 15}%` }} />
-              </div>
-              <p className="text-center text-[10px] text-muted-foreground">{stage}{stage === "Uploading" ? ` ${progress}%` : ""}</p>
-            </div>
-          )}
-
-          <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <Button variant="ghost" onClick={() => navigate(-1)} disabled={submitting}>Cancel</Button>
-            <Button onClick={publish} disabled={!valid || submitting}>
-              {submitting ? <Loader2 className="animate-spin" /> : "Publish"}
-            </Button>
+        <div className="flex gap-3 px-4">
+          <textarea value={form.description} onChange={(e) => update("description", e.target.value)}
+            maxLength={asStory ? undefined : MAX_DESC} rows={6} placeholder="Add a description…"
+            className="min-h-[150px] flex-1 resize-none bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground" />
+          <div className="relative h-[150px] w-[112px] shrink-0 overflow-hidden rounded-lg bg-muted">
+            {form.photoPreview ? (
+              <>
+                <img src={form.photoPreview} alt="Preview" className="h-full w-full object-cover" />
+                <span className="absolute left-2 top-1.5 text-xs font-semibold text-background drop-shadow">Preview</span>
+                {photos.length > 1 && <span className="absolute right-1.5 top-1.5 rounded-full bg-foreground/60 px-1.5 text-[10px] text-background">{photos.length}</span>}
+                <button type="button" onClick={() => fileRef.current?.click()} className="absolute inset-x-0 bottom-0 bg-foreground/50 py-1.5 text-xs font-semibold text-background">Edit cover</button>
+              </>
+            ) : (
+              <button type="button" onClick={() => fileRef.current?.click()} className="flex h-full w-full flex-col items-center justify-center gap-1 text-xs text-muted-foreground">
+                <ImageIcon className="h-6 w-6" /> Add photos
+              </button>
+            )}
           </div>
         </div>
+
+        {photos.length > 1 && (
+          <div className="mt-2 flex gap-2 overflow-x-auto px-4 hide-scrollbar">
+            {photos.map((p, n) => (
+              <div key={p.preview} className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md">
+                <img src={p.preview} alt={`Photo ${n + 1}`} className="h-full w-full object-cover" />
+                <button aria-label="Remove photo" onClick={() => removePhoto(n)} className="absolute right-0.5 top-0.5 rounded-full bg-foreground/60 p-0.5"><XIcon className="h-3 w-3 text-background" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-3 flex flex-wrap gap-2 px-4">
+          <button type="button" onClick={() => addTag("#")} className="rounded-md bg-muted px-2.5 py-1 text-sm font-semibold"># Hashtags</button>
+          <button type="button" onClick={() => addTag("@")} className="rounded-md bg-muted px-2.5 py-1 text-sm font-semibold">@ Mention</button>
+          <button type="button" onClick={() => setSoundOpen(true)} className="flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-sm font-semibold"><Music2 className="h-4 w-4" /> Sound</button>
+          <button type="button" onClick={() => setShowVideo((v) => !v)} className="flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-sm font-semibold"><Video className="h-4 w-4" /> Video</button>
+          <button type="button" onClick={editCaptionWithAI} disabled={editingCaption || !form.description.trim()} className="flex items-center gap-1 rounded-md bg-muted px-2.5 py-1 text-sm font-semibold text-primary disabled:opacity-50">{editingCaption ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} AI</button>
+        </div>
+        <div className="mt-2 flex gap-2 overflow-x-auto px-4 hide-scrollbar">
+          {prompts.map((p) => (
+            <button key={p} type="button" onClick={() => update("description", form.description ? `${form.description} ${p}` : p)} className="whitespace-nowrap rounded border border-border px-2 py-1 text-xs text-muted-foreground">⊕ {p}</button>
+          ))}
+        </div>
+
+        <SoundPicker open={soundOpen} onClose={() => setSoundOpen(false)} onPick={setSound} />
+        {sound && (
+          <div className="mx-4 mt-3 flex items-center gap-3 rounded-md bg-muted p-2">
+            <img src={sound.cover} alt="" className="h-10 w-10 rounded object-cover" />
+            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{sound.title}</p><p className="truncate text-xs text-muted-foreground">{sound.artist}</p></div>
+            <button aria-label="Remove sound" onClick={() => setSound(null)} className="p-1"><XIcon className="h-4 w-4" /></button>
+          </div>
+        )}
+        {(showVideo || form.videoUrl) && (
+          <div className="mx-4 mt-3">
+            <input value={form.videoUrl} onChange={(e) => update("videoUrl", e.target.value)} placeholder="Paste a video link"
+              className="h-10 w-full rounded-md bg-muted px-3 text-sm outline-none" />
+            {form.videoUrl && !toEmbed(form.videoUrl) && <p className="mt-1 text-[11px] text-destructive">This link can't be played — try another.</p>}
+          </div>
+        )}
+
+        <div className="mt-4 border-t border-border">
+          <div className="flex items-center gap-3 px-4 py-3.5">
+            <MapPin className="h-5 w-5 shrink-0" />
+            <input value={form.location} onChange={(e) => update("location", e.target.value)} placeholder="Add location" className="flex-1 bg-transparent text-[15px] font-semibold outline-none placeholder:text-foreground" />
+            {form.location && <button aria-label="Remove location" onClick={() => update("location", "")}><XIcon className="h-5 w-5 text-muted-foreground" /></button>}
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3.5">
+            <Plus className="h-5 w-5 shrink-0" />
+            <input value={form.ticketLink} onChange={(e) => update("ticketLink", e.target.value)} placeholder="Add link" className="flex-1 bg-transparent text-[15px] font-semibold outline-none placeholder:text-foreground" />
+            {!form.ticketLink && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          </div>
+          <button type="button" onClick={() => update("privacy", form.privacy === "public" ? "followers" : "public")} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
+            <Globe className="h-5 w-5 shrink-0" />
+            <span className="flex-1 text-[15px] font-semibold">{form.privacy === "public" ? "Everyone can view this post" : "Only followers can view this post"}</span>
+            <ChevronRight className="h-5 w-5 text-muted-foreground" />
+          </button>
+          <div className="flex items-center gap-3 px-4 py-3.5">
+            <Lock className="h-5 w-5 shrink-0" />
+            <div className="flex-1"><p className="text-[15px] font-semibold">Share as story</p><p className="text-xs text-muted-foreground">Long text post, no character limit</p></div>
+            <Switch checked={asStory} onCheckedChange={setAsStory} />
+          </div>
+          {form.photo && (
+            <button type="button" onClick={() => form.photo && scanPoster(form.photo)} disabled={scanning} className="flex w-full items-center gap-3 px-4 py-3.5 text-left">
+              {scanning ? <Loader2 className="h-5 w-5 animate-spin" /> : <MoreHorizontal className="h-5 w-5" />}
+              <div className="flex-1"><p className="text-[15px] font-semibold">More options</p><p className="text-xs text-muted-foreground">Fill details from photo with AI</p></div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </button>
+          )}
+          {!form.photo && !form.videoUrl.trim() && (asStory || form.description.length <= TEXT_POST_MAX) && (
+            <div className="flex items-center gap-3 px-4 py-3.5">
+              <span className="flex-1 text-[15px] font-semibold">Background</span>
+              <button type="button" onClick={() => setTextBg(null)} aria-label="No background" className={`h-7 w-7 rounded-full border border-border bg-background ${!textBg ? "ring-2 ring-primary" : ""}`} />
+              {TEXT_BGS.map((b) => (
+                <button key={b.id} type="button" onClick={() => setTextBg(b.id)} aria-label={b.id} style={{ background: b.css }} className={`h-7 w-7 rounded-full ${textBg === b.id ? "ring-2 ring-primary" : ""}`} />
+              ))}
+            </div>
+          )}
+          <div className="flex items-center gap-3 px-4 py-3.5">
+            <Share2 className="h-5 w-5 shrink-0" />
+            <span className="flex-1 text-[15px] font-semibold">Share to</span>
+            {[MessageCircle, Send, Link2].map((I, i) => (
+              <span key={i} className="flex h-9 w-9 items-center justify-center rounded-full bg-muted"><I className="h-4 w-4 text-muted-foreground" /></span>
+            ))}
+          </div>
+        </div>
+
+        {!termsAccepted && (
+          <label className="mx-4 flex items-start gap-2 text-[11px] text-muted-foreground">
+            <input type="checkbox" className="mt-0.5 accent-primary" checked={termsAccepted}
+              onChange={(e) => { setTermsAccepted(e.target.checked); if (e.target.checked) localStorage.setItem(TERMS_KEY, "1"); }} />
+            <span>I accept the posting terms. Posting is free.</span>
+          </label>
+        )}
       </section>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 bg-background px-3 pb-4 pt-2">
+        {submitting && (
+          <div className="mb-2 h-1 overflow-hidden rounded-full bg-muted">
+            <div className="h-full bg-primary transition-all" style={{ width: `${stage === "Publishing" ? 100 : progress || 15}%` }} />
+          </div>
+        )}
+        <div className="mx-auto flex max-w-2xl gap-3">
+          <button type="button" onClick={saveDraft} onDoubleClick={loadDraft} disabled={submitting} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-muted text-[15px] font-semibold">
+            <FileText className="h-5 w-5" /> Drafts
+          </button>
+          <button type="button" onClick={publish} disabled={!valid || submitting} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-50">
+            {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />} Post
+          </button>
+        </div>
+      </div>
     </main>
   );
 };

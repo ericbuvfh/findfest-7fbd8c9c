@@ -1,328 +1,135 @@
-import {
-  Search,
-  Mic,
-  ArrowLeft,
-  X,
-  Clock,
-  TrendingUp,
-  SlidersHorizontal,
-  ChevronDown,
-} from "lucide-react";
-import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { Search, ArrowLeft, X, ArrowUpLeft, Hash, Video, MapPin, Play, MoreHorizontal } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { categories, type Event } from "@/data/events";
+import { categories } from "@/data/events";
 import { useEvents } from "@/hooks/useEvents";
-import { useAuth } from "@/contexts/AuthContext";
 
-const ITEMS_PER_PAGE = 6;
+const TABS = ["Top", "Places", "Hashtags", "Videos", "Photos"] as const;
+type Tab = (typeof TABS)[number];
 
-const defaultRecent = [
-  "Beach party Mombasa",
-  "Music fest Nairobi",
-  "Tech meetup",
-  "Gospel Sunday",
-];
+const SEEDS = ["music fest", "beach party", "tech meetup", "gospel sunday", "food market", "comedy night", "art exhibition", "night life", "hiking trip", "football match"];
 
-const priceFilters = ["All", "Free", "Under KSh 500", "Under KSh 1000", "KSh 1000+"];
+const fmt = (n: number) => (n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(1) + "K" : String(n));
+const hashNum = (s: string) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+const Highlight = ({ text, q }: { text: string; q: string }) => {
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (!q || i < 0) return <span>{text}</span>;
+  return (<span><span className="text-primary">{text.slice(0, i + q.length)}</span>{text.slice(i + q.length)}</span>);
+};
+
 const ExplorePage = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const initialCategory = searchParams.get("category");
-  const { profile } = useAuth();
-  const { data: dbEvents = [] } = useEvents();
-
-  const [query, setQuery] = useState(searchParams.get("q") || "");
-  const [isFocused, setIsFocused] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<string | null>(initialCategory);
-  const [recentSearches, setRecentSearches] = useState(defaultRecent);
-  const [showFilters, setShowFilters] = useState(false);
-  const [priceFilter, setPriceFilter] = useState("All");
-  const [visibleCount, setVisibleCount] = useState(ITEMS_PER_PAGE);
-  const [isListening, setIsListening] = useState(false);
+  const [params] = useSearchParams();
+  const { data: events = [] } = useEvents();
+  const [query, setQuery] = useState(params.get("q") || "");
+  const [submitted, setSubmitted] = useState(params.get("q") || "");
+  const [tab, setTab] = useState<Tab>("Top");
   const inputRef = useRef<HTMLInputElement>(null);
-  const loaderRef = useRef<HTMLDivElement>(null);
-  const recognitionRef = useRef<any>(null);
+  const typing = query !== submitted || !submitted;
 
-  const startVoiceSearch = useCallback(() => {
-    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognitionAPI) {
-      alert("Voice search is not supported in your browser.");
-      return;
-    }
-    const recognition = new SpeechRecognitionAPI();
-    recognition.lang = "en-KE";
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognitionRef.current = recognition;
-    setIsListening(true);
+  const pool = useMemo(() => {
+    const words = new Set<string>(SEEDS);
+    categories.forEach((c) => words.add(c.toLowerCase()));
+    events.forEach((e) => { words.add(e.title.toLowerCase()); words.add(e.location.toLowerCase()); });
+    return [...words];
+  }, [events]);
 
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
-      const transcript = Array.from(event.results)
-        .map((r) => r[0].transcript)
-        .join("");
-      setQuery(transcript);
-      if (event.results[0].isFinal) {
-        handleSearch(transcript);
-        setIsListening(false);
-      }
-    };
-    recognition.onerror = () => setIsListening(false);
-    recognition.onend = () => setIsListening(false);
-    recognition.start();
-  }, []);
+  const suggestions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return pool.slice(0, 10);
+    const starts = pool.filter((w) => w.startsWith(q));
+    const has = pool.filter((w) => !w.startsWith(q) && w.includes(q));
+    const extra = [`${q} near me`, `${q} this weekend`, `best ${q} 2026`, `${q} tickets`];
+    return [...new Set([...starts, ...has, ...extra])].slice(0, 10);
+  }, [query, pool]);
 
-  const stopVoiceSearch = useCallback(() => {
-    recognitionRef.current?.stop();
-    setIsListening(false);
-  }, []);
+  const results = useMemo(() => {
+    const q = submitted.toLowerCase();
+    return events.filter((e) => [e.title, e.category, e.location, e.description || ""].some((f) => f.toLowerCase().includes(q)));
+  }, [events, submitted]);
 
-  // Infinite scroll
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) setVisibleCount((p) => p + ITEMS_PER_PAGE);
-      },
-      { threshold: 0.1 }
-    );
-    if (loaderRef.current) observer.observe(loaderRef.current);
-    return () => observer.disconnect();
-  }, []);
+  const places = useMemo(() => [...new Set(results.map((e) => e.location))], [results]);
+  const tags = useMemo(() => {
+    const base = submitted.replace(/^#/, "").replace(/\s+/g, "").toLowerCase();
+    return [base, base + "2026", base + "kenya", base + "vibes", base + "life", "best" + base].map((t) => ({ t, n: hashNum(t) % 900000 + 100 }));
+  }, [submitted]);
 
-  useEffect(() => {
-    setVisibleCount(ITEMS_PER_PAGE);
-  }, [activeCategory, query, priceFilter]);
+  const go = (term: string) => { setQuery(term); setSubmitted(term); setTab("Top"); inputRef.current?.blur(); };
+  const isVideo = (u?: string | null) => !!u && /\.(mp4|webm|mov)/i.test(u);
 
-  const handleSearch = (term: string) => {
-    setQuery(term);
-    setIsFocused(false);
-    if (term && !recentSearches.includes(term)) {
-      setRecentSearches((prev) => [term, ...prev.slice(0, 5)]);
-    }
-  };
-
-  const removeRecent = (term: string) => {
-    setRecentSearches((prev) => prev.filter((s) => s !== term));
-  };
-
-  const applyPriceFilter = useCallback(
-    (pool: Event[]) => {
-      if (priceFilter === "All") return pool;
-      if (priceFilter === "Free") return pool.filter((e) => e.price === "Free");
-      if (priceFilter === "Under KSh 500")
-        return pool.filter((e) => e.price === "Free" || parseInt(e.price.replace(/\D/g, "")) < 500);
-      if (priceFilter === "Under KSh 1000")
-        return pool.filter((e) => e.price === "Free" || parseInt(e.price.replace(/\D/g, "")) < 1000);
-      return pool.filter((e) => e.price !== "Free" && parseInt(e.price.replace(/\D/g, "")) >= 1000);
-    },
-    [priceFilter]
+  const Card = (e: (typeof events)[number]) => (
+    <button key={e.id} onClick={() => navigate(`/event/${e.id}`)} className="relative aspect-[3/4] overflow-hidden rounded-xl bg-muted text-left">
+      {e.image_url && !isVideo(e.image_url) && <img src={e.image_url} alt={e.title} className="h-full w-full object-cover" />}
+      {isVideo(e.image_url) && <video src={e.image_url!} muted className="h-full w-full object-cover" />}
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-foreground/80 to-transparent p-2">
+        <p className="line-clamp-2 text-xs font-semibold text-background">{e.title}</p>
+      </div>
+      {isVideo(e.image_url) && <Play className="absolute right-2 top-2 h-4 w-4 fill-background text-background" />}
+    </button>
   );
 
-  const userCategories = profile?.favorite_categories || [];
-
-  const filteredEvents = useMemo(() => {
-    let pool: Event[] = dbEvents.map((e) => ({
-      id: e.id,
-      title: e.title,
-      image: e.image_url || "/placeholder.svg",
-      date: e.date,
-      time: e.time,
-      location: e.location,
-      description: e.description || "",
-      category: e.category,
-      price: e.price || "Free",
-      rsvpCount: (e.going_count ?? 0) + (e.interested_count ?? 0),
-      goingCount: e.going_count ?? 0,
-      organizer: e.organizer_name || "Organizer",
-      isLive: e.is_live,
-    }));
-
-    if (query) {
-      const q = query.toLowerCase();
-      pool = pool.filter(
-        (e) =>
-          e.title.toLowerCase().includes(q) ||
-          e.category.toLowerCase().includes(q) ||
-          e.location.toLowerCase().includes(q)
-      );
-    }
-
-    if (activeCategory) {
-      pool = pool.filter((e) => e.category === activeCategory);
-    }
-
-    pool = applyPriceFilter(pool);
-
-    // Weighted sort: user-preferred categories first
-    if (userCategories.length > 0 && !activeCategory && !query) {
-      const preferred = pool.filter((e) => userCategories.includes(e.category));
-      const other = pool.filter((e) => !userCategories.includes(e.category));
-      return [...preferred, ...other];
-    }
-
-    return pool;
-  }, [dbEvents, query, activeCategory, priceFilter, userCategories, applyPriceFilter]);
-
-  const visible = filteredEvents.slice(0, visibleCount);
-  const hasMore = visibleCount < filteredEvents.length;
-  const topSearches = filteredEvents.slice(0, 4);
-  const isSearching = !!query;
-
   return (
-    <div className="min-h-screen bg-card pb-28">
-      <div className="pt-3">
-        {/* Header */}
-        <div className="mb-3 flex items-center gap-3 px-4">
-          <button onClick={() => navigate("/")} aria-label="Back">
-            <ArrowLeft className="h-5 w-5 text-foreground" />
-          </button>
-          <h1 className="flex-1 text-lg font-extrabold">Discover</h1>
+    <div className="min-h-screen bg-background pb-28">
+      <div className="sticky top-0 z-20 bg-background pt-3">
+        <div className="flex items-center gap-2 px-3 pb-2">
+          <button onClick={() => navigate(-1)} aria-label="Back" className="p-1"><ArrowLeft className="h-6 w-6" /></button>
+          <div className="flex flex-1 items-center gap-2 rounded-lg bg-muted px-3 py-2">
+            <Search className="h-5 w-5 text-foreground" />
+            <input ref={inputRef} value={query} autoFocus={!submitted} placeholder="Search"
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && query.trim() && go(query.trim())}
+              className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground" />
+            {query && <button aria-label="Clear" onClick={() => { setQuery(""); setSubmitted(""); inputRef.current?.focus(); }} className="rounded-full bg-muted-foreground/60 p-0.5"><X className="h-3 w-3 text-background" /></button>}
+          </div>
+          {typing ? (
+            <button onClick={() => query.trim() && go(query.trim())} className="px-1 text-[15px] font-semibold text-primary">Search</button>
+          ) : (<button aria-label="More" className="p-1"><MoreHorizontal className="h-5 w-5" /></button>)}
         </div>
-
-        {/* Search Bar */}
-        <div className="mx-4 mb-3 flex items-center gap-2 rounded-full bg-muted px-4 py-2.5 ring-1 ring-border transition-all focus-within:ring-primary/40">
-          <Search className="h-5 w-5 text-muted-foreground" />
-          <input
-            ref={inputRef}
-            type="text"
-            placeholder="Search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onFocus={() => setIsFocused(true)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && query) handleSearch(query);
-            }}
-            className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-          {query && (
-            <button onClick={() => { setQuery(""); inputRef.current?.focus(); }}>
-              <X className="h-4 w-4 text-muted-foreground" />
-            </button>
-          )}
-          <button
-            onClick={isListening ? stopVoiceSearch : startVoiceSearch}
-            className={`rounded-full p-1.5 transition-colors ${
-              isListening ? "bg-destructive/20 animate-pulse" : "bg-muted hover:bg-primary/10"
-            }`}
-          >
-            <Mic className={`h-4 w-4 ${isListening ? "text-destructive" : "text-muted-foreground"}`} />
-          </button>
-        </div>
-
-        {/* Categories horizontal scroll */}
-        <div className="mb-3 flex gap-2 overflow-x-auto px-4 hide-scrollbar">
-          <button
-            onClick={() => setActiveCategory(null)}
-            className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${
-              !activeCategory ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-            }`}
-          >
-            All
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setActiveCategory(activeCategory === cat ? null : cat)}
-              className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-medium transition-colors ${
-                activeCategory === cat ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Filters toggle */}
-        <button
-          onClick={() => setShowFilters(!showFilters)}
-          className="mx-4 mb-3 flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          Filters
-          <ChevronDown className={`h-3 w-3 transition-transform ${showFilters ? "rotate-180" : ""}`} />
-        </button>
-
-        {/* Filter options */}
-        <AnimatePresence>
-          {showFilters && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mx-4 mb-4 overflow-hidden rounded-lg border border-border bg-card p-4"
-            >
-              <p className="mb-2 text-[10px] uppercase tracking-wider text-muted-foreground">Price</p>
-              <div className="flex flex-wrap gap-2">
-                {priceFilters.map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setPriceFilter(f)}
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors ${
-                      priceFilter === f ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                    }`}
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Recent Searches */}
-        {isFocused && !query && (
-          <motion.section initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-4 mb-6">
-            <div className="mb-2 flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                <span className="text-xs font-semibold text-foreground">Recent</span>
-              </div>
-              <button onClick={() => setRecentSearches([])} className="text-[10px] text-primary">
-                Clear all
-              </button>
-            </div>
-            <div className="space-y-1">
-              {recentSearches.map((term) => (
-                <div key={term} className="flex items-center justify-between rounded-lg px-2 py-2.5 transition-colors hover:bg-muted">
-                  <button onClick={() => handleSearch(term)} className="flex-1 text-left text-sm text-foreground">
-                    {term}
-                  </button>
-                  <button onClick={() => removeRecent(term)}>
-                    <X className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </motion.section>
-        )}
-
-        {/* TikTok trending */}
-        {!isSearching && !isFocused && !activeCategory && (
-          <section className="mx-4 mb-4">
-            <div className="mb-2 flex items-center gap-1.5">
-              <TrendingUp className="h-4 w-4 text-destructive" />
-              <span className="text-sm font-bold text-foreground">Trending now</span>
-            </div>
-            <div className="divide-y divide-border">
-              {topSearches.map((event, i) => (
-                <button key={event.id} onClick={() => handleSearch(event.title)} className="flex w-full items-center gap-3 py-2.5 text-left">
-                  <span className={`w-5 text-sm font-extrabold ${i < 3 ? "text-destructive" : "text-muted-foreground"}`}>{i + 1}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{event.title}</span>
-                  <span className="text-[11px] text-muted-foreground">{(event.goingCount * 13 + 120 * (5 - i)).toLocaleString()} views</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {filteredEvents.length === 0 && (
-          <p className="mt-8 text-center text-sm text-muted-foreground">
-            No events found. Try a different search or category.
-          </p>
+        {!typing && (
+          <div className="flex gap-6 overflow-x-auto border-b border-border px-4 hide-scrollbar">
+            {TABS.map((t) => (
+              <button key={t} onClick={() => setTab(t)} className={`whitespace-nowrap border-b-2 pb-2.5 text-[15px] font-semibold ${tab === t ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}>{t}</button>
+            ))}
+          </div>
         )}
       </div>
+
+      {typing ? (
+        <ul className="px-3 pt-1">
+          {suggestions.map((s) => (
+            <li key={s} className="flex items-center gap-3 py-2.5">
+              <button onClick={() => go(s)} className="flex flex-1 items-center gap-3 text-left">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-muted"><Search className="h-4 w-4 text-muted-foreground" /></span>
+                <span className="text-[16px] font-semibold"><Highlight text={s} q={query.trim()} /></span>
+              </button>
+              <button aria-label={`Fill ${s}`} onClick={() => { setQuery(s); inputRef.current?.focus(); }} className="p-1"><ArrowUpLeft className="h-5 w-5 text-muted-foreground" /></button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="px-3 pt-3">
+          {tab === "Hashtags" && tags.map(({ t, n }) => (
+            <div key={t} className="flex items-center gap-3 py-2.5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted"><Hash className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1"><p className="truncate text-[16px] font-semibold">{t}</p><p className="text-sm text-muted-foreground">{fmt(n)} posts</p></div>
+              <button onClick={() => navigate(`/videos`)} aria-label="Watch" className="flex h-8 w-16 items-center justify-center rounded-full bg-primary"><Video className="h-4 w-4 fill-primary-foreground text-primary-foreground" /></button>
+            </div>
+          ))}
+          {tab === "Places" && (places.length ? places : [submitted]).map((p) => (
+            <div key={p} className="flex items-center gap-3 py-2.5">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted"><MapPin className="h-5 w-5" /></span>
+              <div className="min-w-0 flex-1"><p className="truncate text-[16px] font-semibold capitalize">{p}</p><p className="text-sm text-muted-foreground">{fmt(hashNum(p) % 90000 + 50)} posts</p></div>
+              <button onClick={() => go(p)} className="h-8 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">View</button>
+            </div>
+          ))}
+          {(tab === "Top" || tab === "Photos" || tab === "Videos") && (() => {
+            const list = results.filter((e) => tab === "Top" || (tab === "Videos" ? isVideo(e.image_url) : !isVideo(e.image_url)));
+            return list.length ? <div className="grid grid-cols-2 gap-2">{list.map(Card)}</div>
+              : <p className="py-16 text-center text-sm text-muted-foreground">No {tab.toLowerCase()} found for “{submitted}”.</p>;
+          })()}
+        </div>
+      )}
     </div>
   );
 };
