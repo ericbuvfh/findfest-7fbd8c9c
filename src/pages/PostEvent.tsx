@@ -32,9 +32,9 @@ const fitToPostFrame = (file: File): Promise<{ file: File; preview: string }> =>
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      // Standard 4:5 portrait frame (1080x1350). Whole photo is fitted inside — never cropped or stretched.
-      const width = 1080;
-      const height = 1350;
+      // Standard 16:9 frame (1280x720). Whole photo is fitted inside — never cropped or stretched.
+      const width = 1280;
+      const height = 720;
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
