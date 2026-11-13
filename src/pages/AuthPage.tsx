@@ -25,7 +25,7 @@ const AuthPage = () => {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Top gradient accent */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-primary via-blue-500 to-purple-500" />
+      <div className="h-1.5 w-full bg-gradient-to-r from-primary via-red-500 to-purple-500" />
 
       <div className="flex-1 flex flex-col items-center justify-center px-6 py-8">
         {/* Logo & branding */}

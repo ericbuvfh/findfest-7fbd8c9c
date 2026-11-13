@@ -36,3 +36,6 @@ verify_jwt = false
 
 [functions.deezer-search]
 verify_jwt = false
+
+[functions.findfest-ai]
+verify_jwt = false

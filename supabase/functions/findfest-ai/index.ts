@@ -1,0 +1,72 @@
+// FindFest AI: searches the web with Firecrawl, writes original posts with AI, publishes them as the FindFest AI account.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+
+const CATEGORIES: Record<string, string> = {
+  "Events": "events festivals concerts happening this week Nairobi Kenya",
+  "Technology": "latest AI and technology news",
+  "Kenya & Africa": "Kenya Africa news today",
+  "Music": "hip-hop music news new releases",
+  "Entertainment": "celebrity entertainment movies series anime news",
+  "Sports": "sports news results today",
+  "Science": "science discoveries this week",
+  "Gaming": "gaming news this week",
+  "Viral": "viral internet trends today",
+};
+
+const json = (b: unknown, status = 200) =>
+  new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const FC = Deno.env.get("FIRECRAWL_API_KEY");
+  const AI = Deno.env.get("LOVABLE_API_KEY");
+  const AUTHOR = Deno.env.get("FINDFEST_AI_USER_ID");
+  if (!FC || !AUTHOR) return json({ error: "FIRECRAWL_API_KEY and FINDFEST_AI_USER_ID must be set" }, 500);
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  let period = "qdr:w";
+  try { const b = await req.json(); if (["qdr:d", "qdr:w", "qdr:m"].includes(b?.period)) period = b.period; } catch { /* cron call */ }
+
+  let published = 0; const errors: string[] = [];
+  for (const [category, query] of Object.entries(CATEGORIES)) {
+    try {
+      const r = await fetch("https://api.firecrawl.dev/v2/search", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${FC}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ query, limit: 4, tbs: period, scrapeOptions: { formats: ["markdown"], onlyMainContent: true } }),
+      });
+      if (!r.ok) { errors.push(`${category}: ${r.status} ${await r.text()}`); continue; }
+      const results: any[] = (await r.json())?.data?.web ?? [];
+      for (const it of results) {
+        if (!it?.url) continue;
+        const { data: dup } = await db.from("events").select("id").eq("ticket_link", it.url).limit(1);
+        if (dup?.length) continue;
+        const snippet = String(it.markdown || it.description || "").slice(0, 3000);
+        let caption = `${it.title}\n\n${it.description ?? ""}`.trim();
+        if (AI && snippet) {
+          const ai = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${AI}`, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: "google/gemini-3-flash-preview",
+              messages: [
+                { role: "system", content: `You write short, original social posts for FindFest (category: ${category}). 2-4 sentences, natural and human, no generic AI phrasing, max 3 relevant hashtags at the end. Never copy text verbatim.` },
+                { role: "user", content: `Title: ${it.title}\n\n${snippet}` },
+              ],
+            }),
+          });
+          if (ai.ok) caption = (await ai.json())?.choices?.[0]?.message?.content?.trim() || caption;
+        }
+        const image = it.metadata?.ogImage || it.metadata?.["og:image"] || null;
+        const today = new Date().toISOString().slice(0, 10);
+        const { error } = await db.from("events").insert({
+          user_id: AUTHOR, title: String(it.title || category).slice(0, 200), description: `${caption}\n\nSource: ${it.url}`,
+          category, date: today, time: "", location: "", image_url: image, ticket_link: it.url, is_approved: true,
+        });
+        if (error) errors.push(`${category}: ${error.message}`); else published++;
+      }
+    } catch (e) { errors.push(`${category}: ${(e as Error).message}`); }
+  }
+  return json({ published, errors });
+});

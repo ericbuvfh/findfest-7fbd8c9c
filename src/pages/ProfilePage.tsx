@@ -1,4 +1,4 @@
-import { Menu, LogIn, PlusSquare, Grid3x3, Bookmark, Play, Share2 } from "lucide-react";
+import { Menu, LogIn, PlusSquare, Grid3x3, Bookmark, Play, Share2, Heart, Download, Clapperboard, Repeat2 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -28,7 +28,8 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { user, profile, loading } = useAuth();
-  const [tab, setTab] = useState<"posts" | "saved">("posts");
+  const [tab, setTab] = useState<"posts" | "saved" | "liked" | "downloads" | "videos" | "reposts">("posts");
+  const { data: likedEvents = [] } = useFavoriteEvents("liked");
   const { data: myEvents = [] } = useMyEvents(user?.id);
   const { data: savedEvents = [] } = useFavoriteEvents("saved");
   const { data: counts } = useFollowCounts(user?.id);
@@ -48,7 +49,16 @@ const ProfilePage = () => {
   const handle = profile?.username || user?.email?.split("@")[0] || "user";
   const initials = displayName.split(" ").map((n: string) => n[0]).join("").toUpperCase().slice(0, 2);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const grid: any[] = tab === "posts" ? myEvents : savedEvents;
+  const readIds = (k: string): string[] => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch { return []; } };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const pool: any[] = [...myEvents, ...savedEvents, ...likedEvents];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const byIds = (ids: string[]) => pool.filter((e: any, i) => ids.includes(e.id) && pool.findIndex((x: any) => x.id === e.id) === i);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const grid: any[] = tab === "posts" ? myEvents : tab === "saved" ? savedEvents : tab === "liked" ? likedEvents
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    : tab === "videos" ? myEvents.filter((e: any) => e.video_url || e.video_file)
+    : byIds(readIds(tab === "downloads" ? "ff_downloads" : "ff_reposts"));
 
   const shareProfile = async () => {
     const url = `${location.origin}/profile`;
@@ -105,8 +115,8 @@ const ProfilePage = () => {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 border-t border-border">
-        {([["posts", Grid3x3], ["saved", Bookmark]] as const).map(([k, Icon]) => (
+      <div className="mt-4 grid grid-cols-6 border-t border-border">
+        {([["posts", Grid3x3], ["videos", Clapperboard], ["liked", Heart], ["saved", Bookmark], ["reposts", Repeat2], ["downloads", Download]] as const).map(([k, Icon]) => (
           <button key={k} onClick={() => setTab(k)} aria-label={k}
             className={`flex justify-center py-2.5 ${tab === k ? "border-b-2 border-foreground text-foreground" : "text-muted-foreground"}`}>
             <Icon className="h-5 w-5" />
@@ -115,7 +125,7 @@ const ProfilePage = () => {
       </div>
 
       {grid.length === 0 ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">{tab === "posts" ? "No posts yet" : "Nothing saved yet"}</p>
+        <p className="py-16 text-center text-sm text-muted-foreground">{tab === "posts" ? "No posts yet" : `No ${tab} yet`}</p>
       ) : (
         <div className="grid grid-cols-3 gap-0.5">
           {grid.map((e) => {

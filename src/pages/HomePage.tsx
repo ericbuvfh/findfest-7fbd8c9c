@@ -8,6 +8,8 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import EventCard from "@/components/EventCard";
 import FeedEventCard from "@/components/FeedEventCard";
 import StoriesBar from "@/components/StoriesBar";
+import AutoplayClip from "@/components/AutoplayClip";
+import { loadFeed, type PipedClip } from "@/lib/piped";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
 import { useExternalEvents, useSportsEvents, ExternalEvent } from "@/hooks/useExternalData";
 import { useApprovedScrapedEvents, ScrapedEvent } from "@/hooks/useScrapedEvents";
@@ -98,6 +100,7 @@ const HomePage = () => {
   const { toast } = useToast();
   const net = useConnectivity();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
+  const { data: clips = [] } = useQuery<PipedClip[]>({ queryKey: ["home-clips"], queryFn: loadFeed, staleTime: 10 * 60_000 });
 
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
   const { data: externalEvents, isLoading: extLoading } = useExternalEvents();
@@ -267,8 +270,7 @@ const HomePage = () => {
         </div>
         {isLoading ? <FeedSkeleton /> : (
           <>
-            <StoriesBar />
-            <TextStories />
+
           </>
         )}
 
@@ -288,6 +290,16 @@ const HomePage = () => {
                 <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
                   <FeedEventCard event={event} compactInfo />
                 </motion.div>
+
+                {i === 2 && (
+                  <section className="my-4 border-y border-primary/40 bg-gradient-to-b from-primary/15 to-transparent py-3">
+                    <p className="mb-1 px-4 text-[11px] font-bold uppercase tracking-widest text-primary">Stories</p>
+                    <StoriesBar />
+                    <TextStories />
+                  </section>
+                )}
+
+                {i % 4 === 1 && clips[Math.floor(i / 4)] && <AutoplayClip clip={clips[Math.floor(i / 4)]} />}
 
                 {/* After 10 posts → Made For You */}
                 {i === 9 && madeForYou.length > 0 && (

@@ -143,6 +143,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   };
   const download = async () => {
     const src = event.image;
+    try { const k = "ff_downloads"; const l: string[] = JSON.parse(localStorage.getItem(k) || "[]"); if (!l.includes(event.id)) localStorage.setItem(k, JSON.stringify([event.id, ...l].slice(0, 200))); } catch { /* ignore */ }
     if (!src || src.includes("placeholder")) { toast({ title: "Nothing to download", description: "This post has no photo." }); return; }
     try {
       const blob = await (await fetch(src)).blob();
@@ -264,7 +265,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
         <span className="flex items-center gap-1" aria-label="Views">
           <Eye className="h-[18px] w-[18px]" />{fmt(views)}
         </span>
-        <button onClick={handleRepost} aria-label="Repost" className={`flex items-center gap-1 ${isReposted ? "text-primary" : ""}`}>
+        <button onClick={() => { try { const k = "ff_reposts"; const l: string[] = JSON.parse(localStorage.getItem(k) || "[]"); localStorage.setItem(k, JSON.stringify(l.includes(event.id) ? l.filter((x) => x !== event.id) : [event.id, ...l])); } catch { /* ignore */ } handleRepost(); }} aria-label="Repost" className={`flex items-center gap-1 ${isReposted ? "text-primary" : ""}`}>
           <Repeat2 className="h-[18px] w-[18px]" />{fmt(fake.reposts + (isReposted ? 1 : 0))}
         </button>
         <span className="flex items-center gap-3">

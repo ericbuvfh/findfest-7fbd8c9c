@@ -434,6 +434,15 @@ const PostEvent = () => {
           </div>
         </div>
 
+        <div className="mx-4 flex gap-3">
+          <button type="button" onClick={saveDraft} disabled={submitting} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-muted text-[15px] font-semibold">
+            <FileText className="h-5 w-5" /> Save as draft
+          </button>
+          <button type="button" onClick={publish} disabled={!valid || submitting} className="flex h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-50">
+            {submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Sparkles className="h-5 w-5" />} Post
+          </button>
+        </div>
+
         {!termsAccepted && (
           <label className="mx-4 flex items-start gap-2 text-[11px] text-muted-foreground">
             <input type="checkbox" className="mt-0.5 accent-primary" checked={termsAccepted}
