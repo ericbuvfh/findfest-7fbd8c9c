@@ -93,7 +93,14 @@ const SignUpForm = ({ onSwitchToSignin, error, setError }: Props) => {
         await supabase.from("profiles").update({ phone }).eq("id", data.user.id);
       }
 
-      setError("Check your email for a confirmation link!");
+      if (data.session) {
+        navigate("/", { replace: true });
+        return;
+      }
+      // Fallback: no session returned, try signing in directly.
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      if (signInError) throw signInError;
+      navigate("/", { replace: true });
     } catch (err: any) {
       setError(err.message);
     } finally {

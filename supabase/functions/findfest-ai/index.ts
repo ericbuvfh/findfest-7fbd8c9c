@@ -24,9 +24,29 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   const FC = Deno.env.get("FIRECRAWL_API_KEY");
   const AI = Deno.env.get("LOVABLE_API_KEY");
-  const AUTHOR = Deno.env.get("FINDFEST_AI_USER_ID");
-  if (!FC || !AUTHOR) return json({ error: "FIRECRAWL_API_KEY and FINDFEST_AI_USER_ID must be set" }, 500);
+  if (!FC) return json({ error: "FIRECRAWL_API_KEY must be set" }, 500);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  // Find or create the FindFest AI account.
+  let AUTHOR = Deno.env.get("FINDFEST_AI_USER_ID") || "";
+  if (!AUTHOR) {
+    const { data: existing } = await db.from("profiles").select("id").eq("username", "findfest_ai").maybeSingle();
+    if (existing?.id) AUTHOR = existing.id;
+    else {
+      const { data: created, error: cErr } = await db.auth.admin.createUser({
+        email: "ai@findfest.app",
+        password: crypto.randomUUID() + crypto.randomUUID(),
+        email_confirm: true,
+        user_metadata: { full_name: "FindFest AI" },
+      });
+      if (cErr || !created?.user) return json({ error: `Could not create FindFest AI account: ${cErr?.message}` }, 500);
+      AUTHOR = created.user.id;
+    }
+    await db.from("profiles").upsert({
+      id: AUTHOR, username: "findfest_ai", full_name: "FindFest AI", is_verified: true,
+      bio: "Discovering global festivals, trending memes, tech & world news automatically.",
+    });
+  }
 
   let period = "qdr:w";
   try { const b = await req.json(); if (["qdr:d", "qdr:w", "qdr:m"].includes(b?.period)) period = b.period; } catch { /* cron call */ }
@@ -65,7 +85,7 @@ Deno.serve(async (req) => {
         const today = new Date().toISOString().slice(0, 10);
         const { error } = await db.from("events").insert({
           user_id: AUTHOR, title: String(it.title || category).slice(0, 200), description: `${caption}\n\nSource: ${it.url}`,
-          category, date: today, time: "", location: "", image_url: image, ticket_link: it.url, is_approved: true,
+          category, date: today, time: "00:00:00", location: "", image_url: image, ticket_link: it.url, is_approved: true,
         });
         if (error) errors.push(`${category}: ${error.message}`); else published++;
       }
