@@ -45,8 +45,19 @@ const fetchTopic = async (topic: string): Promise<PipedClip[]> => {
   return [];
 };
 
-/** Pick topics weighted by user interest, fetch, then rank. */
+const CACHE_KEY = "festvid_cache_v1";
+/** Cached clips for instant load; refreshed in the background. */
+export const getCachedFeed = (): PipedClip[] => {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "[]"); } catch { return []; }
+};
 export const loadFeed = async (): Promise<PipedClip[]> => {
+  const fresh = await fetchFeed();
+  if (fresh.length) { try { localStorage.setItem(CACHE_KEY, JSON.stringify(fresh)); } catch { /* full */ } return fresh; }
+  return getCachedFeed();
+};
+
+/** Pick topics weighted by user interest, fetch, then rank. */
+const fetchFeed = async (): Promise<PipedClip[]> => {
   const prefs = getPrefs();
   const topics = [...TOPICS].sort((a, b) => (prefs.topics[b] || 0) - (prefs.topics[a] || 0) + (Math.random() - 0.5) * 4).slice(0, 5);
   const lists = await Promise.all(topics.map(fetchTopic));

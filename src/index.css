@@ -4,66 +4,66 @@
 
 @layer base {
   :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 8%;
+    --primary: 350 82% 50%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 22 100% 52%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 214 95% 95%;
+    --accent-foreground: 214 90% 50%;
+    --destructive: 0 84% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 350 82% 50%;
+    --radius: 0.9rem;
+    --link: 214 90% 52%;
+    --blue: 214 90% 52%;
+    --story-ring: conic-gradient(from 200deg, hsl(350 82% 50%), hsl(22 100% 52%), hsl(214 90% 52%), hsl(350 82% 50%));
+    --brand-cyan: 350 82% 50%;
+    --brand-pink: 22 100% 52%;
+    --teal: 214 90% 52%;
+    --teal-light: 214 90% 65%;
+    --teal-dark: 214 90% 40%;
+    --orange-light: 30 100% 65%;
+    --orange-dark: 18 90% 45%;
+    --peach: 20 100% 94%;
+    --gradient-warm: linear-gradient(135deg, hsl(350 82% 50%), hsl(22 100% 52%));
+    --gradient-teal: linear-gradient(135deg, hsl(214 90% 45%), hsl(214 90% 62%));
+    --gradient-sunset: linear-gradient(180deg, hsl(350 82% 50%), hsl(22 100% 52%));
+    --gradient-peach: linear-gradient(135deg, hsl(20 100% 94%), hsl(30 100% 86%));
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  .dark {
     --background: 0 0% 0%;
     --foreground: 0 0% 96%;
     --card: 0 0% 5%;
     --card-foreground: 0 0% 96%;
     --popover: 0 0% 6%;
     --popover-foreground: 0 0% 96%;
-    --primary: 350 85% 52%;
+    --primary: 350 85% 54%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 70% 38%;
+    --secondary: 22 100% 52%;
     --secondary-foreground: 0 0% 100%;
     --muted: 0 0% 10%;
     --muted-foreground: 0 0% 62%;
-    --accent: 350 40% 14%;
-    --accent-foreground: 350 90% 70%;
+    --accent: 214 60% 14%;
+    --accent-foreground: 214 95% 68%;
     --destructive: 0 84% 50%;
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 14%;
     --input: 0 0% 14%;
-    --ring: 350 85% 52%;
-    --radius: 0.9rem;
-    --link: 350 90% 62%;
-    --story-ring: conic-gradient(from 200deg, hsl(350 82% 50%), hsl(22 100% 52%), hsl(38 100% 55%), hsl(350 82% 50%));
-    --brand-cyan: 350 82% 50%;
-    --brand-pink: 0 70% 38%;
-
-    --teal: 185 60% 30%;
-    --teal-light: 185 50% 45%;
-    --teal-dark: 185 70% 20%;
-    --orange-light: 30 100% 65%;
-    --orange-dark: 18 90% 45%;
-    --peach: 20 100% 90%;
-    --gradient-warm: linear-gradient(135deg, hsl(350 85% 52%), hsl(0 70% 30%));
-    --gradient-teal: linear-gradient(135deg, hsl(185 70% 20%), hsl(185 50% 45%));
-    --gradient-sunset: linear-gradient(180deg, hsl(0 53% 36%), hsl(340 60% 40%));
-    --gradient-peach: linear-gradient(135deg, hsl(20 100% 90%), hsl(30 100% 80%));
-
-    --font-display: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  }
-
-  .dark {
-    --background: 220 25% 8%;
-    --foreground: 0 0% 95%;
-    --card: 220 20% 12%;
-    --card-foreground: 0 0% 95%;
-    --popover: 220 20% 12%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 197 73% 58%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 185 60% 30%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 220 15% 18%;
-    --muted-foreground: 220 10% 60%;
-    --accent: 0 40% 22%;
-    --accent-foreground: 0 70% 75%;
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 220 15% 20%;
-    --input: 220 15% 20%;
-    --ring: 197 73% 58%;
+    --ring: 350 85% 54%;
+    --link: 214 95% 65%;
   }
 }
 

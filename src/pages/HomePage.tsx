@@ -9,7 +9,7 @@ import EventCard from "@/components/EventCard";
 import FeedEventCard from "@/components/FeedEventCard";
 import StoriesBar from "@/components/StoriesBar";
 import AutoplayClip from "@/components/AutoplayClip";
-import { loadFeed, type PipedClip } from "@/lib/piped";
+import { loadFeed, getCachedFeed, type PipedClip } from "@/lib/piped";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
 import { useExternalEvents, useSportsEvents, ExternalEvent } from "@/hooks/useExternalData";
 import { useApprovedScrapedEvents, ScrapedEvent } from "@/hooks/useScrapedEvents";
@@ -100,7 +100,7 @@ const HomePage = () => {
   const { toast } = useToast();
   const net = useConnectivity();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const { data: clips = [] } = useQuery<PipedClip[]>({ queryKey: ["home-clips"], queryFn: loadFeed, staleTime: 10 * 60_000 });
+  const { data: clips = [] } = useQuery<PipedClip[]>({ queryKey: ["home-clips"], queryFn: loadFeed, placeholderData: getCachedFeed, staleTime: 10 * 60_000 });
 
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
   const { data: externalEvents, isLoading: extLoading } = useExternalEvents();

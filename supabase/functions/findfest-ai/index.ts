@@ -3,12 +3,15 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const CATEGORIES: Record<string, string> = {
-  "Events": "events festivals concerts happening this week Nairobi Kenya",
-  "Technology": "latest AI and technology news",
+  "Global Events": "biggest music festivals concerts world tours events happening this week worldwide",
+  "Events": "events festivals concerts happening this week Nairobi Kenya Africa",
+  "Memes": "viral memes trending internet humor this week",
+  "Technology": "latest AI and technology news worldwide",
+  "World News": "top world news today",
   "Kenya & Africa": "Kenya Africa news today",
-  "Music": "hip-hop music news new releases",
+  "Music": "new music releases hip-hop afrobeats pop news",
   "Entertainment": "celebrity entertainment movies series anime news",
-  "Sports": "sports news results today",
+  "Sports": "football NBA F1 sports news results today",
   "Science": "science discoveries this week",
   "Gaming": "gaming news this week",
   "Viral": "viral internet trends today",
