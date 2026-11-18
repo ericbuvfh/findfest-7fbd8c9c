@@ -4,7 +4,7 @@ import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 
 const SUPABASE_URL = "https://lulxhrpidkfnkoafuuqz.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx1bHhocnBpZGtmbmtvYWZ1dXF6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI5OTAzOTgsImV4cCI6MjA4ODU2NjM5OH0.8uaRjV2MQijMAnuCJ_-FbmggZKbGN75HKM3_KNnN17Q";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_771WiCP3x2PaYCr6518kPQ_GApao_kV";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
