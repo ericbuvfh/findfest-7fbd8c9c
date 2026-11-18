@@ -2,9 +2,9 @@
 const INSTANCES = ["https://api.piped.private.coffee", "https://pipedapi.r4fo.com", "https://pipedapi.kavin.rocks"];
 
 export const TOPICS = [
-  "funny shorts", "funny fails compilation shorts", "comedy skits shorts", "funny animals shorts",
-  "festival moments shorts", "dance challenge shorts", "party fails shorts", "kenya comedy shorts",
-  "prank shorts", "concert crowd shorts",
+  "funny shorts", "viral memes shorts", "comedy skits shorts", "funny animals shorts",
+  "festival moments shorts", "dance challenge shorts", "kenya comedy shorts", "afrobeats dance shorts",
+  "football skills shorts", "gaming funny moments shorts", "anime edits shorts", "concert crowd shorts",
 ];
 
 export interface PipedClip {

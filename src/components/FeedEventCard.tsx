@@ -96,7 +96,14 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const isFree = !event.price || event.price === "Free" || event.price === "free";
 
   const organizerInitial = (event.organizer || "O")[0].toUpperCase();
-  const fullDesc = event.description || "";
+  const fullDesc = (event.description || "")
+    .replace(/\n*\s*Source:\s*\S+\s*$/i, "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, "$1")
+    .trim();
+  const articleLink = event.ticketLink && /^https?:/.test(event.ticketLink) ? event.ticketLink : null;
+  const articleHost = articleLink ? (() => { try { return new URL(articleLink).hostname.replace(/^www\./, ""); } catch { return null; } })() : null;
   const isLong = fullDesc.length > 1000;
   const shownDesc = expanded || !isLong ? fullDesc : fullDesc.slice(0, 1000).trimEnd() + "…";
 
@@ -251,6 +258,12 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
               <img src={event.image} alt={event.title} loading="lazy" onClick={() => setZoom(event.image)} className="relative h-full w-full cursor-zoom-in object-cover" />
             </div>
           ) : null}
+          {articleHost && (
+            <a href={articleLink!} target="_blank" rel="noopener noreferrer"
+              className="mx-3 mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-[12px] font-semibold text-muted-foreground hover:text-foreground">
+              <Link2 className="h-3.5 w-3.5" />Read more · {articleHost}
+            </a>
+          )}
         </>
       )}
 

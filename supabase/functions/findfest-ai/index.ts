@@ -3,18 +3,15 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const CATEGORIES: Record<string, string> = {
-  "Global Events": "biggest music festivals concerts world tours events happening this week worldwide",
-  "Events": "events festivals concerts happening this week Nairobi Kenya Africa",
-  "Memes": "viral memes trending internet humor this week",
-  "Technology": "latest AI and technology news worldwide",
-  "World News": "top world news today",
-  "Kenya & Africa": "Kenya Africa news today",
-  "Music": "new music releases hip-hop afrobeats pop news",
-  "Entertainment": "celebrity entertainment movies series anime news",
-  "Sports": "football NBA F1 sports news results today",
-  "Science": "science discoveries this week",
-  "Gaming": "gaming news this week",
-  "Viral": "viral internet trends today",
+  "Memes": "viral memes trending this week 9GAG Pubity Kenyan Twitter memes internet culture",
+  "Kenya & Africa": "trending Kenya Nairobi viral moments celebrities this week",
+  "Sports": "football transfer news Premier League Harambee Stars viral moments 433 ESPN FC",
+  "Music": "afrobeats gengetone hip-hop new releases celebrity music news Complex Daily Loud",
+  "Gaming": "gaming esports news trending Dexerto IGN",
+  "Entertainment": "movies TV series trailers DiscussingFilm Netflix trending",
+  "Anime": "anime manga news Crunchyroll trending",
+  "Global Events": "biggest music festivals concerts world tours happening this week",
+  "Technology": "viral AI tech news trending this week",
 };
 
 const json = (b: unknown, status = 200) =>
@@ -74,7 +71,7 @@ Deno.serve(async (req) => {
             body: JSON.stringify({
               model: "google/gemini-3-flash-preview",
               messages: [
-                { role: "system", content: `You write short, original social posts for FindFest (category: ${category}). 2-4 sentences, natural and human, no generic AI phrasing, max 3 relevant hashtags at the end. Never copy text verbatim.` },
+                { role: "system", content: `You are a real person posting on a social app (topic: ${category}). Write like an internet-native friend, not a news site: open with a hook, 2-3 short punchy sentences, a natural emoji or two, conversational. Summarize in your own words. No headings, no markdown, no links, no "source", no "according to". End with a blank line then exactly 2-3 hashtags.` },
                 { role: "user", content: `Title: ${it.title}\n\n${snippet}` },
               ],
             }),
@@ -84,7 +81,7 @@ Deno.serve(async (req) => {
         const image = it.metadata?.ogImage || it.metadata?.["og:image"] || null;
         const today = new Date().toISOString().slice(0, 10);
         const { error } = await db.from("events").insert({
-          user_id: AUTHOR, title: String(it.title || category).slice(0, 200), description: `${caption}\n\nSource: ${it.url}`,
+          user_id: AUTHOR, title: String(it.title || category).slice(0, 200), description: caption.replace(/\n*\s*Source:.*$/is, "").replace(/^#{1,6}\s+/gm, "").trim(),
           category, date: today, time: "00:00:00", location: "", image_url: image, ticket_link: it.url, is_approved: true,
         });
         if (error) errors.push(`${category}: ${error.message}`); else published++;

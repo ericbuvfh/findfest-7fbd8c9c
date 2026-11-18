@@ -245,10 +245,10 @@ const HomePage = () => {
       <div className="pt-2">
         {/* Sliding feed menu — top */}
         <div className="hide-scrollbar mx-3 mb-3 flex gap-2 overflow-x-auto">
-          {["Popular", "For You", "Following", "#tech", "#music", "#outdoors", "#science", "#memes"].map((label, n) => (
+          {["Popular", "For You", "Memes 😂", "Following", "#tech", "#music", "#sports", "#gaming"].map((label, n) => (
             <button
               key={label}
-              onClick={() => (label.startsWith("#") ? navigate(`/explore?q=${encodeURIComponent(label)}`) : setFeedTab(label))}
+              onClick={() => { if (label.startsWith("#")) navigate(`/explore?q=${encodeURIComponent(label)}`); else { setFeedTab(label); setActiveCategory(label.startsWith("Memes") ? "Memes" : null); } }}
               className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors ${
                 feedTab === label || (!feedTab && n === 0) ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
               }`}
