@@ -606,6 +606,14 @@ export type Database = {
         }
         Returns: undefined
       }
+      post_author: {
+        Args: { _id: string }
+        Returns: {
+          avatar_url: string
+          full_name: string
+          is_verified: boolean
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never
