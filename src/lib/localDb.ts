@@ -1,7 +1,7 @@
 // Blaze local data engine — IndexedDB, zero dependencies.
 const DB_NAME = "net-local";
-const DB_VERSION = 1;
-export const STORES = ["posts", "sync_queue", "peers", "cached_media", "messages"] as const;
+const DB_VERSION = 2;
+export const STORES = ["posts", "sync_queue", "peers", "cached_media", "messages", "seen_posts"] as const;
 export type StoreName = (typeof STORES)[number];
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -57,3 +57,7 @@ export interface QueuedPost {
   attempts: number;
   created_at: string;
 }
+
+// Seen posts: once a post has been on screen, it is hidden from the home feed next time.
+export const markPostSeen = (id: string) => { localDb.put("seen_posts", { id, at: Date.now() }).catch(() => {}); };
+export const getSeenPostIds = async () => new Set((await localDb.getAll<{ id: string }>("seen_posts").catch(() => [])).map((r) => r.id));

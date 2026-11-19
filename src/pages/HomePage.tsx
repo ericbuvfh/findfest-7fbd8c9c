@@ -4,7 +4,7 @@ import TextStories from "@/components/TextStories";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useRef, useMemo, type ReactNode } from "react";
 import EventCard from "@/components/EventCard";
 import FeedEventCard from "@/components/FeedEventCard";
 import StoriesBar from "@/components/StoriesBar";
@@ -21,7 +21,7 @@ import NetLogo from "@/components/NetLogo";
 import FeedSkeleton from "@/components/FeedSkeleton";
 import ConnectivityPill from "@/components/ConnectivityPill";
 import { useQuery } from "@tanstack/react-query";
-import { localDb, type QueuedPost } from "@/lib/localDb";
+import { localDb, type QueuedPost, markPostSeen, getSeenPostIds } from "@/lib/localDb";
 
 const EVENTS_PER_PAGE = 8;
 
@@ -93,6 +93,21 @@ const dbToCard = (e: DbEvent): Event & {
   sound: (e.slideshow_data as any)?.sound || null,
   textBg: (e.slideshow_data as any)?.bg || null,
 });
+
+const SeenTracker = ({ id, children }: { id: string; children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el || id.startsWith("local-")) return;
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(([e]) => {
+      clearTimeout(t);
+      if (e.intersectionRatio >= 0.6) t = setTimeout(() => { markPostSeen(id); io.disconnect(); }, 1500);
+    }, { threshold: [0, 0.6] });
+    io.observe(el);
+    return () => { clearTimeout(t); io.disconnect(); };
+  }, [id]);
+  return <div ref={ref}>{children}</div>;
+};
 
 const HomePage = () => {
   const navigate = useNavigate();
@@ -195,7 +210,13 @@ const HomePage = () => {
   }, [filteredEvents, userCategories]);
 
   // The main feed: every event as a post card, upcoming first.
-  const feedPosts = useMemo(() => [...upcomingEvents, ...liveEvents], [upcomingEvents, liveEvents]);
+  // Posts seen in earlier visits are hidden; the list is snapshotted on open so nothing vanishes mid-scroll.
+  const [seenIds, setSeenIds] = useState<Set<string> | null>(null);
+  useEffect(() => { getSeenPostIds().then(setSeenIds); }, []);
+  const allPosts = useMemo(() => [...upcomingEvents, ...liveEvents], [upcomingEvents, liveEvents]);
+  const freshPosts = useMemo(() => allPosts.filter((e) => !seenIds?.has(e.id)), [allPosts, seenIds]);
+  const caughtUp = !!seenIds && allPosts.length > 0 && freshPosts.length === 0;
+  const feedPosts = caughtUp ? allPosts : freshPosts;
 
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
   const [feedTab, setFeedTab] = useState("Popular");
@@ -284,11 +305,17 @@ const HomePage = () => {
             </div>
           )}
 
+          {caughtUp && (
+            <div className="mx-3 mb-3 rounded-2xl bg-primary/10 px-4 py-3 text-center text-[13px] font-semibold text-primary">
+              You're all caught up ✨ Showing earlier moments.
+              <button onClick={() => { localDb.clear("seen_posts").then(() => setSeenIds(new Set())); }} className="ml-2 underline">Reset</button>
+            </div>
+          )}
           <div>
             {feedPosts.slice(0, visibleCount).map((event, i) => (
               <div key={event.id}>
                 <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
-                  <FeedEventCard event={event} compactInfo />
+                  <SeenTracker id={event.id}><FeedEventCard event={event} compactInfo /></SeenTracker>
                 </motion.div>
 
                 {i === 2 && (

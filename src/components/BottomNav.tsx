@@ -21,7 +21,7 @@ const items = [
 const BottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  if (location.pathname.startsWith("/auth")) return null;
+  if (location.pathname.startsWith("/auth") || location.pathname === "/videos") return null;
 
   return (
     <nav className="fixed inset-x-3 bottom-3 z-50 rounded-[26px] border border-border bg-card/90 shadow-2xl backdrop-blur-xl safe-area-bottom lg:hidden">

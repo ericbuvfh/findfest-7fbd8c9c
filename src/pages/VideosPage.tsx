@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Music2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Heart, MessageCircle, Share2, Volume2, VolumeX, Play, Music2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useEvents } from "@/hooks/useEvents";
 import { toEmbed } from "@/lib/deezer";
@@ -81,7 +82,7 @@ const Slide = ({ clip, muted, onMute }: { clip: Clip; muted: boolean; onMute: ()
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 to-transparent" />
 
-      <div className="absolute bottom-28 right-2 flex flex-col items-center gap-5 text-white">
+      <div className="absolute bottom-8 right-2 flex flex-col items-center gap-5 text-white">
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-lg font-extrabold ring-2 ring-white">{clip.author[0]?.toUpperCase()}</div>
         <button onClick={() => { setLiked((l) => !l); if (!liked) recordSignal({ id: clip.id, topic: clip.topic, author: clip.author }, 3); }} aria-label="Like" className="flex flex-col items-center gap-1 text-[12px] font-bold">
           <Heart className={`h-8 w-8 drop-shadow ${liked ? "fill-primary text-primary" : ""}`} />{fmt(likes + (liked ? 1 : 0))}
@@ -100,7 +101,7 @@ const Slide = ({ clip, muted, onMute }: { clip: Clip; muted: boolean; onMute: ()
         </div>
       </div>
 
-      <div className="absolute bottom-24 left-3 right-20 text-white">
+      <div className="absolute bottom-6 left-3 right-20 text-white">
         <p className="text-[15px] font-bold">@{clip.author.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || "creator"}</p>
         <button onClick={() => setMore((m) => !m)} className={`mt-1 text-left text-[14px] leading-snug ${more ? "" : "line-clamp-2"}`}>{clip.title}</button>
         <p className="mt-2 flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[13px]"><Music2 className="h-3.5 w-3.5 shrink-0" />Original sound · {clip.author}</p>
@@ -108,7 +109,7 @@ const Slide = ({ clip, muted, onMute }: { clip: Clip; muted: boolean; onMute: ()
 
       {clip.eventId && <CommentsSheet targetId={clip.eventId} open={comments} onClose={() => setComments(false)} />}
       {!clip.eventId && comments && (
-        <div className="absolute inset-x-0 bottom-0 z-20 rounded-t-2xl bg-card p-5 pb-28 text-card-foreground" onClick={() => setComments(false)}>
+        <div className="absolute inset-x-0 bottom-0 z-20 rounded-t-2xl bg-card p-5 pb-10 text-card-foreground" onClick={() => setComments(false)}>
           <p className="text-center text-sm font-bold">{fmt(commentsN)} comments</p>
           <p className="mt-3 text-center text-sm text-muted-foreground">Comments for this video live on YouTube. Tap to close.</p>
         </div>
@@ -142,11 +143,13 @@ const VideosPage = () => {
     return [...out, ...community.slice(ci)];
   }, [events, uploads, yt, tab]);
 
+  const navigate = useNavigate();
   const toggleMute = () => setMuted((m) => { soundUnlocked = m; return !m; });
 
   return (
     <main className="relative h-[100dvh] snap-y snap-mandatory overflow-y-scroll bg-black hide-scrollbar">
       <header className="sticky top-0 z-30 flex h-0 items-start justify-center gap-5 overflow-visible pt-3 text-white">
+        <button onClick={() => navigate("/")} aria-label="Back to home" className="absolute left-3 top-2 rounded-full bg-black/30 p-2 backdrop-blur"><ArrowLeft className="h-5 w-5" /></button>
         {(["following", "foryou"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`pb-1 text-[16px] font-bold drop-shadow ${tab === t ? "border-b-2 border-white" : "text-white/60"}`}>
             {t === "foryou" ? "For You" : "Following"}
