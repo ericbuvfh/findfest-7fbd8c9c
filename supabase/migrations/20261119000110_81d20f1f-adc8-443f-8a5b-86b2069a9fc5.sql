@@ -1,0 +1,1 @@
+UPDATE public.events SET description = regexp_replace(description, '\s*Source:\s*\S+\s*$', '') WHERE description ~ 'Source:\s*\S+\s*$';
