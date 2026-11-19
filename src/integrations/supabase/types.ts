@@ -614,6 +614,7 @@ export type Database = {
           is_verified: boolean
         }[]
       }
+      post_like_count: { Args: { _id: string }; Returns: number }
     }
     Enums: {
       [_ in never]: never

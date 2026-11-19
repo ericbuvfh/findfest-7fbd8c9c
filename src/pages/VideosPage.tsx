@@ -146,7 +146,7 @@ const VideosPage = () => {
 
   return (
     <main className="relative h-[100dvh] snap-y snap-mandatory overflow-y-scroll bg-black hide-scrollbar">
-      <header className="fixed inset-x-0 top-0 z-30 mx-auto flex max-w-md items-center justify-center gap-5 py-3 text-white">
+      <header className="sticky top-0 z-30 flex h-0 items-start justify-center gap-5 overflow-visible pt-3 text-white">
         {(["following", "foryou"] as const).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`pb-1 text-[16px] font-bold drop-shadow ${tab === t ? "border-b-2 border-white" : "text-white/60"}`}>
             {t === "foryou" ? "For You" : "Following"}
