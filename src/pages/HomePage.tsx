@@ -213,7 +213,22 @@ const HomePage = () => {
   // Posts seen in earlier visits are hidden; the list is snapshotted on open so nothing vanishes mid-scroll.
   const [seenIds, setSeenIds] = useState<Set<string> | null>(null);
   useEffect(() => { getSeenPostIds().then(setSeenIds); }, []);
-  const allPosts = useMemo(() => [...upcomingEvents, ...liveEvents], [upcomingEvents, liveEvents]);
+  const allPosts = useMemo(() => {
+    const realPhoto = (u?: string) => !!u && !/placeholder|favicon|\.ico($|\?)|\.svg($|\?)|logo|og-home/i.test(u);
+    const list = [...upcomingEvents, ...liveEvents].filter((e) => e.organizer !== "FindFest AI" || realPhoto(e.image));
+    // Weave categories so the feed mixes memes, news, sports, music, cinema/anime.
+    const group = (c: string) => /mem|viral/i.test(c) ? "memes" : /sport/i.test(c) ? "sports" : /music/i.test(c) ? "music" : /anime|gaming|movie|entertain/i.test(c) ? "screen" : "news";
+    const weights: Record<string, number> = { memes: 5, news: 4, sports: 3, music: 3, screen: 3 };
+    const buckets: Record<string, typeof list> = {};
+    list.forEach((e) => { (buckets[group(e.category || "")] ||= []).push(e); });
+    const out: typeof list = []; let last = "";
+    while (out.length < list.length) {
+      const keys = Object.keys(buckets).filter((k) => buckets[k].length);
+      const pick = keys.filter((k) => k !== last).sort((a, b) => buckets[b].length * (weights[b] || 1) - buckets[a].length * (weights[a] || 1))[0] || keys[0];
+      out.push(buckets[pick].shift()!); last = pick;
+    }
+    return out;
+  }, [upcomingEvents, liveEvents]);
   const freshPosts = useMemo(() => allPosts.filter((e) => !seenIds?.has(e.id)), [allPosts, seenIds]);
   const caughtUp = !!seenIds && allPosts.length > 0 && freshPosts.length === 0;
   const feedPosts = caughtUp ? allPosts : freshPosts;
@@ -324,6 +339,14 @@ const HomePage = () => {
                     <StoriesBar />
                     <TextStories />
                   </section>
+                )}
+
+                {i === 24 && (
+                  <div className="mx-3 my-5 rounded-2xl bg-primary/10 px-4 py-5 text-center">
+                    <p className="text-[16px] font-bold text-foreground">You've explored 25 moments! ✨</p>
+                    <p className="mt-1 text-[13px] text-muted-foreground">Keep scrolling or pull fresh moments from around the world.</p>
+                    <button onClick={() => { getSeenPostIds().then(setSeenIds); setVisibleCount(EVENTS_PER_PAGE); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="mt-3 rounded-full bg-primary px-5 py-2 text-[13px] font-bold text-primary-foreground">Get New Photos</button>
+                  </div>
                 )}
 
                 {i % 4 === 1 && clips[Math.floor(i / 4)] && <AutoplayClip clip={clips[Math.floor(i / 4)]} />}

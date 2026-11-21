@@ -27,6 +27,15 @@ const Slide = ({ clip, muted, onMute }: { clip: Clip; muted: boolean; onMute: ()
   const [liked, setLiked] = useState(false);
   const [more, setMore] = useState(false);
   const [comments, setComments] = useState(false);
+  const [reacts, setReacts] = useState<Record<string, number>>(() => { try { return JSON.parse(localStorage.getItem(`ff_react_${clip.id}`) || "{}"); } catch { return {}; } });
+  const [bursts, setBursts] = useState<{ id: number; e: string; x: number }[]>([]);
+  const react = (e: string) => {
+    const next = { ...reacts, [e]: (reacts[e] || 0) + 1 };
+    setReacts(next); localStorage.setItem(`ff_react_${clip.id}`, JSON.stringify(next));
+    const id = Date.now() + Math.random();
+    setBursts((b) => [...b, { id, e, x: Math.random() * 60 - 30 }]);
+    setTimeout(() => setBursts((b) => b.filter((x) => x.id !== id)), 1200);
+  };
   const h = seed(clip.id);
   const likes = (clip.views ? Math.floor(clip.views / 18) : 0) || 1200 + (h % 900000);
   const commentsN = Math.floor(likes * 0.03) + (h % 300);
@@ -100,6 +109,17 @@ const Slide = ({ clip, muted, onMute }: { clip: Clip; muted: boolean; onMute: ()
           <Music2 className="h-4 w-4" />
         </div>
       </div>
+
+      <div className="absolute bottom-32 left-3 z-10 flex gap-1.5">
+        {["❤️", "🔥", "😂", "🤯", "👏"].map((e) => (
+          <button key={e} onClick={() => react(e)} aria-label={`React ${e}`} className="flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[15px] text-white backdrop-blur active:scale-90">
+            {e}{reacts[e] ? <span className="text-[11px] font-bold">{reacts[e]}</span> : null}
+          </button>
+        ))}
+      </div>
+      {bursts.map((b) => (
+        <span key={b.id} className="pointer-events-none absolute bottom-40 left-24 z-20 text-4xl animate-[ffFly_1.2s_ease-out_forwards]" style={{ marginLeft: b.x }}>{b.e}</span>
+      ))}
 
       <div className="absolute bottom-6 left-3 right-20 text-white">
         <p className="text-[15px] font-bold">@{clip.author.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 24) || "creator"}</p>

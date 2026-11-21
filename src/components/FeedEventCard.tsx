@@ -52,6 +52,12 @@ const getCountdown = (dateStr: string): string | null => {
   } catch { return null; }
 };
 
+const FEST_LABELS: Record<string, string> = {
+  Memes: "FestMemes 😂", Viral: "FestMemes 😂", Sports: "FestArena ⚽", Music: "FestBeats 🎵",
+  Gaming: "FestArcade 🎮", Anime: "FestArcade 🎮", Movies: "FestCinema 🎬", Entertainment: "FestCinema 🎬",
+};
+export const festLabel = (category?: string) => FEST_LABELS[category || ""] || "FestRadar ⚡";
+
 const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -79,8 +85,8 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const fake = useMemo(() => {
     let h = 0; for (const c of event.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const r = (salt: number) => { const x = Math.sin(h + salt) * 10000; return x - Math.floor(x); };
-    const big = (salt: number, max: number) => Math.floor(Math.pow(r(salt), 3) * max) + Math.floor(r(salt + 9) * 900);
-    const likes = big(1, 2_400_000);
+    const viral = r(7) < 0.07;
+    const likes = viral ? 1_200_000 + Math.floor(r(1) * 1_600_000) : 240 + Math.floor(Math.pow(r(1), 2.2) * 38_000);
     return { likes, comments: Math.floor(likes * (0.02 + r(2) * 0.06)), reposts: Math.floor(likes * (0.01 + r(3) * 0.05)), shares: Math.floor(likes * (0.01 + r(4) * 0.04)), views: likes * (8 + Math.floor(r(5) * 30)) };
   }, [event.id]);
   const fmt = (n: number) => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, "")}K` : String(n);
@@ -104,8 +110,8 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
     .trim();
   const articleLink = event.ticketLink && /^https?:/.test(event.ticketLink) ? event.ticketLink : null;
   const articleHost = articleLink ? (() => { try { return new URL(articleLink).hostname.replace(/^www\./, ""); } catch { return null; } })() : null;
-  const isLong = fullDesc.length > 1000;
-  const shownDesc = expanded || !isLong ? fullDesc : fullDesc.slice(0, 1000).trimEnd() + "…";
+  const isLong = fullDesc.length > 250;
+  const shownDesc = expanded || !isLong ? fullDesc : fullDesc.slice(0, 250).trimEnd() + "…";
 
   const requireAuth = () => {
     if (!user) { navigate("/auth"); return false; }
@@ -190,7 +196,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
           </Avatar>
         </button>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 truncate text-[15px] font-bold text-card-foreground">{event.organizer || "user"}<VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} /></p>
+          <p className="flex items-center gap-1 truncate text-[15px] font-bold text-card-foreground">{event.organizer || "user"}<VerifiedBadge className="h-4 w-4 flex-shrink-0" show={!!event.organizerVerified} />{event.organizer === "FindFest AI" && <span className="ml-1 shrink-0 rounded-full bg-secondary/15 px-2 py-0.5 text-[11px] font-bold text-secondary">{festLabel(event.category)}</span>}</p>
           <p className="truncate text-[12px] text-muted-foreground">@{(event.organizer || "user").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || "user"}</p>
           {event.sound && <PostSound sound={event.sound} watchRef={cardRef} />}
         </div>
@@ -228,8 +234,8 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
             <p className="whitespace-pre-line break-words px-3 pb-2.5 text-[16px] leading-[1.5] text-card-foreground">
               <RichText text={shownDesc} />
               {isLong && (
-                <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-muted-foreground">
-                  {expanded ? "See less" : "See more"}
+                <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-primary">
+                  {expanded ? "See less" : "Read more · tap to read the full"}
                 </button>
               )}
             </p>

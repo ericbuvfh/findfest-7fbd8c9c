@@ -79,6 +79,7 @@ Deno.serve(async (req) => {
           if (ai.ok) caption = (await ai.json())?.choices?.[0]?.message?.content?.trim() || caption;
         }
         const image = it.metadata?.ogImage || it.metadata?.["og:image"] || null;
+        if (!image || !/^https?:/.test(image) || /placeholder|favicon|\.ico($|\?)|\.svg($|\?)|logo|og-home|default/i.test(image)) continue;
         const today = new Date().toISOString().slice(0, 10);
         const { error } = await db.from("events").insert({
           user_id: AUTHOR, title: String(it.title || category).slice(0, 200), description: caption.replace(/\n*\s*Source:.*$/is, "").replace(/^#{1,6}\s+/gm, "").trim(),
