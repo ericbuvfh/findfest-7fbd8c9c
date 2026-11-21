@@ -1,13 +1,11 @@
-import { Bell, Search, MessageCircle, Sparkles, Flame as FlameIcon, Star, Plus, House, MonitorPlay, Users, WifiOff } from "lucide-react";
+import { Sparkles, Flame as FlameIcon, Star, House, MonitorPlay, Users, WifiOff } from "lucide-react";
 import { useConnectivity } from "@/lib/connectivity";
-import TextStories from "@/components/TextStories";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useEffect, useState, useRef, useMemo, type ReactNode } from "react";
 import EventCard from "@/components/EventCard";
 import FeedEventCard from "@/components/FeedEventCard";
-import StoriesBar from "@/components/StoriesBar";
 import AutoplayClip from "@/components/AutoplayClip";
 import { loadFeed, getCachedFeed, type PipedClip } from "@/lib/piped";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
@@ -17,10 +15,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { events as mockEvents, type Event } from "@/data/events";
-import NetLogo from "@/components/NetLogo";
 import FeedSkeleton from "@/components/FeedSkeleton";
-import ConnectivityPill from "@/components/ConnectivityPill";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { localDb, type QueuedPost, markPostSeen, getSeenPostIds } from "@/lib/localDb";
 
 const EVENTS_PER_PAGE = 8;
@@ -231,45 +227,54 @@ const HomePage = () => {
   }, [upcomingEvents, liveEvents]);
   const freshPosts = useMemo(() => allPosts.filter((e) => !seenIds?.has(e.id)), [allPosts, seenIds]);
   const caughtUp = !!seenIds && allPosts.length > 0 && freshPosts.length === 0;
-  const feedPosts = caughtUp ? allPosts : freshPosts;
+  const [recycle, setRecycle] = useState(false);
+  const feedPosts = useMemo(() => caughtUp ? allPosts : recycle ? [...freshPosts, ...allPosts.filter((e) => seenIds?.has(e.id))] : freshPosts, [caughtUp, recycle, allPosts, freshPosts, seenIds]);
+  const qc = useQueryClient();
+  // Never-ending feed: when the loaded posts run out, ask FindFest AI to crawl more (at most every 5 min) and keep showing older moments meanwhile.
+  const fetchMore = () => {
+    setRecycle(true);
+    const last = Number(localStorage.getItem("ff-last-crawl") || 0);
+    if (Date.now() - last < 5 * 60_000) return;
+    localStorage.setItem("ff-last-crawl", String(Date.now()));
+    supabase.functions.invoke("findfest-ai", { body: { period: "qdr:d" } })
+      .then(() => qc.invalidateQueries({ queryKey: ["events"] }))
+      .catch(() => {});
+  };
 
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
-  const [feedTab, setFeedTab] = useState("Popular");
+  const [feedTab, setFeedTab] = useState("For You");
   const loaderRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
-      (entries) => { if (entries[0].isIntersecting) setVisibleCount((p) => p + EVENTS_PER_PAGE); },
+      (entries) => {
+        if (!entries[0].isIntersecting) return;
+        if (visibleCount + 5 >= feedPosts.length) fetchMore();
+        setVisibleCount((p) => p + EVENTS_PER_PAGE);
+      },
       { threshold: 0.1 }
     );
     if (loaderRef.current) observer.observe(loaderRef.current);
     return () => observer.disconnect();
-  }, [feedPosts.length]);
+  }, [feedPosts.length, visibleCount]);
 
 
   return (
     <div className="min-h-screen bg-background pb-28 lg:pb-8 lg:pt-4">
-      {/* Header — Facebook style */}
-      <header className="sticky top-0 z-40 border-b border-border bg-card lg:hidden">
-        <div className="flex items-center justify-between px-3 pt-2">
-          <div className="flex items-center gap-2">
-            <NetLogo size="text-lg" mark="h-5 w-5" />
-            <ConnectivityPill />
-          </div>
-          <div className="flex items-center gap-2">
-            {[
-              { Icon: Plus, label: "Create", to: "/post" },
-              { Icon: Search, label: "Search", to: "/explore" },
-              { Icon: MessageCircle, label: "Messages", to: "/inbox", badge: true },
-            ].map(({ Icon, label, to, badge }) => (
-              <button key={label} onClick={() => navigate(to)} aria-label={label} className="relative flex h-9 w-9 items-center justify-center rounded-full bg-muted active:scale-95">
-                <Icon className="h-5 w-5 text-foreground" strokeWidth={2.2} />
-                {badge && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-card" />}
+      {/* Header — TikTok style centered tabs */}
+      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur lg:hidden">
+        <nav className="flex items-center justify-center gap-6 py-3">
+          {["Following", "For You", "Memes"].map((t) => {
+            const active = (feedTab === t) || (t === "For You" && !["Following", "Memes"].includes(feedTab));
+            return (
+              <button key={t} onClick={() => { setFeedTab(t); setActiveCategory(t === "Memes" ? "Memes" : null); setVisibleCount(EVENTS_PER_PAGE); window.scrollTo({ top: 0 }); }}
+                className={`relative pb-1 text-[16px] transition-colors ${active ? "font-bold text-foreground" : "font-semibold text-muted-foreground"}`}>
+                {t}
+                {active && <span className="absolute inset-x-1/4 -bottom-0.5 h-[3px] rounded-full bg-primary" />}
               </button>
-            ))}
-          </div>
-        </div>
-        <div className="h-2" />
+            );
+          })}
+        </nav>
       </header>
 
       {net.status === "offline" && (
@@ -279,20 +284,6 @@ const HomePage = () => {
       )}
 
       <div className="pt-2">
-        {/* Sliding feed menu — top */}
-        <div className="hide-scrollbar mx-3 mb-3 flex gap-2 overflow-x-auto">
-          {["Popular", "For You", "Memes 😂", "Following", "#tech", "#music", "#sports", "#gaming"].map((label, n) => (
-            <button
-              key={label}
-              onClick={() => { if (label.startsWith("#")) navigate(`/explore?q=${encodeURIComponent(label)}`); else { setFeedTab(label); setActiveCategory(label.startsWith("Memes") ? "Memes" : null); } }}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-colors ${
-                feedTab === label || (!feedTab && n === 0) ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
         {/* Quick composer */}
         <div className="mx-3 mb-3 rounded-full bg-muted px-3 py-2">
           <div className="flex items-center gap-2.5">
@@ -332,22 +323,6 @@ const HomePage = () => {
                 <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
                   <SeenTracker id={event.id}><FeedEventCard event={event} compactInfo /></SeenTracker>
                 </motion.div>
-
-                {i === 2 && (
-                  <section className="my-4 border-y border-primary/40 bg-gradient-to-b from-primary/15 to-transparent py-3">
-                    <p className="mb-1 px-4 text-[11px] font-bold uppercase tracking-widest text-primary">Stories</p>
-                    <StoriesBar />
-                    <TextStories />
-                  </section>
-                )}
-
-                {i === 24 && (
-                  <div className="mx-3 my-5 rounded-2xl bg-primary/10 px-4 py-5 text-center">
-                    <p className="text-[16px] font-bold text-foreground">You've explored 25 moments! ✨</p>
-                    <p className="mt-1 text-[13px] text-muted-foreground">Keep scrolling or pull fresh moments from around the world.</p>
-                    <button onClick={() => { getSeenPostIds().then(setSeenIds); setVisibleCount(EVENTS_PER_PAGE); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="mt-3 rounded-full bg-primary px-5 py-2 text-[13px] font-bold text-primary-foreground">Get New Photos</button>
-                  </div>
-                )}
 
                 {i % 4 === 1 && clips[Math.floor(i / 4)] && <AutoplayClip clip={clips[Math.floor(i / 4)]} />}
 
@@ -434,7 +409,7 @@ const HomePage = () => {
             ))}
           </div>
 
-          {feedPosts.length > visibleCount && (
+          {feedPosts.length > 0 && (
             <div ref={loaderRef} className="flex justify-center py-8">
               <div className="flex items-center gap-1.5">
                 {[0, 1, 2].map((i) => (

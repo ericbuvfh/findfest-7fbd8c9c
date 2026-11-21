@@ -16,6 +16,8 @@ import { useMyLikes, useToggleLike } from "@/hooks/useLikes";
 import { useComments, useAddComment, useMyReposts, useToggleRepost } from "@/hooks/useSocial";
 import { useToast } from "@/hooks/use-toast";
 import type { Event } from "@/data/events";
+import { useStories } from "@/hooks/useStories";
+import StoryViewer from "@/components/StoryViewer";
 
 interface FeedEventCardProps {
   event: Event & {
@@ -78,6 +80,9 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
   const [hidden, setHidden] = useState(false);
   const cardRef = useRef<HTMLElement>(null);
   const [following, setFollowing] = useState(false);
+  const { data: storyGroups = [] } = useStories();
+  const storyIdx = storyGroups.findIndex((g) => g.userId === event.ownerId);
+  const [storyOpen, setStoryOpen] = useState(false);
   const [slide, setSlide] = useState(0);
   const [zoom, setZoom] = useState<string | null>(null);
   const frames = (event.slideshowData?.frames || []).map((f) => f.url).filter(Boolean);
@@ -187,10 +192,11 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
 
   return (
     <article ref={cardRef} className="mb-4 w-full bg-card pb-2">
+      {storyOpen && storyIdx >= 0 && <StoryViewer groups={storyGroups} startGroup={storyIdx} onClose={() => setStoryOpen(false)} />}
       {/* Header — X style: avatar, name + badge, @handle, Follow */}
       <div className="flex items-start gap-2.5 px-3 pt-3 pb-2">
-        <button onClick={() => event.ownerId && navigate(`/profile?user=${event.ownerId}`)}>
-          <Avatar className="h-10 w-10">
+        <button aria-label={storyIdx >= 0 ? "View story" : "Open profile"} onClick={() => storyIdx >= 0 ? setStoryOpen(true) : event.ownerId && navigate(`/profile?user=${event.ownerId}`)}>
+          <Avatar className={`h-10 w-10 ${storyIdx >= 0 ? "ring-2 ring-accent ring-offset-2 ring-offset-card" : ""}`}>
             {event.organizerAvatar && <AvatarImage src={event.organizerAvatar} />}
             <AvatarFallback className="bg-primary text-xs font-bold text-primary-foreground">{organizerInitial}</AvatarFallback>
           </Avatar>
@@ -235,7 +241,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
               <RichText text={shownDesc} />
               {isLong && (
                 <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-primary">
-                  {expanded ? "See less" : "Read more · tap to read the full"}
+                  {expanded ? "See less" : "Read more"}
                 </button>
               )}
             </p>
