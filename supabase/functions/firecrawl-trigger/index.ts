@@ -15,8 +15,13 @@ serve(async (req) => {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const { query, limit = 10 } = await req.json();
-    if (!query || typeof query !== "string") {
+    const body = await req.json();
+    const query = typeof body?.query === "string" ? body.query.trim().slice(0, 300) : "";
+    const requestedLimit = Number(body?.limit ?? 10);
+    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
+      ? Math.min(Math.floor(requestedLimit), 10)
+      : 10;
+    if (!query) {
       return new Response(JSON.stringify({ error: "query required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -36,6 +41,7 @@ serve(async (req) => {
         limit,
         scrapeOptions: { formats: ["markdown", "links"], onlyMainContent: true },
       }),
+      signal: AbortSignal.timeout(20_000),
     });
     const fcData = await fcRes.json();
     if (!fcRes.ok) {
@@ -45,7 +51,7 @@ serve(async (req) => {
     }
 
     // Synchronous result shape: { success, data: { web: [...] } } or { data: [...] }
-    const results: any[] = fcData?.data?.web || fcData?.data || [];
+    const results: any[] = (fcData?.data?.web || fcData?.data || []).slice(0, 10);
 
     // Log job
     const { data: job } = await supabase.from("scrape_jobs").insert({
@@ -61,11 +67,13 @@ serve(async (req) => {
       if (!source_url) continue;
 
       // Collect any IG reel links from the result (url itself + scraped links)
-      const haystack = [source_url, ...(r?.links || []), r?.markdown || "", r?.description || ""].join("\n");
+      const links = Array.isArray(r?.links) ? r.links.slice(0, 20) : [];
+      const haystack = [source_url, ...links, String(r?.markdown || "").slice(0, 4000), String(r?.description || "").slice(0, 1000)].join("\n");
       const reelMatches = new Set<string>();
       let m;
       while ((m = REEL_RE.exec(haystack)) !== null) {
         reelMatches.add(`https://www.instagram.com/reel/${m[1]}/`);
+        if (reelMatches.size >= 2) break;
       }
       for (const reel_url of reelMatches) {
         const { error: reelErr } = await supabase.from("instagram_reels").upsert({

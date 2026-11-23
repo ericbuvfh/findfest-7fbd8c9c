@@ -54,6 +54,7 @@ Deno.serve(async (req) => {
           },
         ],
       }),
+      signal: AbortSignal.timeout(20_000),
     });
 
     if (!response.ok) {

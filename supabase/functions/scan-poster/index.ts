@@ -20,6 +20,12 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
+    if (image.length > 5 * 1024 * 1024) {
+      return new Response(JSON.stringify({ error: 'Image is too large to scan' }), {
+        status: 413,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     const today = new Date().toISOString().split('T')[0];
     const categories = [
@@ -57,6 +63,7 @@ Deno.serve(async (req) => {
           },
         ],
       }),
+      signal: AbortSignal.timeout(20_000),
     });
 
     if (!res.ok) {

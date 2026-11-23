@@ -75,7 +75,7 @@ const InboxPage = () => {
       const { data, error } = await supabase.functions.invoke("fester-ai", {
         body: { messages: [
           { role: "system", content: `Your name is ${aiName}. Chat casually like a friend in a messaging app.` },
-          ...history.slice(-20).map((m) => ({ role: m.from === "me" ? "user" : "assistant", content: m.text })),
+          ...history.slice(-20).map((m) => ({ role: m.from === "me" ? "user" : "assistant", content: m.text.slice(0, 2000) })),
         ] },
       });
       if (error) throw error;
@@ -121,7 +121,7 @@ const InboxPage = () => {
           {aiTyping && openId === AI_ID && <p className="text-xs text-muted-foreground">{name} is typing…</p>}
         </div>
         <div className="flex items-center gap-2 border-t border-border p-3 pb-20">
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
+          <input value={draft} maxLength={2000} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()}
             placeholder="Message..." className="flex-1 rounded-full bg-muted px-4 py-2.5 text-sm outline-none" />
           <button onClick={send} aria-label="Send" className="rounded-full bg-primary p-2.5 text-primary-foreground"><Send className="h-4 w-4" /></button>
         </div>

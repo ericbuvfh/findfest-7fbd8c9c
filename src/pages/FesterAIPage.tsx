@@ -59,7 +59,7 @@ const FesterAIPage = () => {
 
     try {
       const { data, error } = await supabase.functions.invoke("fester-ai", {
-        body: { messages: newMessages.map((m) => ({ role: m.role, content: m.content })) },
+        body: { messages: newMessages.slice(-20).map((m) => ({ role: m.role, content: m.content.slice(0, 2000) })) },
       });
 
       if (error) throw error;
@@ -190,6 +190,7 @@ const FesterAIPage = () => {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+            maxLength={2000}
             className="flex-1 rounded-xl border border-input bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary/30 placeholder:text-muted-foreground"
           />
           <button

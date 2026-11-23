@@ -24,25 +24,34 @@ Deno.serve(async (req) => {
     }
 
     const url = new URL(req.url);
-    const keywords =
-      url.searchParams.get("keywords") ||
-      "events,concert,festival,sports,party";
-    const limit = url.searchParams.get("limit") || "10";
-    const countries = url.searchParams.get("countries") || "ke,us,gb";
+    const keywords = (url.searchParams.get("keywords") || "events,concert,festival,sports,party").slice(0, 160);
+    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 20) : 10;
+    const requestedCountries = (url.searchParams.get("countries") || "ke,us,gb")
+      .toLowerCase()
+      .split(",")
+      .filter((code) => /^[a-z]{2}$/.test(code))
+      .slice(0, 5);
+    const countries = requestedCountries.length ? requestedCountries.join(",") : "ke,us,gb";
 
-    const apiUrl = `https://api.mediastack.com/v1/news?access_key=${MEDIASTACK_API_KEY}&keywords=${encodeURIComponent(
-      keywords,
-    )}&countries=${countries}&limit=${limit}&sort=published_desc&languages=en`;
+    const apiUrl = new URL("https://api.mediastack.com/v1/news");
+    apiUrl.searchParams.set("access_key", MEDIASTACK_API_KEY);
+    apiUrl.searchParams.set("keywords", keywords);
+    apiUrl.searchParams.set("countries", countries);
+    apiUrl.searchParams.set("limit", String(limit));
+    apiUrl.searchParams.set("sort", "published_desc");
+    apiUrl.searchParams.set("languages", "en");
 
     const response = await fetch(apiUrl, {
       headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(12_000),
     });
 
     const rawText = await response.text();
 
     if (!response.ok) {
       return jsonResponse({
-        error: `Mediastack API error [${response.status}]: ${rawText}`,
+        error: `Mediastack API error [${response.status}]: ${rawText.slice(0, 500)}`,
         articles: [],
       });
     }
@@ -64,7 +73,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const articles = (data.data || []).map((a: any, i: number) => ({
+    const articles = (data.data || []).slice(0, limit).map((a: any, i: number) => ({
       id: `news-${i}-${Date.now()}`,
       title: a.title || "News",
       description: a.description || "",

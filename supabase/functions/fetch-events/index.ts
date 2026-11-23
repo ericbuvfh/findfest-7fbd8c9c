@@ -25,27 +25,40 @@ Deno.serve(async (req) => {
     }
 
     const url = new URL(req.url);
-    const category =
-      url.searchParams.get("category") ||
-      "concerts,festivals,community,performing-arts,sports";
-    const limit = url.searchParams.get("limit") || "20";
-    const country = url.searchParams.get("country") || "KE";
+    const defaultCategory = "concerts,festivals,community,performing-arts,sports";
+    const requestedCategories = (url.searchParams.get("category") || defaultCategory)
+      .split(",")
+      .map((value) => value.trim().slice(0, 32))
+      .filter(Boolean)
+      .slice(0, 8);
+    const category = requestedCategories.join(",") || defaultCategory;
+    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "20", 10);
+    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 20) : 20;
+    const requestedCountry = (url.searchParams.get("country") || "KE").toUpperCase();
+    const country = /^[A-Z]{2}$/.test(requestedCountry) ? requestedCountry : "KE";
 
     const today = new Date().toISOString().split("T")[0];
-    const apiUrl = `https://api.predicthq.com/v1/events/?category=${category}&country=${country}&start.gte=${today}&limit=${limit}&sort=start&state=active`;
+    const apiUrl = new URL("https://api.predicthq.com/v1/events/");
+    apiUrl.searchParams.set("category", category);
+    apiUrl.searchParams.set("country", country);
+    apiUrl.searchParams.set("start.gte", today);
+    apiUrl.searchParams.set("limit", String(limit));
+    apiUrl.searchParams.set("sort", "start");
+    apiUrl.searchParams.set("state", "active");
 
     const response = await fetch(apiUrl, {
       headers: {
         Authorization: `Bearer ${PREDICTHQ_API_KEY}`,
         Accept: "application/json",
       },
+      signal: AbortSignal.timeout(12_000),
     });
 
     const rawText = await response.text();
 
     if (!response.ok) {
       return jsonResponse({
-        error: `PredictHQ API error [${response.status}]: ${rawText}`,
+        error: `PredictHQ API error [${response.status}]: ${rawText.slice(0, 500)}`,
         events: [],
         count: 0,
       });
@@ -62,7 +75,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const events = (data.results || []).map((e: any) => ({
+    const events = (data.results || []).slice(0, limit).map((e: any) => ({
       id: `phq-${e.id}`,
       title: e.title,
       description: e.description || "",

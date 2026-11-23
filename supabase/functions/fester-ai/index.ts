@@ -10,7 +10,20 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages } = await req.json();
+    const requestBody = await req.json().catch(() => ({}));
+    const messages = Array.isArray(requestBody?.messages)
+      ? requestBody.messages.slice(-20).map((message: any) => ({
+        role: message?.role === "assistant" || message?.role === "system" ? message.role : "user",
+        content: typeof message?.content === "string"
+          ? message.content.slice(0, message?.role === "system" ? 500 : 2000)
+          : "",
+      })).filter((message: { content: string }) => message.content.trim())
+      : [];
+    if (!messages.length) {
+      return new Response(JSON.stringify({ error: "Send a message to continue." }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
@@ -45,6 +58,7 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
+        max_tokens: 500,
         messages: [
           {
             role: "system",
@@ -64,6 +78,7 @@ Key guidelines:
           ...messages,
         ],
       }),
+      signal: AbortSignal.timeout(20_000),
     });
 
     if (!response.ok) {

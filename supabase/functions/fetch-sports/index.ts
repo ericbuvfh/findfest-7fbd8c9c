@@ -32,13 +32,15 @@ Deno.serve(async (req) => {
 
   try {
     const url = new URL(req.url);
-    const limit = parseInt(url.searchParams.get("limit") || "15", 10);
+    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "15", 10);
+    const limit = Number.isFinite(requestedLimit) && requestedLimit > 0 ? Math.min(requestedLimit, 15) : 15;
 
     const leagueUrl =
       "https://www.thesportsdb.com/api/v1/json/1/eventsnextleague.php?id=4328";
 
     const leagueRes = await fetch(leagueUrl, {
       headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(12_000),
     });
 
     const leagueData = await parseJsonIfPossible(leagueRes, "TheSportsDB");

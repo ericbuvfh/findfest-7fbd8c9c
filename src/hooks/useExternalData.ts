@@ -39,6 +39,7 @@ export const useExternalEvents = (country = "KE") => {
           headers: {
             "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           },
+          signal: AbortSignal.timeout(15_000),
         }
       );
       if (!res.ok) {
@@ -65,6 +66,7 @@ export const useSportsEvents = () => {
           headers: {
             "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           },
+          signal: AbortSignal.timeout(15_000),
         }
       );
       if (!res.ok) {
@@ -91,6 +93,7 @@ export const useNewsArticles = () => {
           headers: {
             "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           },
+          signal: AbortSignal.timeout(15_000),
         }
       );
       if (!res.ok) {
