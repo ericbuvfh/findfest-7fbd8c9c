@@ -230,15 +230,31 @@ const HomePage = () => {
   const [recycle, setRecycle] = useState(false);
   const feedPosts = useMemo(() => caughtUp ? allPosts : recycle ? [...freshPosts, ...allPosts.filter((e) => seenIds?.has(e.id))] : freshPosts, [caughtUp, recycle, allPosts, freshPosts, seenIds]);
   const qc = useQueryClient();
+  const crawlInFlight = useRef(false);
+  const lastCrawlAttempt = useRef(0);
   // Never-ending feed: when the loaded posts run out, ask FindFest AI to crawl more (at most every 5 min) and keep showing older moments meanwhile.
   const fetchMore = () => {
     setRecycle(true);
-    const last = Number(localStorage.getItem("ff-last-crawl") || 0);
-    if (Date.now() - last < 5 * 60_000) return;
-    localStorage.setItem("ff-last-crawl", String(Date.now()));
-    supabase.functions.invoke("findfest-ai", { body: { period: "qdr:d" } })
-      .then(() => qc.invalidateQueries({ queryKey: ["events"] }))
-      .catch(() => {});
+    const now = Date.now();
+    let storedAttempt = 0;
+    try { storedAttempt = Number(localStorage.getItem("ff-last-crawl") || 0); } catch { /* storage can be unavailable */ }
+    if (crawlInFlight.current || now - Math.max(storedAttempt, lastCrawlAttempt.current) < 5 * 60_000) return;
+    crawlInFlight.current = true;
+    lastCrawlAttempt.current = now;
+    try { localStorage.setItem("ff-last-crawl", String(now)); } catch { /* in-memory cooldown still applies */ }
+    void (async () => {
+      try {
+        const { error } = await supabase.functions.invoke("findfest-ai", {
+          body: { period: "qdr:d", rotation: Math.floor(now / (5 * 60_000)) },
+        });
+        if (error) throw error;
+        await qc.invalidateQueries({ queryKey: ["events"] });
+      } catch (error) {
+        console.warn("[feed] discovery refresh failed; keeping the current feed", error);
+      } finally {
+        crawlInFlight.current = false;
+      }
+    })();
   };
 
   const [visibleCount, setVisibleCount] = useState(EVENTS_PER_PAGE);
@@ -250,7 +266,7 @@ const HomePage = () => {
       (entries) => {
         if (!entries[0].isIntersecting) return;
         if (visibleCount + 5 >= feedPosts.length) fetchMore();
-        setVisibleCount((p) => p + EVENTS_PER_PAGE);
+        setVisibleCount((p) => Math.min(p + EVENTS_PER_PAGE, feedPosts.length));
       },
       { threshold: 0.1 }
     );

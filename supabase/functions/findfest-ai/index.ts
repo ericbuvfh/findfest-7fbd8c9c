@@ -18,6 +18,13 @@ const CATEGORIES: Record<string, string> = {
   "Gaming": "gaming news trending this week",
 };
 const BAD_IMG = /placeholder|favicon|\.ico($|\?)|\.svg($|\?)|logo|brand|badge|icon|avatar|sprite|banner|header|footer|og-home|default|share-image|social[-_]?card|watermark/i;
+const MAX_TOPICS_PER_RUN = 3;
+const MAX_SEARCH_RESULTS_PER_TOPIC = 5;
+const MAX_IMAGE_REVIEWS_PER_RUN = 5;
+const MAX_POSTS_PER_RUN = 4;
+const REQUEST_TIMEOUT_MS = 12_000;
+const AI_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const AI_MODEL = "google/gemini-3-flash-preview";
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -27,7 +34,10 @@ Deno.serve(async (req) => {
   const FC = Deno.env.get("FIRECRAWL_API_KEY");
   const AI = Deno.env.get("LOVABLE_API_KEY");
   if (!FC) return json({ error: "FIRECRAWL_API_KEY must be set" }, 500);
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!supabaseUrl || !serviceRoleKey) return json({ error: "Supabase service configuration is missing" }, 500);
+  const db = createClient(supabaseUrl, serviceRoleKey);
 
   // Find or create the FindFest AI account.
   let AUTHOR = Deno.env.get("FINDFEST_AI_USER_ID") || "";
@@ -50,69 +60,127 @@ Deno.serve(async (req) => {
     });
   }
 
-  let period = "qdr:w";
-  try { const b = await req.json(); if (["qdr:d", "qdr:w", "qdr:m"].includes(b?.period)) period = b.period; } catch { /* cron call */ }
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { /* scheduled calls can omit a body */ }
+  const period = ["qdr:d", "qdr:w", "qdr:m"].includes(String(body.period)) ? String(body.period) : "qdr:w";
+  const requestedRotation = Number(body.rotation);
+  const rotation = Number.isSafeInteger(requestedRotation) && requestedRotation >= 0
+    ? requestedRotation
+    : Math.floor(Date.now() / (5 * 60_000));
+  const topicEntries = Object.entries(CATEGORIES);
+  const topicStart = (rotation * MAX_TOPICS_PER_RUN) % topicEntries.length;
+  const selectedTopics = Array.from({ length: Math.min(MAX_TOPICS_PER_RUN, topicEntries.length) }, (_, index) =>
+    topicEntries[(topicStart + index) % topicEntries.length],
+  );
+  const errors: string[] = [];
 
-  let published = 0; const errors: string[] = [];
-  for (const [rawCat, query] of Object.entries(CATEGORIES)) {
+  // Keep every invocation bounded: scrolling can trigger this public function repeatedly.
+  const searches = await Promise.all(selectedTopics.map(async ([rawCat, query]) => {
     const category = rawCat.trim();
     try {
-      const r = await fetch("https://api.firecrawl.dev/v2/search", {
+      const response = await fetch("https://api.firecrawl.dev/v2/search", {
         method: "POST",
         headers: { Authorization: `Bearer ${FC}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ query, limit: 10, tbs: period, scrapeOptions: { formats: ["markdown"], onlyMainContent: true } }),
+        body: JSON.stringify({ query, limit: MAX_SEARCH_RESULTS_PER_TOPIC, tbs: period, scrapeOptions: { formats: ["markdown"], onlyMainContent: true } }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-      if (!r.ok) { errors.push(`${category}: ${r.status} ${await r.text()}`); continue; }
-      const results: any[] = (await r.json())?.data?.web ?? [];
-      for (const it of results) {
-        if (!it?.url) continue;
-        const { data: dup } = await db.from("events").select("id").eq("ticket_link", it.url).limit(1);
-        if (dup?.length) continue;
-        const image = it.metadata?.ogImage || it.metadata?.["og:image"] || null;
-        if (!image || !/^https?:/.test(image) || BAD_IMG.test(image)) continue;
-        // AI image checker: keep only real photos / meme images, reject logos, plain text cards and name graphics.
-        if (AI) {
-          try {
-            const chk = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-              method: "POST",
-              headers: { Authorization: `Bearer ${AI}`, "Content-Type": "application/json" },
-              body: JSON.stringify({
-                model: "google/gemini-3-flash-preview",
-                messages: [{ role: "user", content: [
-                  { type: "text", text: "Is this a real photo, scene, screenshot, anime still or meme image? Answer NO if it is mainly a logo, brand mark, website name, plain text card, icon, or blank/generic graphic. Reply with only YES or NO." },
-                  { type: "image_url", image_url: { url: image } },
-                ] }],
-              }),
-            });
-            if (!chk.ok) continue;
-            const verdict = String((await chk.json())?.choices?.[0]?.message?.content || "").trim().toUpperCase();
-            if (!verdict.startsWith("YES")) continue;
-          } catch { continue; }
-        }
-        const snippet = String(it.markdown || it.description || "").slice(0, 3000);
-        let caption = `${it.title}\n\n${it.description ?? ""}`.trim();
-        if (AI && snippet) {
-          const ai = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-            method: "POST",
-            headers: { Authorization: `Bearer ${AI}`, "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: "google/gemini-3-flash-preview",
-              messages: [
-                { role: "system", content: `You are a real person posting on a social app (topic: ${category}). Write like an internet-native friend, not a news site: open with a hook, 2-3 short punchy sentences, a natural emoji or two, conversational. Summarize in your own words. No headings, no markdown, no links, no "source", no "according to". End with a blank line then exactly 2-3 hashtags.` },
-                { role: "user", content: `Title: ${it.title}\n\n${snippet}` },
-              ],
-            }),
-          });
-          if (ai.ok) caption = (await ai.json())?.choices?.[0]?.message?.content?.trim() || caption;
-        }
-        const today = new Date().toISOString().slice(0, 10);
-        const { error } = await db.from("events").insert({
-          user_id: AUTHOR, title: String(it.title || category).slice(0, 200), description: caption.replace(/\n*\s*Source:.*$/is, "").replace(/^#{1,6}\s+/gm, "").trim(),
-          category, date: today, time: "00:00:00", location: "", image_url: image, ticket_link: it.url, is_approved: true,
-        });
-        if (error) errors.push(`${category}: ${error.message}`); else published++;
+      if (!response.ok) {
+        errors.push(`${category}: Firecrawl returned ${response.status}`);
+        return [] as Array<{ category: string; item: any }>;
       }
-    } catch (e) { errors.push(`${category}: ${(e as Error).message}`); }
+      const results: any[] = (await response.json())?.data?.web ?? [];
+      return results.map((item) => ({ category, item }));
+    } catch (error) {
+      errors.push(`${category}: ${error instanceof Error ? error.message : "Search failed"}`);
+      return [] as Array<{ category: string; item: any }>;
+    }
+  }));
+
+  const candidates = new Map<string, { category: string; item: any; image: string }>();
+  for (const result of searches.flat()) {
+    const { category, item } = result;
+    const url = typeof item?.url === "string" ? item.url : "";
+    const image = item?.metadata?.ogImage || item?.metadata?.["og:image"] || "";
+    if (!url || !/^https?:\/\//i.test(url) || candidates.has(url)) continue;
+    if (typeof image !== "string" || !/^https?:\/\//i.test(image) || BAD_IMG.test(image)) continue;
+    candidates.set(url, { category, item, image });
+  }
+
+  let readyCandidates = [...candidates.entries()];
+  if (readyCandidates.length) {
+    const { data: existing, error: existingError } = await db
+      .from("events")
+      .select("ticket_link")
+      .in("ticket_link", readyCandidates.map(([url]) => url));
+    if (existingError) return json({ published: 0, errors: ["Could not check existing posts"] }, 500);
+    const existingUrls = new Set((existing ?? []).map((row) => row.ticket_link));
+    readyCandidates = readyCandidates.filter(([url]) => !existingUrls.has(url));
+  }
+
+  const toReview = readyCandidates.slice(0, MAX_IMAGE_REVIEWS_PER_RUN);
+  const reviewed = await Promise.all(toReview.map(async ([url, candidate]) => {
+    if (!AI) return { url, ...candidate, accepted: true };
+    try {
+      const response = await fetch(AI_URL, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${AI}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: AI_MODEL,
+          messages: [{ role: "user", content: [
+            { type: "text", text: "Is this a real photo, scene, screenshot, anime still or meme image? Answer NO if it is mainly a logo, brand mark, website name, plain text card, icon, or blank/generic graphic. Reply with only YES or NO." },
+            { type: "image_url", image_url: { url: candidate.image } },
+          ] }],
+        }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) return { url, ...candidate, accepted: false };
+      const verdict = String((await response.json())?.choices?.[0]?.message?.content || "").trim().toUpperCase();
+      return { url, ...candidate, accepted: verdict.startsWith("YES") };
+    } catch {
+      return { url, ...candidate, accepted: false };
+    }
+  }));
+
+  const approved = reviewed.filter((candidate) => candidate.accepted).slice(0, MAX_POSTS_PER_RUN);
+  const posts = await Promise.all(approved.map(async ({ url, category, item, image }) => {
+    const snippet = String(item.markdown || item.description || "").slice(0, 3000);
+    let caption = `${item.title || category}\n\n${item.description ?? ""}`.trim();
+    if (AI && snippet) {
+      try {
+        const response = await fetch(AI_URL, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${AI}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: AI_MODEL,
+            messages: [
+              { role: "system", content: `You are a real person posting on a social app (topic: ${category}). Write like an internet-native friend, not a news site: open with a hook, 2-3 short punchy sentences, a natural emoji or two, conversational. Summarize in your own words. No headings, no markdown, no links, no "source", no "according to". End with a blank line then exactly 2-3 hashtags.` },
+              { role: "user", content: `Title: ${item.title}\n\n${snippet}` },
+            ],
+          }),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        });
+        if (response.ok) caption = (await response.json())?.choices?.[0]?.message?.content?.trim() || caption;
+      } catch { /* publish the source snippet if the rewrite service times out */ }
+    }
+    return {
+      user_id: AUTHOR,
+      title: String(item.title || category).slice(0, 200),
+      description: caption.replace(/\n*\s*Source:.*$/is, "").replace(/^#{1,6}\s+/gm, "").trim(),
+      category,
+      date: new Date().toISOString().slice(0, 10),
+      time: "00:00:00",
+      location: "",
+      image_url: image,
+      ticket_link: url,
+      is_approved: true,
+    };
+  }));
+
+  let published = 0;
+  if (posts.length) {
+    const { error } = await db.from("events").insert(posts);
+    if (error) errors.push(`Could not publish posts: ${error.message}`);
+    else published = posts.length;
   }
   return json({ published, errors });
 });
