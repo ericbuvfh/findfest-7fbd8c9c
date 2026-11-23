@@ -51,7 +51,12 @@ serve(async (req) => {
     }
 
     // Synchronous result shape: { success, data: { web: [...] } } or { data: [...] }
-    const results: any[] = (fcData?.data?.web || fcData?.data || []).slice(0, 10);
+    const rawResults = Array.isArray(fcData?.data?.web)
+      ? fcData.data.web
+      : Array.isArray(fcData?.data)
+      ? fcData.data
+      : [];
+    const results: any[] = rawResults.slice(0, 10);
 
     // Log job
     const { data: job } = await supabase.from("scrape_jobs").insert({
