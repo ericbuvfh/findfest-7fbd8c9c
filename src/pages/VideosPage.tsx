@@ -74,17 +74,19 @@ const Slide = ({ clip, muted, onMute }: { clip: Clip; muted: boolean; onMute: ()
   return (
     <section ref={box} className="relative h-[100dvh] w-full snap-start snap-always overflow-hidden bg-black">
       {clip.thumb && <img src={clip.thumb} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-2xl" />}
-      {clip.kind === "yt" ? (
-        active ? (
-          <iframe ref={frame} src={ytSrc} title={clip.title} allow="autoplay; encrypted-media"
-            onLoad={() => { cmd("playVideo"); if (!muted) cmd("unMute"); }}
-            className="pointer-events-none absolute left-1/2 top-1/2 h-full w-[177.78vh] max-w-none -translate-x-1/2 -translate-y-1/2 border-0" />
-        ) : clip.thumb ? <img src={clip.thumb} alt="" className="absolute inset-0 h-full w-full object-contain" /> : null
-      ) : clip.kind === "video" ? (
-        <video ref={video} src={clip.src} loop playsInline muted={muted} preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
-      ) : active ? (
-        <iframe src={clip.src} title={clip.title} allow="autoplay; encrypted-media" className="absolute inset-0 h-full w-full border-0" />
-      ) : null}
+      <div className="absolute left-1/2 top-1/2 z-0 aspect-video w-full max-w-5xl -translate-x-1/2 -translate-y-1/2 overflow-hidden bg-black">
+        {clip.kind === "yt" ? (
+          active ? (
+            <iframe ref={frame} src={ytSrc} title={clip.title} allow="autoplay; encrypted-media"
+              onLoad={() => { cmd("playVideo"); if (!muted) cmd("unMute"); }}
+              className="pointer-events-none h-full w-full border-0" />
+          ) : clip.thumb ? <img src={clip.thumb} alt="" className="h-full w-full object-contain" /> : null
+        ) : clip.kind === "video" ? (
+          <video ref={video} src={clip.src} loop playsInline muted={muted} preload="metadata" className="h-full w-full object-contain" />
+        ) : active ? (
+          <iframe src={clip.src} title={clip.title} allow="autoplay; encrypted-media" className="h-full w-full border-0" />
+        ) : null}
+      </div>
 
       <button aria-label={paused ? "Play" : "Pause"} onClick={() => setPaused((p) => !p)} onDoubleClick={() => setLiked(true)} className="absolute inset-0" />
       {paused && <Play className="pointer-events-none absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 fill-white/80 text-white/80" />}

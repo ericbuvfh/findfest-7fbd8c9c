@@ -6,8 +6,6 @@ import { motion } from "framer-motion";
 import { useEffect, useState, useRef, useMemo, type ReactNode } from "react";
 import EventCard from "@/components/EventCard";
 import FeedEventCard from "@/components/FeedEventCard";
-import AutoplayClip from "@/components/AutoplayClip";
-import { loadFeed, getCachedFeed, type PipedClip } from "@/lib/piped";
 import { useEvents, DbEvent } from "@/hooks/useEvents";
 import { useExternalEvents, useSportsEvents, ExternalEvent } from "@/hooks/useExternalData";
 import { useApprovedScrapedEvents, ScrapedEvent } from "@/hooks/useScrapedEvents";
@@ -20,6 +18,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { localDb, type QueuedPost, markPostSeen, getSeenPostIds } from "@/lib/localDb";
 
 const EVENTS_PER_PAGE = 8;
+const FEED_PREFERENCES = ["Following", "For You", "Memes", "News", "Sports", "Music", "Anime", "Movies", "Gaming"];
+const FEED_CATEGORY_MATCHERS: Record<string, RegExp> = {
+  Memes: /mem|viral/i,
+  News: /news/i,
+  Sports: /sport/i,
+  Music: /music/i,
+  Anime: /anime/i,
+  Movies: /movie|film|entertain/i,
+  Gaming: /gaming|game/i,
+};
 
 const externalToCard = (e: ExternalEvent): Event => ({
   id: e.id,
@@ -111,7 +119,6 @@ const HomePage = () => {
   const { toast } = useToast();
   const net = useConnectivity();
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const { data: clips = [] } = useQuery<PipedClip[]>({ queryKey: ["home-clips"], queryFn: loadFeed, placeholderData: getCachedFeed, staleTime: 10 * 60_000 });
 
   const { data: dbEvents, isLoading: dbLoading } = useEvents();
   const { data: externalEvents, isLoading: extLoading } = useExternalEvents();
@@ -172,7 +179,8 @@ const HomePage = () => {
   // Apply category filter locally
   const filteredEvents = useMemo(() => {
     if (!activeCategory) return allEvents;
-    return allEvents.filter((e) => e.category === activeCategory);
+    const matcher = FEED_CATEGORY_MATCHERS[activeCategory];
+    return allEvents.filter((e) => e.category === activeCategory || !!matcher?.test(e.category || ""));
   }, [allEvents, activeCategory]);
 
   const todayStr = new Date().toISOString().split("T")[0];
@@ -211,7 +219,10 @@ const HomePage = () => {
   useEffect(() => { getSeenPostIds().then(setSeenIds); }, []);
   const allPosts = useMemo(() => {
     const realPhoto = (u?: string) => !!u && !/placeholder|favicon|\.ico($|\?)|\.svg($|\?)|logo|og-home/i.test(u);
-    const list = [...upcomingEvents, ...liveEvents].filter((e) => e.organizer !== "FindFest AI" || realPhoto(e.image));
+    const list = [...upcomingEvents, ...liveEvents].filter((e) =>
+      !("videoUrl" in e && e.videoUrl) && !("videoFile" in e && e.videoFile) &&
+      (e.organizer !== "FindFest AI" || realPhoto(e.image))
+    );
     // Weave categories so the feed mixes memes, news, sports, music, cinema/anime.
     const group = (c: string) => /mem|viral/i.test(c) ? "memes" : /sport/i.test(c) ? "sports" : /music/i.test(c) ? "music" : /anime|gaming|movie|entertain/i.test(c) ? "screen" : "news";
     const weights: Record<string, number> = { memes: 5, news: 4, sports: 3, music: 3, screen: 3 };
@@ -279,14 +290,13 @@ const HomePage = () => {
     <div className="min-h-screen bg-background pb-28 lg:pb-8 lg:pt-4">
       {/* Header — TikTok style centered tabs */}
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur lg:hidden">
-        <nav className="flex items-center justify-center gap-6 py-3">
-          {["Following", "For You", "Memes"].map((t) => {
-            const active = (feedTab === t) || (t === "For You" && !["Following", "Memes"].includes(feedTab));
+        <nav aria-label="Feed preferences" className="flex items-center gap-2 overflow-x-auto whitespace-nowrap px-3 py-2.5 hide-scrollbar">
+          {FEED_PREFERENCES.map((t) => {
+            const active = feedTab === t;
             return (
-              <button key={t} onClick={() => { setFeedTab(t); setActiveCategory(t === "Memes" ? "Memes" : null); setVisibleCount(EVENTS_PER_PAGE); window.scrollTo({ top: 0 }); }}
-                className={`relative pb-1 text-[16px] transition-colors ${active ? "font-bold text-foreground" : "font-semibold text-muted-foreground"}`}>
+              <button key={t} onClick={() => { setFeedTab(t); setActiveCategory(t === "For You" || t === "Following" ? null : t); setVisibleCount(EVENTS_PER_PAGE); window.scrollTo({ top: 0 }); }}
+                className={`shrink-0 rounded-full border px-4 py-2 text-[14px] transition-colors ${active ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border bg-muted font-semibold text-muted-foreground"}`}>
                 {t}
-                {active && <span className="absolute inset-x-1/4 -bottom-0.5 h-[3px] rounded-full bg-primary" />}
               </button>
             );
           })}
@@ -339,8 +349,6 @@ const HomePage = () => {
                 <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.03, 0.3), duration: 0.3 }}>
                   <SeenTracker id={event.id}><FeedEventCard event={event} compactInfo /></SeenTracker>
                 </motion.div>
-
-                {i % 4 === 1 && clips[Math.floor(i / 4)] && <AutoplayClip clip={clips[Math.floor(i / 4)]} />}
 
                 {/* After 10 posts → Made For You */}
                 {i === 9 && madeForYou.length > 0 && (

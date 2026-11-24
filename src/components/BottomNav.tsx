@@ -24,7 +24,7 @@ const BottomNav = () => {
   if (location.pathname.startsWith("/auth") || location.pathname === "/videos") return null;
 
   return (
-    <nav className="fixed inset-x-3 bottom-3 z-50 rounded-[26px] border border-border bg-card/90 shadow-2xl backdrop-blur-xl safe-area-bottom lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden">
       <div className="mx-auto flex h-16 max-w-[720px] items-center px-1">
         {items.map((item) => {
           const active = location.pathname === item.path;

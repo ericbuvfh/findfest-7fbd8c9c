@@ -237,7 +237,7 @@ const FeedEventCard = ({ event, compactInfo = true }: FeedEventCardProps) => {
       ) : (
         <>
           {shownDesc && (
-            <p className="whitespace-pre-line break-words px-3 pb-2.5 text-[16px] leading-[1.5] text-card-foreground">
+            <p className="whitespace-pre-line break-words px-3 pb-2.5 text-[14px] leading-relaxed text-card-foreground/90">
               <RichText text={shownDesc} />
               {isLong && (
                 <button onClick={() => setExpanded((v) => !v)} className="ml-1 font-semibold text-primary">

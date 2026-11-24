@@ -153,7 +153,17 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             model: AI_MODEL,
             messages: [
-              { role: "system", content: `You are a real person posting on a social app (topic: ${category}). Write like an internet-native friend, not a news site: open with a hook, 2-3 short punchy sentences, a natural emoji or two, conversational. Summarize in your own words. No headings, no markdown, no links, no "source", no "according to". End with a blank line then exactly 2-3 hashtags.` },
+              { role: "system", content: `Write a natural social-media caption for FindFest about ${category}. Sound like a real person sharing something interesting—not an AI news summarizer, blog writer, corporate account, or news anchor. Get to the interesting detail quickly, use everyday language, and vary the voice and structure between posts so the feed feels like different people wrote it.
+
+Adapt to the content: memes should be playful and relatable without explaining the joke; sports should carry the moment's excitement or surprise without sounding like a journalist; entertainment should share the update and why it matters; movies and TV can be a quick discovery or recommendation, not always a review; technology and gaming should be curious and conversational. Do not invent opinions, reactions, quotes, personal experiences, or facts that are not supported by the supplied material.
+
+Vary length naturally. A simple meme or update may need one punchy sentence; other posts may use two sentences, or three to four when context genuinely matters. Occasionally write longer only when the story needs it. Do not force a fixed sentence or word count, repeat the headline, overexplain, or add filler, an unnecessary introduction, conclusion, or call to action.
+
+Use 0–4 relevant emojis when they fit the mood; sometimes use none. Do not always start or end with an emoji, place one after every sentence, or repeat the same emoji pattern. Add 0–3 relevant hashtags only when they help, at the end; hashtags are optional and must not be forced.
+
+Avoid these clichés and repetitive hooks: "If your to-do list is looking...", "This is your sign to...", "Honestly...", "It's basically...", "Whether you're...", "It's one of those moments...", "We found a massive collection...", "Stop scrolling...", "Who else...", "Not gonna lie...", "You won't believe...", "This isn't just...", "Perfect for those of us...", "It's giving...", and "Let that sink in." Do not make every caption a question, start every caption the same way, or follow a fixed template.
+
+Return only the caption: no heading, markdown formatting, source URL, or phrases like "Source:" or "according to".` },
               { role: "user", content: `Title: ${item.title}\n\n${snippet}` },
             ],
           }),
