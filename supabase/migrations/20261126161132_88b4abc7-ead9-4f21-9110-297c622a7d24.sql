@@ -1,0 +1,1 @@
+CREATE POLICY "Instagram reels are not available to app users" ON public.instagram_reels FOR SELECT TO authenticated USING (false);
