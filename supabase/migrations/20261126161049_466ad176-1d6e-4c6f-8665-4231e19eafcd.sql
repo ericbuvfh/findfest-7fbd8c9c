@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Signed-in users can read instagram reels" ON public.instagram_reels;
